@@ -1,6 +1,7 @@
 # 2.1.3
 
 - Update Cookie to 0.18.3 for operating-system-generated private-cookie nonces.
+- Update Sharp to 0.35.6 and libvips to 1.3.5, including image-processing memory and metadata fixes.
 
 # 2.1.2
 

@@ -74,5 +74,10 @@
         "@tauri-apps/cli": "2.13.0",
         "playwright": "^1.65.2",
         "sharp": "^0.35.6"
+    },
+    "overrides": {
+        "@vscode/sqlite3": {
+            "tar": "8.1.0"
+        }
     }
 }

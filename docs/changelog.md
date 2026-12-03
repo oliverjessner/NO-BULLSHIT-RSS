@@ -7,6 +7,7 @@
 - Update the Tauri CLI to 2.13.0.
 - Update Fetchary to 3.0.0, Playwright to 1.65.2 and compatible transitive npm dependencies; preserve the existing capture profile for logos and rankings and synchronize the app version at 2.1.3.
 - Defer and coalesce chart resize rendering to avoid ResizeObserver loops in WebKit, and correct the Analytics browser checks for exact metric labels and native modal focus.
+- Override SQLite's transitive `tar` dependency with 8.1.0 to fix archive traversal, parser and resource-exhaustion vulnerabilities reported by Dependabot.
 
 # 2.1.2
 

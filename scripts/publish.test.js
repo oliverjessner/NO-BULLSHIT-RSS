@@ -82,7 +82,7 @@ test('publish rejects non-version titles and mismatched package versions', async
     assert.match(mismatch.stderr, /package\.json version \(1\.1\.2\) does not match top changelog title \(1\.1\.1\)/);
 });
 
-async function fullPublish({ failUpload = false, failMockups = false, failBrew = false, failPush = false, failCleanup = false } = {}) {
+async function fullPublish({ failUpload = false, failMockups = false, failBrew = false, failPush = false, failCleanup = false, loginShellChangesToolchain = false, callerNodeVersion = '' } = {}) {
     const directory = await mkdtemp(path.join(os.tmpdir(), 'rss-publish-order-test-'));
     try {
         await mkdir(path.join(directory, 'scripts'));
@@ -96,6 +96,10 @@ const event = { command: COMMAND, args: process.argv.slice(2) };
 if (COMMAND === 'cleanup-build-cache') {
     event.releaseOutput = process.env.RELEASE_OUTPUT_DIR;
     event.tagPrefix = process.env.TAG_PREFIX;
+}
+if (COMMAND === 'build' && process.env.MOCK_TOOLCHAIN_SCENARIO === '1') {
+    event.nodeToolchain = process.env.MOCK_NODE_TOOLCHAIN;
+    event.npmToolchain = process.env.MOCK_NPM_TOOLCHAIN;
 }
 if (COMMAND === 'gh' && event.args[0] === 'release' && event.args[1] === 'create') {
     event.notes = fs.readFileSync(event.args[event.args.indexOf('--notes-file') + 1], 'utf8');
@@ -135,18 +139,61 @@ if (COMMAND === 'git') {
         await writeFile(path.join(directory, 'scripts', 'generate-mockups.js'), `const COMMAND = 'generate-mockups';\n${logEvent}\nif (process.env.MOCK_FAIL_MOCKUPS === '1') {\n  process.stderr.write('Mock screenshot generation failed\\n');\n  process.exit(43);\n}\n`);
         await writeFile(path.join(directory, 'fake-build.cjs'), `const COMMAND = 'build';\n${logEvent}\nfs.mkdirSync('dist');\nfs.writeFileSync('dist/NO.BULLSHIT.RSS-1.1.2-arm64.dmg', 'mock DMG');\n`);
         const quotedNode = `'${process.execPath.replaceAll("'", "'\\''")}'`;
+        let callerPath = `${directory}${path.delimiter}${process.env.PATH}`;
+        if (loginShellChangesToolchain) {
+            const callerTools = path.join(directory, 'caller-tools');
+            const loginTools = path.join(directory, 'login-tools');
+            await mkdir(callerTools);
+            await mkdir(loginTools);
+            for (const [tools, toolchain] of [[callerTools, 'caller'], [loginTools, 'login']]) {
+                await writeFile(path.join(tools, 'npm'), `#!${process.execPath}
+const { spawnSync } = require('node:child_process');
+require('node:fs').appendFileSync(process.env.MOCK_PUBLISH_LOG, JSON.stringify({ command: 'npm-toolchain', toolchain: ${JSON.stringify(toolchain)}, args: process.argv.slice(2) }) + '\\n');
+if (process.argv.slice(2).join(' ') !== 'run dist:mac') process.exit(2);
+const result = spawnSync('node', ['fake-build.cjs'], { stdio: 'inherit', env: { ...process.env, MOCK_NPM_TOOLCHAIN: ${JSON.stringify(toolchain)} } });
+process.exit(result.status ?? 1);
+`, { mode: 0o755 });
+                await writeFile(path.join(tools, 'node'), `#!${process.execPath}
+const { spawnSync } = require('node:child_process');
+require('node:fs').appendFileSync(process.env.MOCK_PUBLISH_LOG, JSON.stringify({ command: 'node-toolchain', toolchain: ${JSON.stringify(toolchain)}, args: process.argv.slice(2) }) + '\\n');
+if (${JSON.stringify(toolchain)} === 'caller' && process.env.MOCK_CALLER_NODE_VERSION && process.argv[2] === '-p' && process.argv[3] === 'process.versions.node') {
+    process.stdout.write(process.env.MOCK_CALLER_NODE_VERSION + '\\n');
+    process.exit(0);
+}
+if (${JSON.stringify(toolchain)} === 'login') {
+    process.stderr.write('Mock login profile selected incompatible Node 24/npm 11\\n');
+    process.exit(48);
+}
+const result = spawnSync(${JSON.stringify(process.execPath)}, process.argv.slice(2), { stdio: 'inherit', env: { ...process.env, MOCK_NODE_TOOLCHAIN: ${JSON.stringify(toolchain)} } });
+process.exit(result.status ?? 1);
+`, { mode: 0o755 });
+            }
+            // Model a machine whose login profile selects an older toolchain.
+            // The real command still runs in /bin/sh and resolves npm/node via PATH.
+            await writeFile(path.join(directory, 'sh'), `#!${process.execPath}
+const { spawnSync } = require('node:child_process');
+const args = process.argv.slice(2);
+const env = { ...process.env };
+if (args[0]?.includes('l')) env.PATH = ${JSON.stringify(`${loginTools}${path.delimiter}${directory}${path.delimiter}${process.env.PATH}`)};
+const result = spawnSync('/bin/sh', ['-c', args.at(-1)], { stdio: 'inherit', env });
+process.exit(result.status ?? 1);
+`, { mode: 0o755 });
+            callerPath = `${callerTools}${path.delimiter}${callerPath}`;
+        }
         const result = spawnSync('bash', ['publish.sh'], {
             cwd: directory,
             encoding: 'utf8',
             env: {
                 ...process.env,
-                PATH: `${directory}${path.delimiter}${process.env.PATH}`,
+                PATH: callerPath,
                 PACKAGE_JSON_FILE: 'package.json',
                 CHANGELOG_FILE: 'changelog.md',
                 GIT_REMOTE: 'origin',
                 TAG_PREFIX: 'v',
                 RELEASE_OUTPUT_DIR: 'dist',
-                BUILD_COMMAND: `${quotedNode} fake-build.cjs`,
+                BUILD_COMMAND: loginShellChangesToolchain ? 'npm run dist:mac' : `${quotedNode} fake-build.cjs`,
+                MOCK_TOOLCHAIN_SCENARIO: loginShellChangesToolchain ? '1' : '0',
+                MOCK_CALLER_NODE_VERSION: callerNodeVersion,
                 MOCK_PUBLISH_LOG: eventLog,
                 MOCK_FAIL_UPLOAD: failUpload ? '1' : '0',
                 MOCK_FAIL_MOCKUPS: failMockups ? '1' : '0',
@@ -161,6 +208,25 @@ if (COMMAND === 'git') {
         await rm(directory, { recursive: true, force: true });
     }
 }
+
+test('release build preserves the caller’s npm and Node toolchain when login profiles select older versions', async () => {
+    const { result, events } = await fullPublish({ loginShellChangesToolchain: true });
+    assert.equal(result.status, 0, result.stderr);
+    assert.deepEqual(events.filter(event => event.command === 'npm-toolchain').map(event => ({ toolchain: event.toolchain, args: event.args })), [{ toolchain: 'caller', args: ['run', 'dist:mac'] }]);
+    assert.equal(events.some(event => event.command === 'node-toolchain' && event.toolchain === 'login'), false);
+    const build = events.find(event => event.command === 'build');
+    assert.equal(build.nodeToolchain, 'caller');
+    assert.equal(build.npmToolchain, 'caller');
+    assert.equal(events.filter(event => event.command === 'publish-brew').length, 1);
+});
+
+test('publish rejects an older active Node before screenshots, staging, pushing or building', async () => {
+    const { result, events } = await fullPublish({ loginShellChangesToolchain: true, callerNodeVersion: '24.12.0' });
+    assert.equal(result.status, 1, result.stderr);
+    assert.match(result.stderr, /Node\.js 26 or newer is required for publishing \(active: 24\.12\.0\)\./);
+    assert.deepEqual(events.filter(event => event.command !== 'node-toolchain'), [], 'Runtime preflight runs before every release side effect and external service check');
+    assert.deepEqual(events.map(event => ({ toolchain: event.toolchain, args: event.args })), [{ toolchain: 'caller', args: ['-p', 'process.versions.node'] }]);
+});
 
 test('full publish generates screenshots before committing, then uploads the DMG before Homebrew', async () => {
     const { result, events } = await fullPublish();

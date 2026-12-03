@@ -1,5 +1,6 @@
 # 2.1.3
 
+- Keep the caller's Node/npm toolchain for release builds and reject Node versions below 26 before publishing starts.
 - Generate release screenshots with an owned temporary server and a database snapshot, independent of the installed app's lifetime and desktop stdin watchdog.
 - Update Cookie to 0.18.3 for operating-system-generated private-cookie nonces.
 - Update Sharp to 0.35.6 and libvips to 1.3.5, including image-processing memory and metadata fixes.

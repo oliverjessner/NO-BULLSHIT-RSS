@@ -79,6 +79,10 @@ done
 [[ -f "$PACKAGE_JSON_FILE" ]] || fail "missing $PACKAGE_JSON_FILE"
 [[ -f "$CHANGELOG_FILE" ]] || fail "missing $CHANGELOG_FILE"
 
+PUBLISH_NODE_VERSION=$(node -p 'process.versions.node') || fail "could not determine the active Node.js version"
+[[ "$PUBLISH_NODE_VERSION" =~ ^([0-9]+)[.] ]] || fail "unrecognized Node.js version: $PUBLISH_NODE_VERSION"
+[[ "${BASH_REMATCH[1]}" -ge 26 ]] || fail "Node.js 26 or newer is required for publishing (active: $PUBLISH_NODE_VERSION)."
+
 git rev-parse --git-dir >/dev/null 2>&1 || fail "this is not a git repository"
 git remote get-url "$GIT_REMOTE" >/dev/null 2>&1 || fail "git remote '$GIT_REMOTE' does not exist"
 command -v gh >/dev/null 2>&1 || fail "gh CLI is required"
@@ -249,7 +253,7 @@ printf 'Pushing branch %s to %s\n' "$CURRENT_BRANCH" "$GIT_REMOTE"
 git push "$GIT_REMOTE" "$CURRENT_BRANCH"
 
 printf 'Running build: %s\n' "$BUILD_COMMAND"
-sh -lc "$BUILD_COMMAND"
+sh -c "$BUILD_COMMAND"
 git diff --quiet || fail "build modified tracked files; commit those changes before tagging"
 RELEASE_ARTIFACTS=()
 while IFS= read -r artifact; do

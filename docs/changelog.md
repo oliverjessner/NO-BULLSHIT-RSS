@@ -1,5 +1,6 @@
 # 2.1.4
 
+- Update Fetchary from 3.0.0 to 3.0.1 with upstream cookie-propagation and error-redaction fixes.
 - Keep the caller's Node/npm toolchain for release builds and reject Node versions below 26 before publishing starts.
 - Generate release screenshots with an owned temporary server and a database snapshot, independent of the installed app's lifetime and desktop stdin watchdog.
 - Update Cookie to 0.18.3 for operating-system-generated private-cookie nonces.

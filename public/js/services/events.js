@@ -10,9 +10,11 @@ export function initEvents(handlers = {}) {
             if (name === 'connected') {
                 handlers.watchdogsUpdated?.(payload.data);
                 handlers.rankingsUpdated?.(payload.data);
+                handlers.fetcharyErrorsUpdated?.(payload.data);
             } else if (name === 'watchdogs.updated') handlers.watchdogsUpdated?.(payload.data);
             else if (name === 'fetch.completed') handlers.fetchCompleted?.(payload.data);
             else if (name === 'rankings.updated') handlers.rankingsUpdated?.(payload.data);
+            else if (name === 'fetchary.errors.updated') handlers.fetcharyErrorsUpdated?.(payload.data);
             else if (name === 'feeds.updated') handlers.feedsUpdated?.(payload.data);
             else if (name === 'lists.updated') handlers.listsUpdated?.(payload.data);
             else if (name === 'lists.items.updated') handlers.listItemsUpdated?.(payload.data);

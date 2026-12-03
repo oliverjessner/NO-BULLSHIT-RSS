@@ -7,6 +7,7 @@ import { toast } from '../ui/toast.js';
 import { formatDate } from '../utils/format.js';
 import { clear, hide, show, text } from '../utils/dom.js';
 import { initWatchdogNotifications, refreshWatchdogNotifications } from '../services/watchdog-notifications.js';
+import { createFetcharyErrorConsole } from './fetchary-errors.js';
 export { refreshWatchdogNotifications } from '../services/watchdog-notifications.js';
 
 let initialized = false;
@@ -14,6 +15,14 @@ let onReferencesChanged = async () => {};
 let onFeedChanged = async () => {};
 let onDigestChanged = () => {};
 let savingExcludedFeed = false;
+let settingsActive = false;
+let fetcharyErrors;
+
+export function refreshFetcharyErrors() { return fetcharyErrors?.refresh(); }
+
+function syncFetcharyErrors() {
+    return fetcharyErrors?.setActive(settingsActive && document.getElementById('settings-fetchary-tab')?.getAttribute('aria-selected') === 'true');
+}
 
 function actionButton(label, action, icon, variant = 'ghost') {
     const button = document.createElement('button');
@@ -223,6 +232,7 @@ function bindTabs() {
     const sync = (tab, activePanel) => {
         dom.settings.tabButtons.forEach(item => item.classList.toggle('is-active', item === tab));
         dom.settings.panels.forEach(panel => panel.classList.toggle('is-active', panel === activePanel));
+        void syncFetcharyErrors();
     };
     dom.settings.tabRoot.addEventListener('oj:change', event => {
         if (event.target !== dom.settings.tabRoot) return;
@@ -404,13 +414,21 @@ export async function initSettings(options = {}) {
     if (initialized) return;
     initialized = true; store.settings.initialized = true;
     onReferencesChanged = options.onReferencesChanged || onReferencesChanged; onFeedChanged = options.onFeedChanged || onFeedChanged; onDigestChanged = options.onDigestChanged || onDigestChanged;
+    fetcharyErrors = createFetcharyErrorConsole({
+        output: document.getElementById('fetchary-error-output'),
+        count: document.getElementById('fetchary-error-count'),
+        status: document.getElementById('fetchary-error-status'),
+        refresh: document.getElementById('fetchary-errors-refresh'),
+    });
     bindTabs(); bindFeedActions(); bindListActions(); bindTopicActions(); bindBullshitRuleActions(); bindDigestSettings(); bindFetch();
     initWatchdogNotifications();
     refreshSettingsReferences(); await loadSettingsOnlyData();
 }
 
 export async function activateSettings(options) {
+    settingsActive = true;
     if (!initialized) await initSettings(options);
+    await syncFetcharyErrors();
     await refreshWatchdogNotifications().catch(error => toast.error(error.message));
 }
-export function deactivateSettings() {}
+export function deactivateSettings() { settingsActive = false; void syncFetcharyErrors(); }

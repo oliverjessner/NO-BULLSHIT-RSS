@@ -1377,6 +1377,41 @@ html {
     grid-template-columns: var(--layout-grid-fr);
 }
 
+.fetchary-errors-card {
+    min-inline-size: 0;
+}
+
+.fetchary-errors-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: var(--space-14);
+    margin-block: var(--space-24) var(--space-14);
+}
+
+.fetchary-error-output {
+    margin: 0;
+    padding: var(--space-18);
+    min-block-size: 18rem;
+    max-block-size: 55vh;
+    overflow: auto;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    background: var(--oj-bg);
+    color: var(--color-text-primary);
+    border: var(--border-width-default) solid var(--color-border-default);
+    border-radius: var(--radius-sm);
+    font-size: var(--font-size-sm);
+    line-height: 1.65;
+    tab-size: 2;
+}
+
+.fetchary-error-output:focus-visible {
+    outline: 2px solid var(--oj-accent);
+    outline-offset: 3px;
+}
+
 #settings-bullshit.is-active:not([hidden]) {
     grid-template-columns: minmax(18rem, 0.9fr) minmax(0, 1.2fr) minmax(0, 1fr);
 }

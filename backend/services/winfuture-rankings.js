@@ -1,4 +1,5 @@
 import { extractSelector } from 'fetchary';
+import { captureFetcharyFailure } from './fetchary-errors.js';
 import { parseHTML } from 'linkedom';
 import { cleanHttpUrl } from '../utils/url.js';
 import { configureRankingBrowser } from './ranking-browser.js';
@@ -101,6 +102,7 @@ export async function fetchWinFutureRankings({
     fetchPopular = extract === extractSelector ? fetchWinFuturePopularHtml : null,
 } = {}) {
     const signal = AbortSignal.timeout(30_000);
+    const capture = (url, captureOptions) => captureFetcharyFailure('extractSelector', url, () => extract(url, captureOptions));
     const options = {
         profileRotation: 'off',
         selector: '.rightBx.right_greenBx, .rightBx.right_orangeBx', all: true, format: 'html',
@@ -122,7 +124,7 @@ export async function fetchWinFutureRankings({
         throw missingRankings();
     }
     let httpFailure;
-    try { return await complete(parseCapture(await extract(WINFUTURE_RANKINGS_URL, { ...options, mode: 'http', waitAfterLoad: 0 }))); }
+    try { return await complete(parseCapture(await capture(WINFUTURE_RANKINGS_URL, { ...options, mode: 'http', waitAfterLoad: 0 }))); }
     catch (error) {
         if (!['WINFUTURE_RANKINGS_MISSING', 'WINFUTURE_POPULAR_UNAVAILABLE'].includes(error.code)) throw error;
         httpFailure = error;
@@ -130,5 +132,5 @@ export async function fetchWinFutureRankings({
     try { signal.throwIfAborted(); configureBrowser?.(); }
     catch (error) { throw new Error(error.message, { cause: httpFailure }); }
     signal.throwIfAborted();
-    return complete(parseCapture(await extract(WINFUTURE_RANKINGS_URL, { ...options, mode: 'browser', waitAfterLoad: 3_000 })));
+    return complete(parseCapture(await capture(WINFUTURE_RANKINGS_URL, { ...options, mode: 'browser', waitAfterLoad: 3_000 })));
 }

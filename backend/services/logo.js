@@ -1,4 +1,5 @@
 import { extractFavicon } from 'fetchary';
+import { captureFetcharyFailure } from './fetchary-errors.js';
 import { all, run } from '../database/datenbank.js';
 import { logInfo, logWarn } from '../utils/logger.js';
 import { publish } from './events.js';
@@ -49,7 +50,7 @@ export async function fetchSiteLogo(websiteUrl, { allowPrivateNetwork = false } 
         const deadline = AbortSignal.timeout(DISCOVERY_TIMEOUT_MS);
         const resources = new Map();
         let isPage = true;
-        const result = await extractFavicon(url.href, {
+        const result = await captureFetcharyFailure('extractFavicon', url.href, () => extractFavicon(url.href, {
             mode: 'http',
             profileRotation: 'off',
             timeout: REQUEST_TIMEOUT_MS,
@@ -66,7 +67,7 @@ export async function fetchSiteLogo(websiteUrl, { allowPrivateNetwork = false } 
                 }
                 return resource.response;
             },
-        });
+        }));
         const buffer = resources.get(result.image.url);
         const mime = result.image.contentType;
         // Reuse the bytes Fetchary inspected, including icons served as octet-stream.

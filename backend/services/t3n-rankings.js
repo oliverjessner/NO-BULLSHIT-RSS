@@ -1,4 +1,5 @@
 import { extractSelector } from 'fetchary';
+import { captureFetcharyFailure } from './fetchary-errors.js';
 import { parseHTML } from 'linkedom';
 import { cleanHttpUrl } from '../utils/url.js';
 import { configureRankingBrowser } from './ranking-browser.js';
@@ -81,13 +82,14 @@ export async function fetchT3nRankings({
     configureBrowser = extract === extractSelector ? configureRankingBrowser : null,
 } = {}) {
     const signal = AbortSignal.timeout(30_000);
+    const capture = (url, captureOptions) => captureFetcharyFailure('extractSelector', url, () => extract(url, captureOptions));
     const options = {
         profileRotation: 'off',
         selector: '#upscore-mostread-target', all: true, format: 'html', consent: 'accept',
         timeout: 12_000, signal, cacheTtlMs: 60_000, maxResponseBytes: 3 * 1024 * 1024, insecure: false,
     };
     let httpFailure;
-    try { return parseCapture(await extract(T3N_RANKINGS_URL, { ...options, mode: 'http', waitAfterLoad: 0 })); }
+    try { return parseCapture(await capture(T3N_RANKINGS_URL, { ...options, mode: 'http', waitAfterLoad: 0 })); }
     catch (error) {
         if (error.code !== 'T3N_RANKINGS_MISSING') throw error;
         httpFailure = error;
@@ -100,7 +102,7 @@ export async function fetchT3nRankings({
     signal.throwIfAborted();
     // t3n injects this widget through UpScore. Its page resources exceed
     // Fetchary's 12 MiB aggregate budget at the smaller HTTP response cap.
-    return parseCapture(await extract(T3N_RANKINGS_URL, {
+    return parseCapture(await capture(T3N_RANKINGS_URL, {
         ...options, mode: 'browser', timeout: 15_000, waitAfterLoad: 3_000, maxResponseBytes: 8 * 1024 * 1024,
     }));
 }

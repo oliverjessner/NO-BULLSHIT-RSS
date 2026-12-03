@@ -28,7 +28,11 @@ async function waitFor(check, label) {
 async function checkChartTooltip(page, chart, { series = 0, pointIndex = 0, label, date, value, rank = false, touch = false, keyboard = true } = {}) {
     const points = chart.locator('.analytics-chart-series').nth(series).locator('.analytics-chart-point');
     const point = points.nth(pointIndex), tooltip = chart.locator('.analytics-chart-tooltip');
-    await point.scrollIntoViewIfNeeded();
+    await chart.scrollIntoViewIfNeeded();
+    await waitFor(() => chart.evaluate(figure => {
+        const plot = figure.querySelector('.analytics-chart-plot');
+        return Math.abs(figure.querySelector('svg').viewBox.baseVal.width - Math.max(360, plot.clientWidth)) <= 1;
+    }), 'responsive chart geometry matches its current plot width');
     const expectedDate = await page.evaluate(async timestamp => (await import('/js/utils/format.js')).formatDate(timestamp), date);
     const expectedValue = `${rank ? '#' : ''}${new Intl.NumberFormat('en-US', { maximumFractionDigits: 1 }).format(value)}`;
     assert.equal(await point.getAttribute('aria-label'), `${label}: ${expectedDate} · ${expectedValue}`);
@@ -84,7 +88,7 @@ try {
     await page.locator('#analytics-overview .analytics-metric').first().waitFor();
     assert.equal(await page.locator('#analytics-period').inputValue(), '30d');
     assert.equal(await page.locator('#analytics-overview .analytics-metric').count(), 5);
-    assert.equal(await page.locator('#analytics-overview .analytics-metric').filter({ hasText: 'Articles in period' }).locator('.analytics-metric-value').textContent(), '23');
+    assert.equal(await page.locator('#analytics-overview .analytics-metric').filter({ has: page.locator('dt').getByText('Articles in period', { exact: true }) }).locator('.analytics-metric-value').textContent(), '23');
     assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--oj-accent').trim()), '#fedd3e');
     assert.equal(await page.evaluate(async () => typeof (await import('/vendor/oj-designsystem/index.js')).initOJ), 'function');
     const choose = (id, value) => page.locator(`#analytics-${id}`).selectOption(value, { force: true });
@@ -126,7 +130,11 @@ try {
     assert.match(await page.locator('#analytics-history').textContent(), /Observed span/);
     assert.equal(await historyDialog.evaluate(dialog => dialog.contains(document.activeElement)), true, 'Opening history moves focus inside the modal');
     await page.keyboard.press('Shift+Tab');
-    assert.equal(await historyDialog.evaluate(dialog => dialog.contains(document.activeElement)), true, 'Keyboard focus stays inside the modal');
+    // Native dialogs may move focus to browser chrome at the tab boundary (BODY).
+    const focusWithinModal = () => historyDialog.evaluate(dialog => dialog.contains(document.activeElement) || document.activeElement === document.body);
+    assert.equal(await focusWithinModal(), true, 'Keyboard focus cannot reach page controls behind the modal');
+    await page.locator('#analytics-refresh').evaluate(button => button.focus());
+    assert.equal(await focusWithinModal(), true, 'Page controls behind the modal remain inert');
     const historyChart = page.locator('#analytics-history .analytics-chart').first();
     const firstAppearance = historyData.series[0].points.find(point => point.rank !== null);
     const historyLabel = await historyChart.locator('.analytics-chart-legend li').first().textContent();

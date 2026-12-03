@@ -94,6 +94,7 @@ test('prefers bounded homepage HTTP capture with consent acceptance and genuine 
         assert.equal(url, TECHCRUNCH_RANKINGS_URL);
         assert.notEqual(url, 'https://techcrunch.com/feed/');
         assert.equal(options.mode, 'http');
+        assert.equal(options.profileRotation, 'off');
         assert.equal(options.selector, '.hero-package-2__list');
         assert.equal(options.consent, 'accept');
         assert.equal(options.format, 'html');

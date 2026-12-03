@@ -86,6 +86,7 @@ test('prefers bounded HTTP capture with consent acceptance and genuine provenanc
     const snapshot = await fetchHeiseIxRankings({ configureBrowser: () => assert.fail('Unnecessary browser'), extract: async (url, options) => {
         assert.equal(url, HEISE_IX_RANKINGS_URL);
         assert.equal(options.mode, 'http');
+        assert.equal(options.profileRotation, 'off');
         assert.equal(options.selector, '[data-component="TeasersModule"]');
         assert.equal(options.consent, 'accept');
         assert.equal(options.format, 'html');

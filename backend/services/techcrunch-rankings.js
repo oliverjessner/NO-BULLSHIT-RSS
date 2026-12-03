@@ -90,6 +90,7 @@ export async function fetchTechCrunchRankings({
 } = {}) {
     const signal = AbortSignal.timeout(30_000);
     const options = {
+        profileRotation: 'off',
         selector: '.hero-package-2__list', all: true, format: 'html', consent: 'accept',
         timeout: 12_000, signal, cacheTtlMs: 60_000, maxResponseBytes: 3 * 1024 * 1024, insecure: false,
     };

@@ -25,6 +25,7 @@ export function verifyRuntime(binary, directory) {
         });
         const result = await extractFavicon('https://example.com/', {
             mode: 'http',
+            profileRotation: 'off',
             fetch: async url => new Response(url.endsWith('/favicon.ico')
                 ? '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M0 0h16v16H0z"/></svg>'
                 : '<html></html>'),

@@ -55,6 +55,7 @@ test('uses bounded Fetchary HTTP capture with the accept consent policy and pres
         assert.equal(options.all, true);
         assert.equal(options.format, 'html');
         assert.equal(options.mode, 'http');
+        assert.equal(options.profileRotation, 'off');
         assert.equal(options.consent, 'accept');
         assert.equal(options.timeout, 12_000);
         assert.equal(options.cacheTtlMs, 60_000);

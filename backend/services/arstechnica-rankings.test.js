@@ -88,6 +88,7 @@ test('prefers bounded homepage HTTP capture with consent acceptance and real pro
     const snapshot = await fetchArsTechnicaRankings({ configureBrowser: () => assert.fail('Unnecessary browser'), extract: async (url, options) => {
         assert.equal(url, ARSTECHNICA_RANKINGS_URL);
         assert.equal(options.mode, 'http');
+        assert.equal(options.profileRotation, 'off');
         assert.equal(options.selector, '.component-most-read');
         assert.equal(options.consent, 'accept');
         assert.equal(options.format, 'html');

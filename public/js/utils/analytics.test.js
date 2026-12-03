@@ -174,6 +174,39 @@ test('disposing a chart container releases resize observers once', () => {
     }
 });
 
+test('chart resizing defers layout writes, uses the latest width and cancels disposed work', () => {
+    const previous = Object.fromEntries(['document', 'ResizeObserver', 'requestAnimationFrame', 'cancelAnimationFrame'].map(key => [key, globalThis[key]]));
+    const { document } = parseHTML('<html><body></body></html>'); globalThis.document = document;
+    let notify, nextFrame = 0;
+    const frames = new Map();
+    globalThis.ResizeObserver = class {
+        constructor(callback) { notify = callback; }
+        observe() {}
+        disconnect() {}
+    };
+    globalThis.requestAnimationFrame = callback => { frames.set(++nextFrame, callback); return nextFrame; };
+    globalThis.cancelAnimationFrame = id => frames.delete(id);
+    let chart;
+    try {
+        chart = createAnalyticsChart({ title: 'Responsive chart', series: [{ label: 'Articles', points: [{ bucket: '2026-11-01', count: 2 }] }] });
+        const svg = chart.querySelector('svg'), initial = svg.getAttribute('viewBox');
+        notify([{ contentRect: { width: 900 } }]);
+        notify([{ contentRect: { width: 1000 } }]);
+        assert.equal(svg.getAttribute('viewBox'), initial, 'Observer delivery does not mutate layout and trigger another delivery loop');
+        assert.equal(frames.size, 1, 'Multiple measurements share one pending frame');
+        const [id, callback] = frames.entries().next().value; frames.delete(id); callback();
+        assert.equal(svg.getAttribute('viewBox'), '0 0 1000 290', 'The next frame renders the most recent measurement');
+        notify([{ contentRect: { width: 500 } }]);
+        disposeAnalyticsCharts(chart);
+        assert.equal(frames.size, 0, 'Removing a chart cancels its pending resize frame');
+        notify([{ contentRect: { width: 600 } }]);
+        assert.equal(frames.size, 0, 'Late observer delivery cannot revive a disposed chart');
+    } finally {
+        if (chart) disposeAnalyticsCharts(chart);
+        for (const [key, value] of Object.entries(previous)) { if (value === undefined) delete globalThis[key]; else globalThis[key] = value; }
+    }
+});
+
 test('chart arrow keys keep chronological navigation within a series and switch to the closest adjacent series observation', () => {
     const previous = globalThis.document;
     const { document, window } = parseHTML('<html><body></body></html>'); globalThis.document = document;

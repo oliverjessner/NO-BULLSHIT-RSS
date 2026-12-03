@@ -164,15 +164,28 @@ export function createAnalyticsChart({ title, series = [], rank = false, descrip
     });
     plot.addEventListener('scroll', hideTooltip);
     renderPlot(width);
+    let resizeFrame = null, pendingWidth = width;
+    const view = document.defaultView;
+    const requestFrame = view?.requestAnimationFrame?.bind(view) || (callback => setTimeout(callback, 0));
+    const cancelFrame = view?.cancelAnimationFrame?.bind(view) || clearTimeout;
     const Observer = document.defaultView?.ResizeObserver || globalThis.ResizeObserver;
     const observer = typeof Observer === 'function' ? new Observer(entries => {
         if (disposed) return;
         const measured = entries[0]?.contentRect.width;
         if (!measured) return;
-        const nextWidth = Math.max(360, Math.floor(measured));
-        if (nextWidth !== width) renderPlot(nextWidth);
+        pendingWidth = Math.max(360, Math.floor(measured));
+        if (resizeFrame !== null || pendingWidth === width) return;
+        // Updating the SVG can resize its plot; defer writes beyond observer delivery.
+        resizeFrame = requestFrame(() => {
+            resizeFrame = null;
+            if (!disposed && pendingWidth !== width) renderPlot(pendingWidth);
+        });
     }) : null;
     observer?.observe(plot);
-    chartCleanups.set(figure, () => { disposed = true; observer?.disconnect(); hideTooltip(); });
+    chartCleanups.set(figure, () => {
+        disposed = true; observer?.disconnect();
+        if (resizeFrame !== null) cancelFrame(resizeFrame);
+        hideTooltip();
+    });
     return figure;
 }

@@ -86,6 +86,7 @@ export async function fetchHeiseIxRankings({
 } = {}) {
     const signal = AbortSignal.timeout(30_000);
     const options = {
+        profileRotation: 'off',
         selector: '[data-component="TeasersModule"]', all: true, format: 'html', consent: 'accept',
         timeout: 12_000, signal, cacheTtlMs: 60_000, maxResponseBytes: 3 * 1024 * 1024, insecure: false,
     };

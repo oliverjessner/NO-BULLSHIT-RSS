@@ -1,3 +1,7 @@
+# 2.1.3
+
+- Update Cookie to 0.18.3 for operating-system-generated private-cookie nonces.
+
 # 2.1.2
 
 - updated deps

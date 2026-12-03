@@ -5,6 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import feedsRouter from './routes/feeds.js';
 import rankingsRouter from './routes/rankings.js';
+import fetcharyErrorsRouter from './routes/fetchary-errors.js';
 import analyticsRouter from './routes/analytics.js';
 import watchdogsRouter from './routes/watchdogs.js';
 import articlesRouter from './routes/articles.js';
@@ -140,6 +141,7 @@ app.use('/vendor/oj-designsystem', express.static(designSystemDir));
 app.use(express.static(publicDir));
 app.use('/api', requireLocalApiClient, apiLimiter, writeLimiter);
 app.use('/api/feeds', feedsRouter);
+app.use('/api/fetchary', fetcharyErrorsRouter);
 app.use('/api/watchdogs', watchdogsRouter);
 app.use('/api/rankings', (_req, res, next) => {
     if (shuttingDown) return res.status(503).json({ error: 'The app is shutting down.' });

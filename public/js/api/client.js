@@ -14,6 +14,7 @@ export async function apiFetch(path, options = {}) {
 
 const json = (method, body, signal) => ({ method, body: JSON.stringify(body), signal });
 export const api = Object.freeze({
+    fetcharyErrors: signal => apiFetch('/api/fetchary/errors', { signal }),
     watchdogs: () => apiFetch('/api/watchdogs'),
     createWatchdog: body => apiFetch('/api/watchdogs', json('POST', body)),
     updateWatchdog: (id, body) => apiFetch(`/api/watchdogs/${id}`, json('PATCH', body)),

@@ -132,6 +132,7 @@ function markAnalyticsDirty() {
 
 function setupLiveUpdates() {
     initEvents({
+        fetcharyErrorsUpdated: () => { void settingsModule?.refreshFetcharyErrors(); },
         watchdogsUpdated: event => {
             void refreshWatchdogs(event);
             if (store.ui.activeView === 'settings') void settingsModule?.refreshWatchdogNotifications({ checkPermission: false }).catch(error => toast.error(error.message));

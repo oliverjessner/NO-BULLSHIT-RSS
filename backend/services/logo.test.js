@@ -6,6 +6,7 @@ import path from 'node:path';
 import test from 'node:test';
 import express from 'express';
 import sharp from 'sharp';
+import { getFetcharyErrors } from './fetchary-errors.js';
 
 const directory = await mkdtemp(path.join(os.tmpdir(), 'no-bullshit-rss-logos-'));
 process.env.DB_PATH = path.join(directory, 'logos.db');
@@ -53,9 +54,15 @@ test('blocks private network targets by default and allows an explicit trusted t
     page('/private', '<link rel="icon" href="/small.png">');
     image('/small.png', small);
 
+    const before = getFetcharyErrors().errors.at(-1)?.id || 0;
     assert.equal(await fetchSiteLogo(`${base}/private`), null);
+    const entries = getFetcharyErrors().errors.filter(error => error.id > before);
+    assert.equal(entries.length, 1);
+    assert.equal(entries[0].operation, 'extractFavicon');
+    assert.equal(entries[0].url, `${base}/private`);
     assert.equal(hits.size, 0);
     assert.deepEqual(await fetchLocalLogo(`${base}/private`), { buffer: small, mime: 'image/png' });
+    assert.equal(getFetcharyErrors().errors.at(-1)?.id, entries[0].id, 'A successful logo request adds no error');
 });
 
 test('uses final page, base and manifest URLs and chooses measured resolution over advertised sizes', async () => {

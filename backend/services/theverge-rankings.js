@@ -1,4 +1,5 @@
 import { extractSelector } from 'fetchary';
+import { captureFetcharyFailure } from './fetchary-errors.js';
 import { parseHTML } from 'linkedom';
 import { cleanHttpUrl } from '../utils/url.js';
 import { configureRankingBrowser } from './ranking-browser.js';
@@ -127,13 +128,14 @@ export async function fetchTheVergeRankings({
     configureBrowser = extract === extractSelector ? configureRankingBrowser : null,
 } = {}) {
     const signal = AbortSignal.timeout(30_000);
+    const capture = (url, captureOptions) => captureFetcharyFailure('extractSelector', url, () => extract(url, captureOptions));
     const options = {
         profileRotation: 'off',
         selector: panelSelector, all: true, format: 'html', consent: 'accept',
         timeout: 12_000, signal, cacheTtlMs: 60_000, maxResponseBytes: 3 * 1024 * 1024, insecure: false,
     };
     let httpFailure;
-    try { return parseCapture(await extract(THEVERGE_RANKINGS_URL, { ...options, mode: 'http', waitAfterLoad: 0 })); }
+    try { return parseCapture(await capture(THEVERGE_RANKINGS_URL, { ...options, mode: 'http', waitAfterLoad: 0 })); }
     catch (error) {
         if (error.code !== 'THEVERGE_RANKINGS_MISSING') throw error;
         httpFailure = error;
@@ -144,5 +146,5 @@ export async function fetchTheVergeRankings({
         if (browser?.warning) logWarn('Ranking browser fallback', { reason: browser.warning });
     } catch (error) { throw new Error(error.message, { cause: httpFailure }); }
     signal.throwIfAborted();
-    return parseCapture(await extract(THEVERGE_RANKINGS_URL, { ...options, mode: 'browser', waitAfterLoad: 3_000 }));
+    return parseCapture(await capture(THEVERGE_RANKINGS_URL, { ...options, mode: 'browser', waitAfterLoad: 3_000 }));
 }

@@ -1,4 +1,5 @@
 import { extractSelector } from 'fetchary';
+import { captureFetcharyFailure } from './fetchary-errors.js';
 import { parseHTML } from 'linkedom';
 import { cleanHttpUrl } from '../utils/url.js';
 import { configureRankingBrowser } from './ranking-browser.js';
@@ -96,6 +97,7 @@ export async function fetchGolemRankings({
     configureBrowser = extract === extractSelector ? configureRankingBrowser : null,
 } = {}) {
     const signal = AbortSignal.timeout(30_000);
+    const capture = (url, captureOptions) => captureFetcharyFailure('extractSelector', url, () => extract(url, captureOptions));
     const options = {
         profileRotation: 'off',
         selector: '.go-teaser-block', all: true, format: 'html', consent: 'accept',
@@ -104,7 +106,7 @@ export async function fetchGolemRankings({
     };
     let httpFailure;
     try {
-        return parseCapture(await extract(GOLEM_RANKINGS_URL, { ...options, mode: 'http', waitAfterLoad: 0 }));
+        return parseCapture(await capture(GOLEM_RANKINGS_URL, { ...options, mode: 'http', waitAfterLoad: 0 }));
     } catch (error) {
         // Fetchary auto mode tests whether any generic teaser block matched.
         // Validate both required sections before deciding to render instead.
@@ -121,5 +123,5 @@ export async function fetchGolemRankings({
         throw new Error(error.message, { cause: httpFailure });
     }
     signal.throwIfAborted();
-    return parseCapture(await extract(GOLEM_RANKINGS_URL, { ...options, mode: 'browser', waitAfterLoad: 3_000 }));
+    return parseCapture(await capture(GOLEM_RANKINGS_URL, { ...options, mode: 'browser', waitAfterLoad: 3_000 }));
 }

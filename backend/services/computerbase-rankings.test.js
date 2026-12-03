@@ -67,6 +67,7 @@ test('prefers bounded HTTP capture and keeps genuine capture provenance', async 
         assert.equal(url, COMPUTERBASE_RANKINGS_URL);
         assert.equal(options.selector, '.box--sidebar');
         assert.equal(options.mode, 'http');
+        assert.equal(options.profileRotation, 'off');
         assert.equal(options.consent, 'accept');
         assert.equal(options.format, 'html');
         assert.equal(options.all, true);

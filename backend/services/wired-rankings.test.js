@@ -98,6 +98,7 @@ test('prefers bounded sitemap HTTP capture with consent acceptance and genuine m
     const snapshot = await fetchWiredRankings({ configureBrowser: () => assert.fail('Unnecessary browser'), extract: async (url, options) => {
         assert.equal(url, WIRED_RANKINGS_URL);
         assert.equal(options.mode, 'http');
+        assert.equal(options.profileRotation, 'off');
         assert.equal(options.selector, '.recirc-most-popular-sparrow-tracking[data-most-popular-id]');
         assert.equal(options.consent, 'accept');
         assert.equal(options.format, 'html');

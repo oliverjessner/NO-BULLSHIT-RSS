@@ -51,6 +51,7 @@ export async function fetchSiteLogo(websiteUrl, { allowPrivateNetwork = false } 
         let isPage = true;
         const result = await extractFavicon(url.href, {
             mode: 'http',
+            profileRotation: 'off',
             timeout: REQUEST_TIMEOUT_MS,
             userAgent: 'no-bullshit-rss',
             allowPrivateNetwork,

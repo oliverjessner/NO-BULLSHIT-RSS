@@ -65,6 +65,7 @@ test('uses complete HTTP HTML without loading a browser and preserves capture me
     const snapshot = await fetchWinFutureRankings({ configureBrowser: () => assert.fail('Unnecessary browser'), fetchPopular: () => assert.fail('Prefer the complete reference sidebar'), extract: async (url, options) => {
         assert.equal(url, WINFUTURE_RANKINGS_URL);
         assert.equal(options.mode, 'http');
+        assert.equal(options.profileRotation, 'off');
         assert.equal(options.consent, 'accept');
         assert.equal(Object.hasOwn(options, 'session'), false);
         assert.equal(options.all, true);

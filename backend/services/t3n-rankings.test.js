@@ -91,6 +91,7 @@ test('prefers bounded HTTP capture and returns genuine source/timestamp metadata
         assert.equal(url, T3N_RANKINGS_URL);
         assert.equal(options.selector, '#upscore-mostread-target');
         assert.equal(options.mode, 'http');
+        assert.equal(options.profileRotation, 'off');
         assert.equal(options.consent, 'accept');
         assert.equal(options.format, 'html');
         assert.equal(options.all, true);

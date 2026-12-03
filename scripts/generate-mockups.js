@@ -212,14 +212,14 @@ async function main() {
     });
     if (values.help) {
         console.log(
-            `Usage: npm run screenshots -- [--url http://127.0.0.1:1377] [--only most-read|analytics]\nCreates ${7 + ANALYTICS_SCREENSHOTS.length} WebPs using a 1920 × 1080 viewport; Analytics panel captures keep their full height. A full run replaces public/images/mockups/. --only most-read writes most_read.webp; --only analytics writes ${ANALYTICS_SCREENSHOTS.length} Analytics captures. Both keep other images. Analytics-only runs without --url use a temporary database snapshot; otherwise an available app server is reused or a temporary local server is started.`,
+            `Usage: npm run screenshots -- [--url http://127.0.0.1:1377] [--only most-read|analytics]\nCreates ${7 + ANALYTICS_SCREENSHOTS.length} WebPs using a 1920 × 1080 viewport; Analytics panel captures keep their full height. A full run replaces public/images/mockups/. --only most-read writes most_read.webp; --only analytics writes ${ANALYTICS_SCREENSHOTS.length} Analytics captures. Both keep other images. Runs without --url use a temporary database snapshot and their own local server. An explicit --url reuses an available server or starts a temporary local server.`,
         );
         return;
     }
     if (values.only !== undefined && !['most-read', 'analytics'].includes(values.only)) throw new Error('--only supports most-read or analytics.');
     const url = new URL(values.url || `http://127.0.0.1:${process.env.PORT || 1377}`);
     if (!['http:', 'https:'].includes(url.protocol)) throw new Error('--url must use http or https.');
-    const server = await ensureMockupServer({ url, projectDirectory, reuseExisting: values.only !== 'analytics' || Boolean(values.url) });
+    const server = await ensureMockupServer({ url, projectDirectory, reuseExisting: Boolean(values.url) });
     try {
         await generateMockups(server.url, { only: values.only });
     } finally {

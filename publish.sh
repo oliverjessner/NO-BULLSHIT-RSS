@@ -44,7 +44,7 @@ Environment:
 
 Requires Homebrew for cask validation. If the GitHub release succeeds but the tap
 update fails, retry only that step with npm run publish:brew.
-The screenshot step starts a temporary local server from existing app data if needed.
+The screenshot step uses its own temporary local server and a snapshot of existing app data.
 EOF
 }
 

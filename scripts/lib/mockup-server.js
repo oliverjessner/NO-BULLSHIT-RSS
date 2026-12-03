@@ -51,7 +51,7 @@ export async function ensureMockupServer({
     url,
     projectDirectory,
     env = process.env,
-    reuseExisting = true,
+    reuseExisting = false,
     startupTimeoutMs = 60000,
     serverPath = path.join(projectDirectory, 'backend', 'server.js'),
 }) {
@@ -114,6 +114,8 @@ export async function ensureMockupServer({
                 TOPIC_RULES_FILE_PATH: rulesPath,
                 SERVER_LOG_PATH: path.join(directory, 'server.log'),
                 DISABLE_SCHEDULER: '1',
+                // This process owns the server; its ignored stdin has no desktop parent.
+                DESKTOP_PARENT_WATCHDOG: '0',
             },
             stdio: ['ignore', 'pipe', 'pipe'],
         });

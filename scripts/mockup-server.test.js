@@ -75,12 +75,17 @@ const information = {
     logPath: process.env.SERVER_LOG_PATH,
     host: process.env.HOST,
     schedulerDisabled: process.env.DISABLE_SCHEDULER,
+    parentWatchdog: process.env.DESKTOP_PARENT_WATCHDOG,
 };
 await writeFile(process.env.MOCKUP_START_MARKER, JSON.stringify(information));
 process.on('SIGTERM', async () => {
     await writeFile(process.env.MOCKUP_SHUTDOWN_MARKER, 'stopped');
     process.exit(0);
 });
+if (process.env.DESKTOP_PARENT_WATCHDOG === '1') {
+    process.stdin.resume();
+    process.stdin.once('end', () => process.exit(0));
+}
 if (${JSON.stringify(mode)} === 'exit') {
     console.error('Mock backend startup failed');
     process.exit(47);
@@ -128,6 +133,7 @@ test('an existing healthy server stays running without opening a database or sta
         projectDirectory: '/missing-project',
         env: { DB_PATH: '/missing-database' },
         serverPath: '/missing-backend',
+        reuseExisting: true,
     });
     assert.equal(app.url.href, url.href);
     await app.close();
@@ -135,23 +141,24 @@ test('an existing healthy server stays running without opening a database or sta
     assert.equal((await fetch(new URL('/api/health', url))).status, 200);
 });
 
-test('reuseExisting false starts an isolated snapshot while a healthy app stays running', async t => {
+test('default screenshot server owns an isolated snapshot after a healthy app stops', async t => {
     const source = await fixture(t);
     const server = createServer((_request, response) => {
         response.setHeader('Content-Type', 'application/json');
         response.end(JSON.stringify({ ok: true }));
     });
     const url = await listen(server);
-    t.after(() => closeServer(server));
+    t.after(async () => { if (server.listening) await closeServer(server); });
     const app = await ensureMockupServer({
         url,
         projectDirectory: source.projectDirectory,
         env: source.env,
-        reuseExisting: false,
         startupTimeoutMs: 10000,
     });
     t.after(() => app.close());
     assert.notEqual(app.url.origin, url.origin);
+    await closeServer(server);
+    await assert.rejects(fetch(new URL('/api/health', url)));
     const information = await (await fetch(new URL('/test', app.url))).json();
     assert.notEqual(information.databasePath, source.databasePath);
     assert.equal(information.schedulerDisabled, '1');
@@ -159,7 +166,26 @@ test('reuseExisting false starts an isolated snapshot while a healthy app stays 
     assert.deepEqual(await all(source.database, 'SELECT value FROM mockup_test ORDER BY rowid'), [{ value: 'persisted' }, { value: 'wal-only' }]);
     assert.equal(await readFile(source.rulesPath, 'utf8'), source.originalRules);
     await app.close();
-    assert.equal((await fetch(new URL('/api/health', url))).status, 200);
+    await assert.rejects(fetch(new URL('/api/health', app.url)));
+});
+
+test('temporary screenshot server clears an inherited desktop stdin watchdog', async t => {
+    const source = await fixture(t);
+    const env = { ...source.env, DESKTOP_PARENT_WATCHDOG: '1' };
+    const app = await ensureMockupServer({
+        url: await unavailableUrl(),
+        projectDirectory: source.projectDirectory,
+        env,
+        startupTimeoutMs: 10000,
+    });
+    t.after(() => app.close());
+    const information = await (await fetch(new URL('/test', app.url))).json();
+    assert.equal(information.parentWatchdog, '0');
+    assert.equal(env.DESKTOP_PARENT_WATCHDOG, '1', 'Caller environment is unchanged');
+    assert.deepEqual(information.rows, [{ value: 'persisted' }, { value: 'wal-only' }, { value: 'child' }]);
+    assert.equal((await fetch(new URL('/api/health', app.url))).status, 200);
+    assert.deepEqual(await all(source.database, 'SELECT value FROM mockup_test ORDER BY rowid'), [{ value: 'persisted' }, { value: 'wal-only' }]);
+    assert.equal(await readFile(source.rulesPath, 'utf8'), source.originalRules);
 });
 
 test('a stopped app starts from its existing database including WAL data, then cleans up only its own backend', async t => {

@@ -4,6 +4,7 @@
 - Update Sharp to 0.35.6 and libvips to 1.3.5, including image-processing memory and metadata fixes.
 - Update the Tauri desktop runtime to 2.12.7.
 - Update the native `cc` build helper to 1.12.0 and its MSVC discovery dependency.
+- Update the Tauri CLI to 2.13.0.
 
 # 2.1.2
 

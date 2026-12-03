@@ -38,7 +38,7 @@ test('inactive consoles do not request logs and failed refreshes preserve output
     await f.console.refresh();
     assert.equal(calls, 2);
     assert.equal(f.status.textContent, '');
-    assert.equal(f.output.textContent, 'No Fetchary errors in this app session.');
+    assert.equal(f.output.textContent, 'No fetch errors in this app session.');
     assert.equal(f.count.textContent, '0 / 100 errors');
     f.console.dispose();
 });

@@ -14,6 +14,7 @@ import { rankingMediumForSource, RANKING_KEYS, RANKING_MEDIA } from './ranking-m
 import { loadRankingArticleIndex } from './most-read-reader.js';
 import { normalizeRankingStatus, rankingStatusKey } from './ranking-status.js';
 import { publish } from './events.js';
+import { recordRankingRefreshFailure } from './fetchary-errors.js';
 
 const database = { all, get };
 const host = value => new URL(value).hostname.toLowerCase().replace(/^www\./, '');
@@ -129,12 +130,19 @@ async function refreshRankings({ capture, medium = null } = {}) {
     const attemptedAt = new Date().toISOString();
     const requested = RANKING_MEDIA.filter(item => !medium || item.id === medium);
     // Only an all-publisher pass advances the independent scheduler's cadence.
-    if (!medium) await setRankingStatus('refreshing', attemptedAt);
-    for (const provider of requested) await setRankingStatus('refreshing', attemptedAt, null, provider.id);
+    try {
+        if (!medium) await setRankingStatus('refreshing', attemptedAt);
+        for (const provider of requested) await setRankingStatus('refreshing', attemptedAt, null, provider.id);
+    } catch (error) {
+        recordRankingRefreshFailure(error, { medium: medium || 'all', phase: 'status' });
+        throw error;
+    }
+    let phase = 'reconcile';
     try {
         // Reconcile even when the publisher is unavailable, so newly imported
         // RSS articles can open the last successful ranking in the viewer.
         await reconcileMostReadArticles();
+        phase = 'sources';
         const rows = await all(`SELECT sources.id, sources.name, sources.websiteUrl, feeds.feedUrl
             FROM sources JOIN feeds ON feeds.sourceId = sources.id ORDER BY sources.id, feeds.id`);
         const sources = new Map(rows.filter(row => {
@@ -147,17 +155,21 @@ async function refreshRankings({ capture, medium = null } = {}) {
             const provider = rankingMediumForSource(source);
             const outcome = outcomes.get(provider.id);
             outcome.total += 1;
+            let sourcePhase = 'capture';
             try {
                 const read = capture || publisherCaptures[provider.id];
                 const snapshot = await read({ medium: provider.id, source });
+                sourcePhase = 'storage';
                 const result = await saveMostReadSnapshot({ sourceId: source.id, ...snapshot });
                 if (result.inserted) updated += 1;
             } catch (error) {
+                recordRankingRefreshFailure(error, { medium: provider.id, sourceId: source.id, url: source.websiteUrl, phase: sourcePhase });
                 outcome.failed = true;
                 if (error.code === 'GOLEM_CONSENT_REQUIRED') outcome.errorCode = error.code;
                 logWarn('Publisher rankings refresh failed', { sourceId: source.id, error: error.message, failures: failureDetails(error) });
             }
         }
+        phase = 'status';
         for (const [id, outcome] of outcomes) {
             await setRankingStatus(outcome.failed ? 'error' : outcome.total ? 'ready' : 'idle', attemptedAt, outcome.errorCode, id);
         }
@@ -168,6 +180,7 @@ async function refreshRankings({ capture, medium = null } = {}) {
         }
         return { updated, total: sources.size };
     } catch (error) {
+        recordRankingRefreshFailure(error, { medium: medium || 'all', phase });
         for (const provider of requested) await setRankingStatus('error', attemptedAt, error.code, provider.id);
         if (!medium) await setRankingStatus('error', attemptedAt, error.code);
         throw error;

@@ -29,7 +29,7 @@ async function startBackend() {
     const socket = createServer(); socket.listen(0, '127.0.0.1'); await once(socket, 'listening');
     env.PORT = String(socket.address().port); await new Promise(resolve => socket.close(resolve));
     output = '';
-    backend = spawn(process.execPath, [path.join(directory, 'backend-fixture.mjs')], { cwd: root, env, stdio: ['pipe', 'pipe', 'pipe', 'ipc'] });
+    backend = spawn(process.execPath, ['--experimental-test-module-mocks', path.join(directory, 'backend-fixture.mjs')], { cwd: root, env, stdio: ['pipe', 'pipe', 'pipe', 'ipc'] });
     backend.stdout.on('data', chunk => { output += chunk; });
     backend.stderr.on('data', chunk => { output += chunk; });
     await waitFor(() => output.includes('NBS_DESKTOP_READY') || backend.exitCode !== null, 'isolated backend readiness');
@@ -71,9 +71,29 @@ try {
     await writeFile(path.join(directory, 'backend-fixture.mjs'), `
         import { recordFetcharyError, getFetcharyErrors } from ${moduleUrl('backend/services/fetchary-errors.js')};
         import { fetchSiteLogo } from ${moduleUrl('backend/services/logo.js')};
+        import { mock } from 'node:test';
+        let failRankings = false;
+        // Only publisher captures are controlled. The production HTTP router,
+        // refresh lifecycle, database, error store and SSE delivery remain real.
+        for (const [file, name, medium] of [
+            ['golem', 'fetchGolemRankings', 'golem'],
+            ['computerbase', 'fetchComputerBaseRankings', 'computerbase'],
+        ]) {
+            mock.module(new URL(file + '-rankings.js', ${moduleUrl('backend/services/most-read.js')}).href, {
+                exports: { [name]: async () => {
+                    if (!failRankings) throw new Error('Ranking failure mode must be explicitly enabled by the fixture');
+                    if (medium === 'golem') {
+                        const cause = Object.assign(new Error('Fixture Golem page does not contain both article rankings'), { code: 'GOLEM_RANKINGS_MISSING', phase: 'parse' });
+                        throw Object.assign(new Error('Fixture Golem consent could not be completed', { cause }), { code: 'GOLEM_CONSENT_REQUIRED', phase: 'consent' });
+                    }
+                    throw Object.assign(new Error('Fixture configured ranking browser is unavailable'), { code: 'RANKING_BROWSER_UNAVAILABLE', phase: 'launch' });
+                } },
+            });
+        }
         process.on('message', async command => {
             try {
                 if (command.action === 'logo') await fetchSiteLogo(command.url);
+                else if (command.action === 'ranking-failure-mode') failRankings = true;
                 else if (command.action === 'seed') for (const entry of command.entries) {
                     recordFetcharyError(entry.operation || 'extractSelector', entry.url || 'https://example.test/article', Object.assign(new Error(entry.message), { code: 'ERR_QA_CAPTURE', phase: 'capture', status: 503 }));
                 }
@@ -87,6 +107,16 @@ try {
         const db = await import('./backend/database/datenbank.js'); await db.initSchema();
         const { DEFAULT_FEEDS_MARKER } = await import('./scripts/default-feeds.js');
         await db.run("INSERT INTO app_metadata (key,value,updatedAt) VALUES (?, '1', datetime('now'))", [DEFAULT_FEEDS_MARKER]);
+        const { saveMostReadSnapshot } = await import('./backend/services/most-read.js');
+        for (const [id, name, website, articleUrl, keys] of [
+            [1, 'Golem', 'https://www.golem.de/', 'https://www.golem.de/news/logs-fixture.html', ['most_read', 'most_commented']],
+            [2, 'ComputerBase', 'https://www.computerbase.de/', 'https://www.computerbase.de/news/logs-fixture/', ['most_read']],
+        ]) {
+            await db.run("INSERT INTO sources (id,name,websiteUrl,canonicalWebsiteUrl,createdAt,updatedAt) VALUES (?,?,?,?,datetime('now'),datetime('now'))", [id,name,website,website]);
+            await db.run("INSERT INTO feeds (id,sourceId,name,feedUrl,createdAt,updatedAt) VALUES (?,?,?,?,datetime('now'),datetime('now'))", [id,id,name + ' RSS',website + 'rss']);
+            await db.run("INSERT INTO articles (feedId,externalId,title,teaser,content,url,canonicalUrl,contentHash,publishedAt,fetchedAt,createdAt,updatedAt) VALUES (?,?,?,'Saved ranking teaser.','Saved article body.',?,?,'fixture',datetime('now'),datetime('now'),datetime('now'),datetime('now'))", [id,'logs-' + id,'Saved ' + name + ' ranking article',articleUrl,articleUrl]);
+            await saveMostReadSnapshot({ sourceId:id, capturedAt:new Date().toISOString(), rankings:Object.fromEntries(keys.map(key => [key,[{canonicalUrl:articleUrl,title:'Saved ' + name + ' ranking article',rank:1}]])) });
+        }
         await db.closeDatabase();
     `], { cwd: root, env, encoding: 'utf8' });
     assert.equal(fixture.status, 0, fixture.stderr);
@@ -101,9 +131,13 @@ try {
     const tab = page.locator('#settings-fetchary-tab'), terminal = page.locator('#fetchary-error-output');
     await page.locator('#settings-notifications-tab').focus();
     await page.keyboard.press('ArrowRight');
-    await waitFor(() => tab.getAttribute('aria-selected').then(value => value === 'true'), 'keyboard access to the Fetchary tab');
+    await waitFor(() => tab.getAttribute('aria-selected').then(value => value === 'true'), 'keyboard access to the Logs tab');
+    assert.equal((await tab.textContent()).trim(), 'Logs');
+    assert.equal(await page.getByRole('tab', { name: 'Logs', exact: true }).count(), 1, 'The Settings tab exposes the user-facing Logs name');
     await page.locator('#settings-fetchary').waitFor({ state: 'visible' });
-    await waitFor(() => terminal.textContent().then(value => /no fetchary errors/i.test(value)), 'empty error terminal');
+    assert.equal((await page.locator('#fetchary-errors-heading').textContent()).trim(), 'Fetch logs');
+    assert.doesNotMatch(await page.locator('#settings-fetchary').textContent(), /Fetchary/i, 'The empty panel copy uses Logs rather than an implementation name');
+    await waitFor(() => terminal.textContent().then(value => /no fetch errors/i.test(value)), 'empty error terminal');
     assert.equal(await terminal.getAttribute('tabindex'), '0', 'The terminal is keyboard focusable');
     assert.match(await page.locator('#fetchary-error-count').textContent(), /0/);
     await page.screenshot({ path: path.join(screenshots, 'fetchary-empty-desktop.png'), fullPage: true });
@@ -120,6 +154,42 @@ try {
     assert.ok(failed.errors[0].code);
     await waitFor(() => page.evaluate(() => globalThis.__fetcharyQaEvents.some(event => event.event === 'fetchary.errors.updated')), 'real Fetchary SSE event');
     await waitFor(() => terminal.textContent().then(value => value.includes(failed.errors[0].message)), 'live error terminal update without Refresh');
+
+    await command('ranking-failure-mode');
+    for (const medium of ['golem', 'all']) {
+        const previousId = (await readErrors(origin)).errors.at(-1)?.id || 0;
+        const response = await page.request.post(`${origin}/api/rankings/refresh`, { data: { medium } });
+        assert.equal(response.status(), 502, `${medium}: the real rankings API reports the failed refresh`);
+        const payload = await response.json();
+        assert.equal(payload.rankingStatus.state, 'error');
+        const collected = (await readErrors(origin)).errors.filter(entry => entry.id > previousId);
+        assert.ok(collected.some(entry => entry.message.includes('Fixture Golem consent could not be completed')), `${medium}: final consent/parser failures reach the real log store`);
+        if (medium === 'all') assert.ok(collected.some(entry => entry.message.includes('Fixture configured ranking browser is unavailable')), 'All media also retains browser-configuration failures');
+        for (const entry of collected) {
+            await waitFor(() => terminal.textContent().then(value => value.includes(entry.message)), `${medium}: Logs updates over SSE without Refresh`);
+        }
+        await page.locator('[data-view="rankings"]').click();
+        await page.locator('#rankings-medium').selectOption(medium, { force: true });
+        await waitFor(() => page.locator('#publisher-rankings').textContent().then(value => value.includes('Saved Golem ranking article')), `${medium}: last successful ranking remains visible`);
+        if (medium === 'all') assert.match(await page.locator('#publisher-rankings').textContent(), /Saved ComputerBase ranking article/);
+        await waitFor(() => page.locator('#rankings-refresh').getAttribute('aria-busy').then(value => value === 'false'), `${medium}: failed refresh leaves the reader usable`);
+
+        const previousClickId = (await readErrors(origin)).errors.at(-1)?.id || 0;
+        const clickedResponse = page.waitForResponse(response => new URL(response.url()).pathname === '/api/rankings/refresh' && response.request().method() === 'POST');
+        await page.locator('#rankings-refresh').click();
+        assert.equal((await clickedResponse).status(), 502, `${medium}: the Most read Refresh button reaches the real failed-refresh endpoint`);
+        await waitFor(() => page.locator('#rankings-refresh').getAttribute('aria-busy').then(value => value === 'false'), `${medium}: Refresh button recovers after failure`);
+        assert.equal(await page.locator('#rankings-refresh').isEnabled(), true);
+        assert.match(await page.locator('#publisher-rankings').textContent(), /Saved Golem ranking article/);
+        if (medium === 'all') assert.match(await page.locator('#publisher-rankings').textContent(), /Saved ComputerBase ranking article/);
+        const clickedErrors = (await readErrors(origin)).errors.filter(entry => entry.id > previousClickId);
+        assert.ok(clickedErrors.some(entry => entry.message.includes('Fixture Golem consent could not be completed')), `${medium}: button-triggered final failures are logged`);
+        await page.locator('[data-view="settings"]').click();
+        await tab.click();
+        for (const entry of clickedErrors) {
+            await waitFor(() => terminal.textContent().then(value => value.includes(entry.timestamp) && value.includes(entry.message)), `${medium}: Logs shows each new button-triggered failure`);
+        }
+    }
 
     const entries = Array.from({ length: 105 }, (_, index) => ({ message: `Seeded Fetchary failure ${String(index).padStart(3, '0')}` }));
     const retained = await command('seed', { entries });
@@ -172,7 +242,7 @@ try {
     await stopBackend();
     const restartedOrigin = await startBackend();
     assert.deepEqual(await readErrors(restartedOrigin), { errors: [], limit: 100 }, 'Restarting with the same database clears session-only errors');
-    console.log(`Fetchary ${engine.name()} browser checks passed: real capture failure and SSE updates, 100-entry retention, inert diagnostic text, refresh recovery, keyboard scrolling, session reset and desktop/narrow layouts. Screenshots: ${screenshots}`);
+    console.log(`Logs ${engine.name()} browser checks passed: real single/all rankings API failures, retained last-good rankings, capture failures and SSE updates, 100-entry retention, inert diagnostic text, refresh recovery, keyboard scrolling, session reset and desktop/narrow layouts. Screenshots: ${screenshots}`);
 } catch (error) {
     const page = browser?.contexts()[0]?.pages()[0];
     if (page) await page.screenshot({ path: path.join(screenshots, 'fetchary-failure.png'), fullPage: true }).catch(() => {});

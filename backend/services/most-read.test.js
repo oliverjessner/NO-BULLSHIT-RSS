@@ -14,6 +14,8 @@ const { getStoredDigestPayload } = await import('./digest-store.js');
 const { readPublisherRankingsPayload } = await import('./publisher-rankings-reader.js');
 const { openReadOnlyDatabase } = await import('../../cli/lib/read-only-database.js');
 const { rankingMediumForSource } = await import('./ranking-media.js');
+const { getFetcharyErrors } = await import('./fetchary-errors.js');
+const { fetchGolemRankings, GOLEM_RANKINGS_URL } = await import('./golem-rankings.js');
 await db.initSchema();
 
 const firstCapture = '2026-10-31T20:00:00.000Z';
@@ -22,6 +24,10 @@ const url = slug => `https://www.golem.de/news/${slug}.html`;
 const item = (slug, rank = 1) => ({ canonicalUrl: url(slug), title: `Title ${slug}`, rank });
 const rankings = () => ({ most_read: [item('one', 1), item('two', 2)], most_commented: [item('three', 1)] });
 const save = (extra = {}) => saveMostReadSnapshot({ sourceId: 101, capturedAt: firstCapture, rankings: rankings(), ...extra });
+const latestErrorId = () => getFetcharyErrors().errors.at(-1)?.id || 0;
+const errorsAfter = id => getFetcharyErrors().errors.filter(error => error.id > id);
+const emptyGolemCapture = () => ({ status: 200, finalUrl: GOLEM_RANKINGS_URL, capturedAt: nextCapture,
+    consent: { detected: true, status: 'failed' }, data: { values: [] } });
 
 test.beforeEach(async () => {
     await db.run('DELETE FROM app_metadata WHERE key = ?', [RANKING_STATUS_KEY]);
@@ -270,6 +276,166 @@ test('ranking refresh status persists failures and clears them after a successfu
     assert.ok(status.attemptedAt);
     assert.equal(status.message, null);
     assert.equal((await db.get('SELECT COUNT(*) AS count FROM most_read')).count, 3);
+});
+
+test('single-publisher refresh diagnostics include consent/parser failures after successful Fetchary captures', async () => {
+    await save();
+    const modes = [];
+    const before = latestErrorId();
+    const result = await refreshMostReadRankings({ medium: 'golem', capture: () => fetchGolemRankings({
+        configureBrowser() {},
+        extract: async (_url, options) => { modes.push(options.mode); return emptyGolemCapture(); },
+    }) });
+    assert.deepEqual(result, { updated: 0, total: 1 });
+    assert.deepEqual(modes, ['http', 'browser']);
+    assert.equal((await readRankingRefreshStatus(db, 'golem')).errorCode, 'GOLEM_CONSENT_REQUIRED');
+    assert.equal((await db.get('SELECT COUNT(*) AS count FROM most_read')).count, 3);
+    const entries = errorsAfter(before);
+    assert.equal(entries.length, 1);
+    assert.equal(entries[0].operation, 'refreshRankings');
+    assert.equal(entries[0].medium, 'golem');
+    assert.equal(entries[0].sourceId, 101);
+    assert.equal(entries[0].code, 'GOLEM_CONSENT_REQUIRED');
+    assert.equal(entries[0].phase, 'consent');
+    assert.match(entries[0].message, /GOLEM_RANKINGS_MISSING/);
+    assert.match(entries[0].message, /Golem page does not contain both article rankings/);
+});
+
+test('all-publisher refresh diagnostics retain parser failures while saving other publishers and previous history', async () => {
+    await save();
+    await winFutureSource();
+    const before = latestErrorId();
+    const result = await refreshMostReadRankings({ capture: ({ medium }) => medium === 'golem'
+        ? fetchGolemRankings({ configureBrowser() {}, extract: async () => emptyGolemCapture() })
+        : Promise.resolve({ capturedAt: firstCapture, rankings: winFutureRankings() }) });
+    assert.deepEqual(result, { updated: 1, total: 2 });
+    assert.equal((await readRankingRefreshStatus(db)).state, 'error');
+    assert.equal((await readRankingRefreshStatus(db, 'winfuture')).state, 'ready');
+    assert.equal((await db.get('SELECT COUNT(*) AS count FROM most_read WHERE sourceId = 101')).count, 3);
+    assert.equal((await db.get('SELECT COUNT(*) AS count FROM most_read WHERE sourceId = 301')).count, 2);
+    assert.equal(errorsAfter(before).length, 1);
+    assert.equal(errorsAfter(before)[0].medium, 'golem');
+    assert.match(errorsAfter(before)[0].message, /GOLEM_RANKINGS_MISSING/);
+});
+
+test('refresh diagnostics include missing browser configuration and the incomplete HTTP capture that required fallback', async () => {
+    await save();
+    const before = latestErrorId();
+    const modes = [];
+    const result = await refreshMostReadRankings({ medium: 'golem', capture: () => fetchGolemRankings({
+        extract: async (_url, options) => { modes.push(options.mode); return { ...emptyGolemCapture(), consent: undefined }; },
+        configureBrowser() { throw new Error('Configured ranking browser is unavailable: browser executable is missing or not executable'); },
+    }) });
+    assert.deepEqual(result, { updated: 0, total: 1 });
+    assert.deepEqual(modes, ['http']);
+    assert.equal((await db.get('SELECT COUNT(*) AS count FROM most_read')).count, 3);
+    const entries = errorsAfter(before);
+    assert.equal(entries.length, 1);
+    assert.equal(entries[0].phase, 'capture');
+    assert.equal(entries[0].medium, 'golem');
+    assert.match(entries[0].message, /browser executable is missing/);
+    assert.match(entries[0].message, /GOLEM_RANKINGS_MISSING, parse/);
+});
+
+test('final refresh diagnostics enrich rejected Fetchary calls without adding a duplicate transport error', async () => {
+    const failure = Object.assign(new Error('Publisher unavailable'), { code: 'HTTP_ERROR', phase: 'request', status: 503 });
+    const before = latestErrorId();
+    assert.deepEqual(await refreshMostReadRankings({ medium: 'golem', capture: () => fetchGolemRankings({
+        extract: async () => { throw failure; },
+    }) }), { updated: 0, total: 1 });
+    const entries = errorsAfter(before);
+    assert.equal(entries.length, 1);
+    assert.equal(entries[0].operation, 'extractSelector');
+    assert.equal(entries[0].medium, 'golem');
+    assert.equal(entries[0].sourceId, 101);
+    assert.equal(entries[0].code, 'HTTP_ERROR');
+    assert.equal(entries[0].phase, 'request');
+    assert.equal(entries[0].status, 503);
+});
+
+test('reused capture errors remain visible for different publishers and consecutive refresh attempts', async () => {
+    await winFutureSource();
+    const before = latestErrorId();
+    const failure = new Error('Shared failed capture');
+    const capture = async () => { throw failure; };
+    assert.deepEqual(await refreshMostReadRankings({ capture }), { updated: 0, total: 2 });
+    assert.deepEqual(await refreshMostReadRankings({ medium: 'golem', capture }), { updated: 0, total: 1 });
+    assert.deepEqual(errorsAfter(before).map(entry => [entry.medium, entry.sourceId]), [['golem', 101], ['winfuture', 301], ['golem', 101]]);
+});
+
+test('snapshot persistence failures are logged while atomic history and other publisher updates survive', async () => {
+    await save();
+    await winFutureSource();
+    const before = latestErrorId();
+    await db.exec(`CREATE TRIGGER reject_refresh_snapshot BEFORE INSERT ON most_read
+        WHEN NEW.sourceId = 101 AND NEW.rankingKey = 'most_commented'
+        BEGIN SELECT RAISE(ABORT, 'snapshot persistence fixture failure'); END;`);
+    try {
+        const result = await refreshMostReadRankings({ capture: async ({ medium }) => ({
+            capturedAt: nextCapture, rankings: medium === 'golem' ? rankings() : winFutureRankings(),
+        }) });
+        assert.deepEqual(result, { updated: 1, total: 2 });
+        assert.equal((await db.get('SELECT COUNT(*) AS count FROM most_read WHERE sourceId = 101')).count, 3);
+        assert.equal((await db.get('SELECT COUNT(*) AS count FROM most_read WHERE sourceId = 301')).count, 2);
+        assert.equal((await readRankingRefreshStatus(db, 'winfuture')).state, 'ready');
+        const entries = errorsAfter(before);
+        assert.equal(entries.length, 1);
+        assert.equal(entries[0].phase, 'storage');
+        assert.equal(entries[0].sourceId, 101);
+        assert.match(entries[0].code, /^SQLITE_CONSTRAINT(?:_TRIGGER)?$/);
+        assert.match(entries[0].message, /snapshot persistence fixture failure/);
+    } finally { await db.exec('DROP TRIGGER reject_refresh_snapshot'); }
+});
+
+test('reconciliation database failures are logged and reject without changing saved history', async () => {
+    await save();
+    await article('one');
+    const before = latestErrorId();
+    await db.exec(`CREATE TRIGGER reject_refresh_reconcile BEFORE UPDATE ON most_read
+        BEGIN SELECT RAISE(ABORT, 'reconcile database fixture failure'); END;`);
+    try {
+        await assert.rejects(refreshMostReadRankings({ medium: 'golem', capture: async () => assert.fail('Capture must not run after failed reconciliation') }), /reconcile database fixture failure/);
+        assert.equal((await db.get('SELECT COUNT(*) AS count FROM most_read')).count, 3);
+        assert.equal((await db.get("SELECT articleId FROM most_read WHERE rankingKey = 'most_read' AND rank = 1")).articleId, null);
+        const entries = errorsAfter(before);
+        assert.equal(entries.length, 1);
+        assert.equal(entries[0].phase, 'reconcile');
+        assert.equal(entries[0].medium, 'golem');
+        assert.match(entries[0].code, /^SQLITE_CONSTRAINT(?:_TRIGGER)?$/);
+        assert.equal((await readRankingRefreshStatus(db, 'golem')).state, 'error');
+    } finally { await db.exec('DROP TRIGGER reject_refresh_reconcile'); }
+});
+
+test('initial ranking-status database failures appear in diagnostics before capture begins', async () => {
+    const before = latestErrorId();
+    await db.exec(`CREATE TRIGGER reject_initial_ranking_status BEFORE INSERT ON app_metadata
+        WHEN NEW.key = 'rankings.refresh.status.golem'
+        BEGIN SELECT RAISE(ABORT, 'initial status fixture failure'); END;`);
+    try {
+        await assert.rejects(refreshMostReadRankings({ medium: 'golem', capture: async () => assert.fail('Capture must not begin') }), /initial status fixture failure/);
+        const entries = errorsAfter(before);
+        assert.equal(entries.length, 1);
+        assert.equal(entries[0].phase, 'status');
+        assert.equal(entries[0].medium, 'golem');
+        assert.match(entries[0].code, /^SQLITE_CONSTRAINT(?:_TRIGGER)?$/);
+    } finally { await db.exec('DROP TRIGGER reject_initial_ranking_status'); }
+});
+
+test('final ranking-status database failures are logged after the captured history has been saved', async () => {
+    const before = latestErrorId();
+    await db.exec(`CREATE TRIGGER reject_ready_ranking_status BEFORE UPDATE ON app_metadata
+        WHEN NEW.key = 'rankings.refresh.status.golem' AND json_extract(NEW.value, '$.state') = 'ready'
+        BEGIN SELECT RAISE(ABORT, 'final status fixture failure'); END;`);
+    try {
+        await assert.rejects(refreshMostReadRankings({ medium: 'golem', capture: async () => ({ capturedAt: firstCapture, rankings: rankings() }) }), /final status fixture failure/);
+        assert.equal((await db.get('SELECT COUNT(*) AS count FROM most_read')).count, 3);
+        const entries = errorsAfter(before);
+        assert.equal(entries.length, 1);
+        assert.equal(entries[0].phase, 'status');
+        assert.equal(entries[0].medium, 'golem');
+        assert.match(entries[0].code, /^SQLITE_CONSTRAINT(?:_TRIGGER)?$/);
+        assert.equal((await readRankingRefreshStatus(db, 'golem')).state, 'error');
+    } finally { await db.exec('DROP TRIGGER reject_ready_ranking_status'); }
 });
 
 test('standalone publisher data is read-only and separate from Digest periods', async () => {

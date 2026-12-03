@@ -1,6 +1,6 @@
 import { api } from '../api/client.js';
 
-const EMPTY_MESSAGE = 'No Fetchary errors in this app session.';
+const EMPTY_MESSAGE = 'No fetch errors in this app session.';
 
 function formatEntry(entry) {
     const field = value => String(value ?? '').replace(/[\r\n\u0000-\u001f\u007f]+/g, ' ').slice(0, 2048);
@@ -36,7 +36,7 @@ export function createFetcharyErrorConsole({ output, count, status, refresh, rea
                 status.textContent = '';
             } catch (error) {
                 if (!active || disposed || request.signal.aborted) return;
-                status.textContent = `Could not load Fetchary errors: ${error.message}`;
+                status.textContent = `Could not load logs: ${error.message}`;
             } finally {
                 pending = null;
                 if (controller === request) controller = null;

@@ -145,3 +145,64 @@ test('does not log parser or optional browser configuration failures as Fetchary
     }), /Browser configuration failed/);
     assert.deepEqual(newErrors(before), []);
 });
+
+test('final ranking diagnostics enrich a raw failure once without losing its transport metadata', async () => {
+    const notifications = [];
+    const store = createFetcharyErrorStore({ notify: (...args) => notifications.push(args) });
+    const failure = Object.assign(new Error('HTTP transport failed'), { code: 'HTTP_ERROR', phase: 'request', status: 503 });
+    await assert.rejects(store.capture('extractSelector', 'https://example.test/capture?token=secret', () => { throw failure; }), error => error === failure);
+    const original = store.read().errors[0];
+    const entry = store.recordRankingFailure(failure, { medium: 'golem', sourceId: 101, url: 'https://example.test/source', phase: 'capture' });
+    assert.equal(store.read().errors.length, 1);
+    for (const key of ['id', 'timestamp', 'operation', 'url', 'code', 'phase', 'status']) assert.equal(entry[key], original[key], key);
+    assert.equal(entry.medium, 'golem');
+    assert.equal(entry.sourceId, 101);
+    assert.equal(entry.message, '[golem / source 101] HTTP transport failed');
+    assert.deepEqual(notifications.at(-1), ['fetchary.errors.updated', { id: original.id, count: 1 }]);
+});
+
+test('the same Error in another refresh or source creates a distinct final diagnostic', () => {
+    const store = createFetcharyErrorStore({ notify() {} });
+    const failure = new Error('Repeated capture failure');
+    store.record('extractSelector', 'https://example.test/', failure);
+    store.recordRankingFailure(failure, { medium: 'golem', sourceId: 101 });
+    store.recordRankingFailure(failure, { medium: 'winfuture', sourceId: 301 });
+    store.recordRankingFailure(failure, { medium: 'golem', sourceId: 101 });
+    assert.deepEqual(store.read().errors.map(entry => [entry.id, entry.medium, entry.sourceId]), [[1, 'golem', 101], [2, 'winfuture', 301], [3, 'golem', 101]]);
+    const nextRaw = store.record('extractSelector', 'https://example.test/', failure);
+    const nextFinal = store.recordRankingFailure(failure, { medium: 'golem', sourceId: 101 });
+    assert.equal(nextFinal.id, nextRaw.id);
+    assert.equal(store.read().errors.length, 4);
+});
+
+test('a final failure is retained after its raw diagnostic was evicted from the bounded buffer', () => {
+    const store = createFetcharyErrorStore({ notify() {} });
+    const failure = new Error('Old raw failure');
+    store.record('extractSelector', 'https://example.test/', failure);
+    for (let index = 0; index < 100; index += 1) store.record('extractFavicon', 'https://example.test/', new Error(`Logo ${index}`));
+    const final = store.recordRankingFailure(failure, { medium: 'golem', sourceId: 101, phase: 'capture' });
+    assert.equal(final.id, 102);
+    assert.equal(final.operation, 'refreshRankings');
+    assert.equal(store.read().errors.length, 100);
+    assert.equal(store.read().errors[0].id, 3);
+    assert.equal(store.read().errors.at(-1).message, '[golem / source 101] Old raw failure');
+});
+
+test('ranking failure causes are bounded, sanitized and cycle-safe without storing raw error objects', () => {
+    const store = createFetcharyErrorStore({ notify() { throw new Error('Listener failed'); } });
+    const fourth = new Error('Fourth cause must be omitted');
+    const third = Object.assign(new Error('Resource failed https://alice:password-secret@example.test/path?token=query-secret'), { phase: 'resource', code: 'DNS_ERROR', cause: fourth });
+    const second = Object.assign(new Error('Missing rankings token=assignment-secret'), { phase: 'parse', code: 'RANKINGS_MISSING', cause: third });
+    const first = Object.assign(new Error('Consent failed'), { phase: 'consent', code: 'CONSENT_REQUIRED', cause: second });
+    const entry = store.recordRankingFailure(first, { medium: 'golem', sourceId: 101, url: 'https://alice:password-secret@example.test/path?token=query-secret' });
+    assert.equal(entry.url, 'https://example.test/path');
+    assert.match(entry.message, /RANKINGS_MISSING, parse/);
+    assert.match(entry.message, /DNS_ERROR, resource/);
+    assert.doesNotMatch(JSON.stringify(entry), /password-secret|query-secret|assignment-secret|Fourth cause|alice/);
+    assert.ok(entry.message.length <= 1_000);
+    assert.equal(Object.hasOwn(entry, 'cause'), false);
+    assert.equal(Object.hasOwn(entry, 'stack'), false);
+    second.cause = first;
+    assert.match(store.recordRankingFailure(first, { medium: 'golem' }).message, /Missing rankings/);
+    assert.equal(store.read().errors.length, 2);
+});

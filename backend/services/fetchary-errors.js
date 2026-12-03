@@ -34,20 +34,47 @@ function safeText(value, limit) {
         .replace(/\s+/g, ' ').trim().slice(0, limit);
 }
 
+function addRankingContext(entry, error, context) {
+    const medium = safeText(property(context, 'medium'), 64) || 'all';
+    const sourceId = property(context, 'sourceId');
+    entry.medium = medium;
+    entry.sourceId = Number.isSafeInteger(sourceId) && sourceId > 0 ? sourceId : null;
+    entry.phase ||= safeText(property(context, 'phase'), 64) || null;
+    const parts = [entry.message];
+    const seen = new Set([error]);
+    for (let cause = property(error, 'cause'), depth = 1; cause && depth < 3 && !seen.has(cause); cause = property(cause, 'cause'), depth += 1) {
+        seen.add(cause);
+        const message = safeText(property(cause, 'message'), 300) || safeText(cause, 300);
+        const details = [safeText(property(cause, 'code'), 128), safeText(property(cause, 'phase'), 64)].filter(Boolean).join(', ');
+        if (message || details) parts.push(`Cause${details ? ` (${details})` : ''}: ${message}`);
+    }
+    entry.message = safeText(`[${medium}${entry.sourceId ? ` / source ${entry.sourceId}` : ''}] ${parts.join(' | ')}`, MAX_MESSAGE_LENGTH);
+}
+
 export function createFetcharyErrorStore({ notify = publish } = {}) {
     const errors = [];
+    const recordedErrors = new WeakMap();
     let nextId = 1;
+
+    function errorKey(error) {
+        return error !== null && ['object', 'function'].includes(typeof error) ? error : null;
+    }
+
+    function notifyUpdate(entry) {
+        try { notify('fetchary.errors.updated', { id: entry.id, count: errors.length }); }
+        catch { /* A disconnected event listener must not affect extraction. */ }
+    }
 
     function read() {
         return { errors: errors.map(error => ({ ...error })), limit: FETCHARY_ERROR_LIMIT };
     }
 
-    function record(operation, url, error) {
+    function record(operation, url, error, context = null) {
         const status = property(error, 'status');
         const entry = {
             id: nextId++,
             timestamp: new Date().toISOString(),
-            operation: ['extractFavicon', 'extractSelector'].includes(operation) ? operation : 'extract',
+            operation: ['extractFavicon', 'extractSelector', 'refreshRankings'].includes(operation) ? operation : 'extract',
             url: safeUrl(url),
             code: safeText(property(error, 'code'), 128) || safeText(property(error, 'name'), 128) || 'FETCHARY_ERROR',
             message: safeText(property(error, 'message'), MAX_MESSAGE_LENGTH)
@@ -55,11 +82,29 @@ export function createFetcharyErrorStore({ notify = publish } = {}) {
             phase: safeText(property(error, 'phase'), 64) || null,
             status: Number.isInteger(status) && status >= 100 && status <= 599 ? status : null,
         };
+        if (context) addRankingContext(entry, error, context);
         errors.push(entry);
         if (errors.length > FETCHARY_ERROR_LIMIT) errors.shift();
-        try { notify('fetchary.errors.updated', { id: entry.id, count: errors.length }); }
-        catch { /* A disconnected event listener must not affect extraction. */ }
+        const key = errorKey(error);
+        if (key) recordedErrors.set(key, entry.id);
+        notifyUpdate(entry);
         return { ...entry };
+    }
+
+    function recordRankingFailure(error, context = {}) {
+        try {
+            const key = errorKey(error);
+            const id = key && recordedErrors.get(key);
+            const existing = errors.find(entry => entry.id === id && entry.operation === 'extractSelector' && !Object.hasOwn(entry, 'medium'));
+            if (existing) {
+                // Finalize this raw failure once. Reused errors in later refreshes
+                // or for another source must create their own diagnostic entry.
+                addRankingContext(existing, error, context);
+                notifyUpdate(existing);
+                return { ...existing };
+            }
+            return record('refreshRankings', property(context, 'url'), error, context);
+        } catch { return null; }
     }
 
     async function capture(operation, url, callback) {
@@ -71,7 +116,7 @@ export function createFetcharyErrorStore({ notify = publish } = {}) {
         }
     }
 
-    return { read, record, capture };
+    return { read, record, capture, recordRankingFailure };
 }
 
 // Session-only diagnostics: the buffer is never written to the database or disk.
@@ -79,3 +124,4 @@ const store = createFetcharyErrorStore();
 export const getFetcharyErrors = () => store.read();
 export const recordFetcharyError = (operation, url, error) => store.record(operation, url, error);
 export const captureFetcharyFailure = (operation, url, callback) => store.capture(operation, url, callback);
+export const recordRankingRefreshFailure = (error, context) => store.recordRankingFailure(error, context);

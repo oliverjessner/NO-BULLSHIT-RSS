@@ -195,12 +195,21 @@ try {
     const unmatched = page.locator('#publisher-rankings .feed-card:not([data-article-id])');
     const slider = page.locator('#rankings-layout-slider');
     const checkHeaderLayout = async () => {
-        const [layout, heading, medium, refresh] = await Promise.all([
-            page.locator('#rankings-toggle-layout').boundingBox(), page.locator('#rankings-heading').boundingBox(),
+        const [layout, heading, medium, refresh, actions] = await Promise.all([
+            page.locator('#rankings-toggle-layout').boundingBox(), page.locator('.rankings-heading-row').boundingBox(),
             page.locator('.rankings-medium').boundingBox(), page.locator('#rankings-refresh').boundingBox(),
+            page.locator('#rankings-export-trigger').boundingBox(),
         ]);
         assert.ok(layout.y >= Math.max(medium.y + medium.height, refresh.y + refresh.height), 'Layout slider sits below publisher and refresh controls');
-        assert.ok(Math.abs(layout.x - heading.x) < 2, 'Layout slider aligns with the heading');
+        assert.ok(Math.abs(layout.x - medium.x) < 2, 'Layout slider aligns with the publisher filter');
+        assert.ok(medium.y >= heading.y + heading.height, 'Publisher controls sit below the heading row');
+        assert.ok(actions.y >= heading.y && actions.y + actions.height <= heading.y + heading.height + 1, 'Export actions stay in the top heading row');
+        assert.equal(await page.locator('#rankings-count').textContent(), `${(await cards.count()).toLocaleString('en-US')} shown`);
+        const typography = await page.evaluate(() => ['#view-main .feed-heading h1', '#rankings-heading'].map(selector => {
+            const style = getComputedStyle(document.querySelector(selector));
+            return { size: style.fontSize, family: style.fontFamily, spacing: style.letterSpacing };
+        }));
+        assert.deepEqual(typography[1], typography[0], 'Most read uses the Feed heading typography');
     };
     const cardUrls = () => cards.evaluateAll(nodes => nodes.map(node => node.dataset.itemUrl));
     const chooseLayout = async value => {

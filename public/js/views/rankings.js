@@ -59,6 +59,8 @@ function schedulePoll(status = store.rankings.payload?.rankingStatus) {
 }
 
 function updateControls(status = store.rankings.displayStatus || store.rankings.payload?.rankingStatus) {
+    const shown = dom.rankings.content.querySelectorAll('.publisher-ranking-card').length;
+    dom.rankings.count.textContent = store.rankings.payload ? `${shown.toLocaleString('en-US')} shown` : 'Loading…';
     const refreshing = Boolean(refreshPromise) || status?.state === 'refreshing';
     dom.rankings.medium.disabled = refreshing;
     setSelectValue(dom.rankings.medium, selectedMedium());

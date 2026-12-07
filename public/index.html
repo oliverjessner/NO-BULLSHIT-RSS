@@ -263,20 +263,30 @@
             <section id="view-rankings" class="view view-rankings" hidden aria-labelledby="rankings-heading">
                 <div class="rankings-scroll">
                     <header id="rankings-header" class="rankings-header oj-panel">
-                        <h1 id="rankings-heading">Most read</h1>
-                        <div class="rankings-controls">
-                            <label class="rankings-medium"><span class="oj-label">Medium</span><select id="rankings-medium" data-oj-select-dropdown><option value="all">All media</option><option value="golem">Golem</option><option value="winfuture">WinFuture</option><option value="computerbase">ComputerBase</option><option value="heise-ix">heise iX</option><option value="t3n">t3n</option><option value="techcrunch">TechCrunch</option><option value="arstechnica">Ars Technica</option><option value="wired">WIRED</option><option value="theverge">The Verge</option></select></label>
-                            <button id="rankings-refresh" class="oj-button oj-button-primary" type="button" title="Refresh all media"><i class="fa-solid fa-arrows-rotate" aria-hidden="true"></i> Refresh</button>
-                            <div id="rankings-export-menu" class="bulk-actions-menu oj-dropdown" data-oj-dropdown>
-                                <button id="rankings-export-trigger" class="bulk-actions-trigger oj-icon-button" type="button" data-oj-dropdown-trigger aria-label="Most read actions" data-oj-tooltip="Actions"><i class="fa-solid fa-ellipsis" aria-hidden="true"></i></button>
-                                <div id="rankings-export-popover" class="bulk-actions-popover export-popover oj-menu" data-oj-dropdown-menu role="menu" aria-label="Export Most read" hidden>
-                                    <p class="export-popover-title oj-heading-3">Export</p>
-                                    <button class="oj-menu-item" type="button" role="menuitem" data-export-format="markdown">Markdown</button>
-                                    <button class="oj-menu-item" type="button" role="menuitem" data-export-format="json">JSON</button>
-                                    <button class="oj-menu-item" type="button" role="menuitem" data-export-format="csv">CSV</button>
-                                    <button class="oj-menu-item" type="button" role="menuitem" data-export-format="links">Link list</button>
+                        <div class="feed-heading rankings-heading-row">
+                            <div>
+                                <p class="eyebrow">Publisher selections</p>
+                                <h1 id="rankings-heading">Most read</h1>
+                            </div>
+                            <div class="feed-heading-meta">
+                                <p id="rankings-count" class="feed-count" aria-live="polite">Loading…</p>
+                                <div class="feed-heading-actions">
+                                    <div id="rankings-export-menu" class="bulk-actions-menu oj-dropdown" data-oj-dropdown>
+                                        <button id="rankings-export-trigger" class="bulk-actions-trigger oj-icon-button" type="button" data-oj-dropdown-trigger aria-label="Most read actions" data-oj-tooltip="Actions"><i class="fa-solid fa-ellipsis" aria-hidden="true"></i></button>
+                                        <div id="rankings-export-popover" class="bulk-actions-popover export-popover oj-menu" data-oj-dropdown-menu role="menu" aria-label="Export Most read" hidden>
+                                            <p class="export-popover-title oj-heading-3">Export</p>
+                                            <button class="oj-menu-item" type="button" role="menuitem" data-export-format="markdown">Markdown</button>
+                                            <button class="oj-menu-item" type="button" role="menuitem" data-export-format="json">JSON</button>
+                                            <button class="oj-menu-item" type="button" role="menuitem" data-export-format="csv">CSV</button>
+                                            <button class="oj-menu-item" type="button" role="menuitem" data-export-format="links">Link list</button>
+                                        </div>
+                                    </div>
                                 </div>
                             </div>
+                        </div>
+                        <div class="rankings-controls">
+                            <label class="rankings-medium"><span class="oj-sr-only">Medium</span><select id="rankings-medium" data-oj-select-dropdown><option value="all">All media</option><option value="golem">Golem</option><option value="winfuture">WinFuture</option><option value="computerbase">ComputerBase</option><option value="heise-ix">heise iX</option><option value="t3n">t3n</option><option value="techcrunch">TechCrunch</option><option value="arstechnica">Ars Technica</option><option value="wired">WIRED</option><option value="theverge">The Verge</option></select></label>
+                            <button id="rankings-refresh" class="oj-button oj-button-primary" type="button" title="Refresh all media"><i class="fa-solid fa-arrows-rotate" aria-hidden="true"></i> Refresh</button>
                         </div>
                         <div id="rankings-toggle-layout" class="view-toggle" role="group" aria-label="Most read layout">
                             <span class="layout-slider-label" data-layout="list">Compact</span>

@@ -140,7 +140,7 @@ async function generateMockups(url, { only } = {}) {
             return count && count.textContent !== 'Loading…' && loading?.classList.contains('hide');
         });
         await page.locator('#articles-list.is-list').waitFor({ state: 'attached' });
-        await page.locator('#feed-layout-slider[aria-valuetext="Compact"]').waitFor({ state: 'visible' });
+        await page.waitForFunction(() => document.getElementById('feed-layout-switch')?.checked === false);
         if (errors.length) throw new Error(errors.join('\n'));
 
         // Only delete the previous generation once the app and browser are ready.
@@ -148,9 +148,9 @@ async function generateMockups(url, { only } = {}) {
         await mkdir(outputDirectory, { recursive: true });
         await capture(page, 'feed_compact.webp', errors);
 
-        await page.locator('#feed-layout-slider').focus();
-        await page.locator('#feed-layout-slider').press('End');
-        await page.locator('#feed-layout-slider[aria-valuetext="Cards"]').waitFor({ state: 'visible' });
+        await page.locator('#feed-layout-switch').focus();
+        await page.locator('#feed-layout-switch').press('Space');
+        await page.waitForFunction(() => document.getElementById('feed-layout-switch')?.checked === true);
         await page.locator('#articles-list:not(.is-list)').waitFor({ state: 'attached' });
         await capture(page, 'feed_cards.webp', errors);
 

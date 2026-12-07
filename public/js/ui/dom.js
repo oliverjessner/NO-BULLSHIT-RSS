@@ -8,8 +8,8 @@ export const dom = Object.freeze({
     feed: Object.freeze({
         count: byId('feed-count'), search: byId('search-input'), topicFilter: byId('filter-topic'),
         sourceFilter: byId('filter-source'), listFilter: byId('filter-list'), bullshitFilter: byId('filter-bullshit'), filterRow: byId('active-filter-row'),
-        filterChips: byId('active-filter-chips'), clearFilters: byId('run-fetch'), layoutSlider: byId('feed-layout-slider'),
-        layoutLabels: document.querySelectorAll('#toggle-layout .layout-slider-label'), loading: byId('loading-row'),
+        filterChips: byId('active-filter-chips'), clearFilters: byId('run-fetch'), layoutSwitch: byId('feed-layout-switch'),
+        layoutLabels: document.querySelectorAll('#toggle-layout .layout-option-label'), loading: byId('loading-row'),
         state: byId('articles-state'), list: byId('articles-list'), loadMore: byId('articles-load-more'),
         scroll: document.querySelector('.articles-scroll'), backToTop: byId('feed-back-to-top'),
         dashboard: byId('dashboard-layout'), template: byId('article-card-template'), exportMenu: byId('feed-export-menu'),
@@ -27,7 +27,7 @@ export const dom = Object.freeze({
     rankings: Object.freeze({
         count: byId('rankings-count'),
         medium: byId('rankings-medium'), refresh: byId('rankings-refresh'),
-        layoutSlider: byId('rankings-layout-slider'), layoutLabels: document.querySelectorAll('#rankings-toggle-layout .layout-slider-label'),
+        layoutSwitch: byId('rankings-layout-switch'), layoutLabels: document.querySelectorAll('#rankings-toggle-layout .layout-option-label'),
         content: byId('publisher-rankings'), header: byId('rankings-header'),
         loadMore: byId('rankings-load-more'),
         exportMenu: byId('rankings-export-menu'), exportTrigger: byId('rankings-export-trigger'), exportPopover: byId('rankings-export-popover'),

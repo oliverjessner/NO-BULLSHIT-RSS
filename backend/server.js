@@ -20,6 +20,7 @@ import { getLastFetchStatus, updateAllFeeds } from './services/fetcher.js';
 import { subscribe } from './services/events.js';
 import { logLine } from './utils/logger.js';
 import { initDatabase } from '../scripts/init-db.js';
+import packageInfo from '../package.json' with { type: 'json' };
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const publicDir = path.join(__dirname, '..', 'public');
@@ -140,6 +141,7 @@ app.use(express.json({ limit: '1mb' }));
 app.use('/vendor/oj-designsystem', express.static(designSystemDir));
 app.use(express.static(publicDir));
 app.use('/api', requireLocalApiClient, apiLimiter, writeLimiter);
+app.get('/api/app-info', (_req, res) => res.json({ appName: 'NO BULLSHIT RSS', version: packageInfo.version }));
 app.use('/api/feeds', feedsRouter);
 app.use('/api/fetchary', fetcharyErrorsRouter);
 app.use('/api/watchdogs', watchdogsRouter);

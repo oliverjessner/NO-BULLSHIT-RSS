@@ -20,6 +20,19 @@ export function openBrowser(url) {
     return Promise.resolve();
 }
 
+export async function getAppMetadata() {
+    if (isDesktop) {
+        const [appName, version] = await Promise.all([
+            globalThis.__TAURI__.app.getName(),
+            globalThis.__TAURI__.app.getVersion(),
+        ]);
+        return { appName, version };
+    }
+    const response = await fetch('/api/app-info');
+    if (!response.ok) throw new Error('Could not load application metadata.');
+    return response.json();
+}
+
 export function initDesktop() {
     if (!isDesktop) return;
     // Some article/digest actions use window.open directly.

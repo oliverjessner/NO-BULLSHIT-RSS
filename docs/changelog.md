@@ -1,5 +1,6 @@
 # 2.2.0
 
+- Add a persistent Compact/Cards slider to Watchdog with scannable match tables and direct read, list and archive actions.
 - Place the Most read layout slider on its own left-aligned row below the publisher and refresh controls.
 - Expose saved Most read articles through the read-only MCP tool `get_most_read` and the CLI command `articles most-read`.
 - Add a Compact/Cards slider to Most read with scannable tables for All media and individual publishers.

@@ -10,6 +10,9 @@ import { parseWatchdogTerms } from '../utils/watchdog.js';
 import { bindExportMenu } from '../ui/export-menu.js';
 import { createFeedExport, downloadExport, fetchAllFeedArticles } from '../utils/export.js';
 import { openListModal } from '../ui/modal.js';
+import { renderWatchdogMatches } from '../components/watchdog-matches.js';
+import { handleArticleTableKeydown } from '../components/article-table.js';
+import { STORAGE_KEYS } from '../config.js';
 
 const byId = id => document.getElementById(id);
 const node = (tag, className, text) => {
@@ -128,28 +131,8 @@ function renderMatches() {
     const active = document.activeElement;
     const focus = active && list.contains(active) ? active.dataset.matchId
         ? { card: active.dataset.matchId } : { action: active.dataset.action, id: active.dataset.id } : null;
-    list.replaceChildren();
     byId('watchdog-state').textContent = state.matches.length ? '' : 'No matches for these filters.';
-    for (const match of state.matches) {
-        const card = node('article', 'watchdog-match oj-panel');
-        card.dataset.matchId = match.id;
-        card.tabIndex = 0; card.setAttribute('aria-label', `Open ${match.title || 'Untitled article'}`);
-        card.classList.toggle('is-unread', !match.readAt);
-        const meta = node('div', 'watchdog-match-meta');
-        meta.append(node('span', 'oj-tag', match.watchdogName), node('span', 'oj-muted', match.feedName));
-        const date = node('time', 'oj-muted', new Date(match.matchedAt.replace(' ', 'T') + 'Z').toLocaleString());
-        date.dateTime = match.matchedAt.replace(' ', 'T') + 'Z'; meta.append(date);
-        if (match.historical) meta.append(node('span', 'oj-tag', 'Historical'));
-        if (!match.readAt) meta.append(node('span', 'watchdog-unread-label', 'Unread'));
-        const heading = node('h2', 'oj-heading-3');
-        heading.append(button(match.title || 'Untitled article', 'open', match.id, 'watchdog-match-title'));
-        const actions = node('div', 'watchdog-actions');
-        actions.append(button(match.readAt ? 'Mark unread' : 'Mark read', 'read', match.id),
-            button('Add to list', 'list', match.id),
-            button(match.archivedAt ? 'Restore' : 'Archive', 'archive', match.id));
-        card.append(meta, heading, node('p', 'watchdog-teaser oj-muted', match.teaser || match.content?.slice(0, 240) || ''), actions);
-        list.append(card);
-    }
+    renderWatchdogMatches(list, state.matches, { compact: store.ui.watchdogListLayout });
     byId('watchdog-more').hidden = !state.hasMore;
     if (focus) (list.querySelector(focus.card ? `[data-match-id="${focus.card}"]` : `[data-action="${focus.action}"][data-id="${focus.id}"]`) || inbox).focus({ preventScroll: true });
     inbox.scrollTop = scrollTop;
@@ -322,10 +305,23 @@ export async function consumeWatchdogTarget() {
 export async function initWatchdog() {
     if (state.initialized) return;
     state.initialized = true;
+    const slider = byId('watchdog-layout-slider');
+    const renderLayout = () => {
+        slider.value = store.ui.watchdogListLayout ? '0' : '1';
+        slider.setAttribute('aria-valuetext', store.ui.watchdogListLayout ? 'Compact' : 'Cards');
+        document.querySelectorAll('#watchdog-toggle-layout .layout-slider-label').forEach(label => label.classList.toggle('is-active', label.dataset.layout === (store.ui.watchdogListLayout ? 'list' : 'cards')));
+    };
+    renderLayout();
+    slider.addEventListener('input', () => {
+        store.ui.watchdogListLayout = slider.value === '0';
+        localStorage.setItem(STORAGE_KEYS.watchdogLayout, store.ui.watchdogListLayout ? 'list' : 'cards');
+        renderLayout(); renderMatches();
+    });
     byId('watchdog-new').addEventListener('click', () => editRule());
     bindExportMenu({ root: byId('watchdog-export-menu'), trigger: byId('watchdog-export-trigger'), popover: byId('watchdog-export-popover'), onSelect: exportMatches });
     byId('watchdog-rules').addEventListener('click', event => { void ruleAction(event); });
     byId('watchdog-matches').addEventListener('click', event => { void matchAction(event); });
+    byId('watchdog-matches').addEventListener('keydown', handleArticleTableKeydown);
     for (const id of ['watchdog-rules', 'watchdog-matches']) byId(id).addEventListener('keydown', event => {
         if (!event.target.matches('.watchdog-rule, .watchdog-match') || !['Enter', ' '].includes(event.key) || event.ctrlKey || event.metaKey || event.altKey) return;
         event.preventDefault(); event.target.click();

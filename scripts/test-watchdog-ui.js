@@ -1,18 +1,21 @@
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
 import { once } from 'node:events';
-import { mkdir, mkdtemp, readFile, rm } from 'node:fs/promises';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { createServer } from 'node:net';
 import { createServer as httpServer } from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { chromium } from 'playwright';
+import { chromium, webkit } from 'playwright';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const directory = await mkdtemp(path.join(os.tmpdir(), 'rss-watchdog-ui-'));
+const outputDirectory = await mkdtemp(path.join(os.tmpdir(), 'rss-watchdog-qa-'));
+const compact = process.argv.includes('--compact');
+const engine = process.argv.includes('--webkit') ? webkit : chromium;
 const env = { ...process.env, DB_PATH: path.join(directory, 'ui.db'), TOPIC_RULES_FILE_PATH: path.join(directory, 'topics.json'), SERVER_LOG_PATH: path.join(directory, 'server.log'), DISABLE_SCHEDULER: '1', HOST: '127.0.0.1', DESKTOP_PARENT_WATCHDOG: '1' };
-let backend, browser, fixture;
+let backend, browser, fixture, page;
 function database(code) {
     const script = `const db = await import('./backend/database/datenbank.js');\n${code}\nawait db.closeDatabase();`;
     const result = spawnSync(process.execPath, ['--input-type=module', '-e', script], { cwd: root, env, encoding: 'utf8' });
@@ -46,8 +49,11 @@ try {
     backend = spawn(process.execPath, ['backend/server.js'], { cwd: root, env, stdio: ['pipe', 'pipe', 'pipe'] });
     let output = ''; backend.stdout.on('data', data => { output += data; }); backend.stderr.on('data', data => { output += data; });
     await waitFor(() => output.includes('NBS_DESKTOP_READY'), 'backend readiness');
-    browser = await chromium.launch({ headless: true });
-    const page = await browser.newPage({ viewport: { width: 1440, height: 1050 } });
+    browser = await engine.launch({ headless: true });
+    page = await browser.newPage({ viewport: { width: 1440, height: 1050 }, reducedMotion: 'reduce' });
+    await page.addInitScript(compact => {
+        if (!localStorage.getItem('fnnd.watchdogLayout')) localStorage.setItem('fnnd.watchdogLayout', compact ? 'list' : 'cards');
+    }, compact);
     const errors = []; page.on('pageerror', error => errors.push(error.message));
     page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
     const origin = `http://127.0.0.1:${env.PORT}`;
@@ -69,6 +75,22 @@ try {
     await page.waitForFunction(() => document.querySelectorAll('.watchdog-match').length === 2);
     assert.equal(await page.locator('#watchdog-nav-badge').textContent(), '2');
     assert.equal(await page.locator('.watchdog-match .oj-tag').first().textContent(), 'AI research');
+    const slider = page.locator('#watchdog-layout-slider');
+    const matchIds = () => page.locator('.watchdog-match').evaluateAll(nodes => nodes.map(node => node.dataset.matchId));
+    const chooseLayout = async value => {
+        await slider.focus(); await slider.press(value ? 'Home' : 'End');
+        assert.equal(await slider.getAttribute('aria-valuetext'), value ? 'Compact' : 'Cards');
+        assert.equal(await page.locator('.watchdog-match').first().evaluate(node => node.tagName), value ? 'TR' : 'ARTICLE');
+    };
+    const initialIds = await matchIds();
+    await chooseLayout(!compact); await chooseLayout(compact);
+    assert.deepEqual(await matchIds(), initialIds);
+    assert.equal(await page.locator('#feed-layout-slider').inputValue(), '1', 'Watchdog preference does not change Feed');
+    await page.reload();
+    await page.locator('[data-view="watchdog"]').click();
+    await page.waitForFunction(() => document.querySelectorAll('.watchdog-match').length === 2);
+    assert.equal(await slider.getAttribute('aria-valuetext'), compact ? 'Compact' : 'Cards');
+    assert.equal(await page.locator('.watchdog-match').first().evaluate(node => node.tagName), compact ? 'TR' : 'ARTICLE');
     assert.equal(await page.locator('#watchdog-notifications').isDisabled(), true);
     assert.equal(await page.locator('#view-watchdog #watchdog-notifications').count(), 0);
     for (const [range, count] of [['24h', 1], ['7d', 2], ['month', 2], ['year', 2], ['all', 2]]) {
@@ -157,14 +179,13 @@ try {
     await page.locator('#watchdog-article-dialog').waitFor({ state: 'hidden' });
     await page.locator('#watchdog-status-filter').selectOption('all', { force: true });
     await page.waitForFunction(() => document.querySelector('#watchdog-results').getAttribute('aria-busy') === 'false' && document.querySelectorAll('.watchdog-match').length === 3);
-    const outputDirectory = path.join(root, '.desktop-cache/watchdog-qa'); await mkdir(outputDirectory, { recursive: true });
     await page.locator('.oj-toast-dismiss').evaluateAll(nodes => nodes.forEach(node => node.click()));
     // Fill the article pane with layout fixtures cloned from a real match. Only
     // that pane should move when paging through a long list with the keyboard.
     for (const viewport of [{ width: 1440, height: 1050 }, { width: 800, height: 600 }, { width: 390, height: 844 }]) {
         await page.setViewportSize(viewport);
         await page.evaluate(() => {
-            const list = document.querySelector('#watchdog-matches');
+            const list = document.querySelector('#watchdog-matches tbody') || document.querySelector('#watchdog-matches');
             for (let index = 0; index < 20; index++) {
                 const fixture = list.firstElementChild.cloneNode(true);
                 fixture.dataset.scrollFixture = 'true'; list.append(fixture);
@@ -209,6 +230,13 @@ try {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.screenshot({ path: path.join(outputDirectory, 'watchdog-mobile.png'), fullPage: true });
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true, 'Mobile layout overflows');
+    if (compact) {
+        const region = page.locator('#watchdog-matches').getByRole('region', { name: 'Watchdog matches', exact: true });
+        assert.equal(await region.getAttribute('tabindex'), '0');
+        await region.focus(); await page.keyboard.press('ArrowRight');
+        await waitFor(() => region.evaluate(node => node.scrollLeft > 0), 'Watchdog table horizontal keyboard scrolling');
+        await region.evaluate(node => { node.scrollLeft = 0; });
+    }
     await page.locator('#watchdog-new').click(); await dialog.waitFor({ state: 'visible' });
     await page.locator('#watchdog-name').focus();
     await page.keyboard.press('Shift+Tab');
@@ -246,6 +274,10 @@ try {
         await oldAppendFinished;
     } finally { releaseAppend?.(); await page.unroute('**/api/watchdogs/matches?*', holdAppend); }
     assert.equal(await page.locator('.watchdog-match').count(), 100, 'Live refresh lost the requested second page');
+    const loadedIds = await matchIds();
+    await chooseLayout(!compact); await chooseLayout(compact);
+    assert.deepEqual(await matchIds(), loadedIds, 'Switching layouts preserves loaded pages and order');
+    if (compact) assert.equal(await page.locator('#watchdog-matches tbody > tr').count(), 100);
     const selectedMatchId = await page.locator('.watchdog-match').nth(99).getAttribute('data-match-id');
     const selectedMatch = await (await page.request.get(`${origin}/api/watchdogs/matches/${selectedMatchId}`)).json();
     assert.notEqual(selectedMatch.articleId, selectedMatch.id, 'List regression fixture must distinguish article IDs from match IDs');
@@ -378,7 +410,11 @@ try {
     await desktop.waitForFunction(() => document.querySelector('#watchdog-notifications').disabled);
     assert.match(await status.textContent(), /^Notifications require the bundled macOS app/);
     await desktop.close();
-    console.log('Watchdog browser smoke passed: CRUD, matching/history, SSE, time filters, Feed-schema exports, full-card activation, read/archive, 175-match pagination and scroll preservation, Add to list with real article IDs, RSS Feeds tab, deep links, responsive keyboard scrolling, and Settings notification flows. Screenshots: .desktop-cache/watchdog-qa/.');
+    console.log(`Watchdog browser smoke passed (${engine.name()}, ${compact ? 'Compact' : 'Cards'}): persistent independent layout, switching with loaded pages, CRUD, matching/history, SSE, time filters, Feed-schema exports, keyboard activation, read/archive, 175-match pagination and scroll preservation, Add to list with real article IDs, deep links, responsive keyboard scrolling and Settings notification flows. Screenshots: ${outputDirectory}`);
+} catch (error) {
+    console.error(`Watchdog browser screenshots: ${outputDirectory}`);
+    await page?.screenshot({ path: path.join(outputDirectory, 'failure.png') }).catch(() => {});
+    throw error;
 } finally {
     await browser?.close();
     if (backend) { backend.stdin.end(); await Promise.race([once(backend, 'exit'), new Promise(resolve => setTimeout(resolve, 3000))]); if (backend.exitCode === null) backend.kill(); }

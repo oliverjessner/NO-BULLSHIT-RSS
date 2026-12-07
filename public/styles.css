@@ -313,7 +313,7 @@ html {
     line-height: var(--line-height-teaser);
 }
 
-#toggle-layout, #rankings-toggle-layout {
+#toggle-layout, #rankings-toggle-layout, #watchdog-toggle-layout {
     inline-size: auto;
     min-inline-size: max-content;
     max-inline-size: none;
@@ -321,7 +321,7 @@ html {
     gap: var(--oj-space-2);
 }
 
-#feed-layout-slider, #rankings-layout-slider {
+#feed-layout-slider, #rankings-layout-slider, #watchdog-layout-slider {
     inline-size: 3.5rem;
     flex: 0 0 3.5rem;
 }
@@ -1940,6 +1940,12 @@ body:has(.view-watchdog.is-active) > .topbar { flex-shrink: 0; }
 .watchdog-rule .watchdog-actions .oj-button { font-size: var(--oj-text-xs); padding-inline: var(--oj-space-2); min-inline-size: 0; }
 .watchdog-filters { display: flex; flex-wrap: wrap; align-items: center; gap: var(--oj-space-3); padding: var(--oj-space-4); flex-shrink: 0; }
 .watchdog-filters > .select-dropdown { min-inline-size: 10rem; flex: 1 1 10rem; }
+.watchdog-filters > #watchdog-toggle-layout { flex-basis: 100%; }
+.watchdog-matches.is-list { display: block; }
+.watchdog-match.watchdog-table-row { padding: 0; border-inline-start: 0; }
+.watchdog-table-row.is-unread > td:first-child { box-shadow: inset 3px 0 var(--oj-accent); }
+.watchdog-table-row .watchdog-match-meta { margin: var(--oj-space-1) 0 0; gap: var(--oj-space-1); }
+.watchdog-table-row > .feed-table-source { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .watchdog-match { padding: var(--oj-space-6); border-inline-start: 3px solid transparent; }
 .watchdog-match.is-unread { border-inline-start-color: var(--oj-accent); }
 .watchdog-match h2 { margin-block: var(--oj-space-3); }

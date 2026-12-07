@@ -1,5 +1,6 @@
 # 2.2.0
 
+- Use the shared OJ About modal with one frame, uniform buttons and library-owned layout and focus behavior.
 - Replace the native About panel with the shared OJ About modal, using Tauri app metadata, the active theme and app-handled external links from both the menu and Settings.
 - Add the shared OJ Light/Dark theme system and Appearance toggle with saved preferences, pre-paint initialization and theme-aware views, forms, dialogs and charts.
 - Replace the local app header with the standard OJ AppHeader, preserving navigation, active views and Watchdog status with responsive overflow.

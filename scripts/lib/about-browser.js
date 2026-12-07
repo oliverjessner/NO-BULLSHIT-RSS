@@ -11,9 +11,9 @@ async function aboutButton(page) {
     return page.locator('[data-app-about]');
 }
 async function shown(page) {
-    await page.locator('#about-dialog').waitFor({ state: 'visible' });
-    assert.equal(await page.locator('#about-dialog .oj-about-panel').count(), 1);
-    assert.equal(await page.locator('#about-dialog [autofocus]').evaluate(node => document.activeElement === node), true);
+    await page.locator('.oj-about-modal').waitFor({ state: 'visible' });
+    assert.equal(await page.locator('.oj-about-modal .oj-about-panel').count(), 1);
+    assert.equal(await page.locator('.oj-about-modal [autofocus]').evaluate(node => document.activeElement === node), true);
 }
 
 export async function checkAbout({ page, browser, origin, screenshots }) {
@@ -25,7 +25,7 @@ export async function checkAbout({ page, browser, origin, screenshots }) {
     await page.route('**/api/app-info', route => route.fulfill({ status: 503, contentType: 'application/json', body: '{}' }));
     await trigger.click();
     await page.getByText('Could not open About: Could not load application metadata.', { exact: true }).waitFor();
-    assert.equal(await page.locator('#about-dialog').isVisible(), false);
+    assert.equal(await page.locator('.oj-about-modal').isVisible(), false);
     await page.unroute('**/api/app-info');
     await page.locator('.oj-toast-dismiss').evaluateAll(nodes => nodes.forEach(node => node.click()));
     for (const scheme of ['light', 'dark']) {
@@ -33,7 +33,18 @@ export async function checkAbout({ page, browser, origin, screenshots }) {
         await page.waitForFunction(expected => document.documentElement.dataset.ojTheme === expected, scheme);
         await trigger.evaluate(node => { node.click(); node.click(); });
         await shown(page);
-        const dialog = page.locator('#about-dialog');
+        const dialog = page.locator('.oj-about-modal');
+        const presentation = await dialog.evaluate(node => {
+            const panel = getComputedStyle(node.querySelector('.oj-about-panel'));
+            const buttons = [...node.querySelectorAll('button')];
+            return { border: panel.borderTopWidth, padding: panel.paddingTop,
+                labels: buttons.map(button => button.textContent.trim()),
+                sizes: buttons.map(button => { const r = button.getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)]; }) };
+        });
+        assert.equal(presentation.border, '0px', 'Only the library dialog supplies a frame');
+        assert.equal(presentation.padding, '0px');
+        assert.deepEqual(presentation.labels, ['Website', 'Source code', 'Close']);
+        assert.equal(new Set(presentation.sizes.map(size => JSON.stringify(size))).size, 1, 'All About actions have identical dimensions');
         assert.equal(await dialog.locator('.oj-about-panel-title').textContent(), metadata.appName);
         assert.equal(await dialog.locator('.oj-about-panel-version').textContent(), pkg.version);
         assert.match(await dialog.textContent(), /Oliver Jessner/); assert.match(await dialog.textContent(), /MIT/);
@@ -45,7 +56,7 @@ export async function checkAbout({ page, browser, origin, screenshots }) {
         for (let index = 0; index < 5; index++) {
             await page.keyboard.press('Tab');
             // Native dialog traversal can visit browser chrome (reported as body).
-            assert.equal(await page.evaluate(() => document.activeElement === document.body || Boolean(document.activeElement.closest('#about-dialog'))), true, 'Tab never reaches background app controls');
+            assert.equal(await page.evaluate(() => document.activeElement === document.body || Boolean(document.activeElement.closest('.oj-about-modal'))), true, 'Tab never reaches background app controls');
         }
         for (const [label, url] of [['Website', website], ['Source code', source]]) {
             const opened = page.waitForEvent('popup');
@@ -62,6 +73,13 @@ export async function checkAbout({ page, browser, origin, screenshots }) {
         await page.screenshot({ path: path.join(screenshots, `${scheme}-about-narrow.png`) });
         await page.keyboard.press('Escape');
         assert.equal(await trigger.evaluate(node => document.activeElement === node), true, 'Escape restores the opening button');
+        await page.setViewportSize({ width: 640, height: 320 });
+        await trigger.click(); await shown(page);
+        await dialog.getByRole('button', { name: 'Close', exact: true }).scrollIntoViewIfNeeded();
+        const closeBounds = await dialog.getByRole('button', { name: 'Close', exact: true }).boundingBox();
+        assert.ok(closeBounds.y >= 0 && closeBounds.y + closeBounds.height <= 321, 'Close stays reachable in low windows');
+        await page.screenshot({ path: path.join(screenshots, `${scheme}-about-low.png`) });
+        await page.keyboard.press('Escape');
         await page.setViewportSize({ width: 1440, height: 1000 });
     }
 
@@ -88,7 +106,7 @@ export async function checkAbout({ page, browser, origin, screenshots }) {
         });
         await desktop.goto(origin);
         await shown(desktop); // Menu requested before frontend initialization.
-        const nativeDialog = desktop.locator('#about-dialog');
+        const nativeDialog = desktop.locator('.oj-about-modal');
         assert.equal(await nativeDialog.locator('.oj-about-panel-title').textContent(), 'Native RSS');
         assert.equal(await nativeDialog.locator('.oj-about-panel-version').textContent(), '9.8.7-native');
         await desktop.keyboard.press('Escape');
@@ -114,6 +132,9 @@ export async function checkAbout({ page, browser, origin, screenshots }) {
         assert.equal(await nativeTrigger.evaluate(node => document.activeElement === node), true);
         const metadataCalls = await desktop.evaluate(() => window.__nativeCalls.filter(call => ['getName', 'getVersion'].includes(call.command)).map(call => call.command));
         assert.deepEqual(metadataCalls, ['getName', 'getVersion'], 'Runtime metadata is loaded once for the shared modal');
+        await nativeTrigger.click(); await shown(desktop);
+        await desktop.evaluate(() => window.dispatchEvent(new Event('pagehide')));
+        assert.equal(await nativeDialog.count(), 0, 'Host disposal removes the library modal');
         assert.deepEqual(errors, []);
     } finally { await context.close(); }
     console.log('About passed: shared panel/modal, web and native runtime metadata, early/repeated menu requests, Settings, light/dark/narrow layouts, focus containment/restoration, external host links and recoverable errors.');

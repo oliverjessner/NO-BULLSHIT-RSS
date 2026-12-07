@@ -32,14 +32,14 @@
 .analytics-comparison-heading { display: grid; gap: var(--oj-space-2); min-inline-size: 0; }
 .analytics-comparison-heading > h3, .analytics-comparison-heading > p { margin: 0; }
 .analytics-chart {
-    --analytics-series-0: #60a5fa;
-    --analytics-series-1: #4ade80;
-    --analytics-series-2: #a78bfa;
-    --analytics-series-3: #f472b6;
-    --analytics-series-4: #22d3ee;
-    --analytics-series-5: #a3e635;
-    --analytics-series-6: #f87171;
-    --analytics-series-7: #2dd4bf;
+    --analytics-series-0: var(--oj-info);
+    --analytics-series-1: var(--oj-success);
+    --analytics-series-2: color-mix(in srgb, var(--oj-info) 60%, var(--oj-danger));
+    --analytics-series-3: color-mix(in srgb, var(--oj-danger) 80%, var(--oj-info));
+    --analytics-series-4: color-mix(in srgb, var(--oj-info) 60%, var(--oj-success));
+    --analytics-series-5: var(--oj-warning);
+    --analytics-series-6: var(--oj-danger);
+    --analytics-series-7: color-mix(in srgb, var(--oj-warning) 50%, var(--oj-danger));
     position: relative;
     margin: 0;
     min-inline-size: 0;

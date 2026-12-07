@@ -6,7 +6,7 @@ import { initLayout } from './js/services/layout.js';
 import { setFeeds, setLists, setTopics, store } from './js/state/store.js';
 import { initModal } from './js/ui/modal.js';
 import { initNavigation } from './js/ui/navigation.js';
-import { initOJ } from './js/ui/design-system.js';
+import { initOJ, initTheme } from './js/ui/design-system.js';
 import { initSelectDropdowns } from './js/ui/select-dropdown.js';
 import { toast } from './js/ui/toast.js';
 import {
@@ -193,9 +193,10 @@ function setupLiveUpdates() {
 
 async function init() {
     initDesktop();
+    const cleanupTheme = initTheme();
     const cleanupSelectDropdowns = initSelectDropdowns();
     const cleanupOJ = initOJ();
-    cleanupDesignSystem = () => { cleanupOJ(); cleanupSelectDropdowns(); };
+    cleanupDesignSystem = () => { cleanupOJ(); cleanupSelectDropdowns(); cleanupTheme(); };
     initLayout({ onChange: renderFeedLayout });
     initArticleViewer();
     initNavigation(activate);

@@ -8,6 +8,7 @@ export const CONFIG = Object.freeze({
 
 export const STORAGE_KEYS = Object.freeze({
     layout: 'fnnd.layout',
+    rankingsLayout: 'fnnd.rankingsLayout',
     digestSort: 'fnnd.digestSort',
     digestRange: 'fnnd.digestRange',
     viewerWidth: 'fnnd.viewerWidth',

@@ -1,5 +1,6 @@
 import { formatDate } from '../utils/format.js';
 import { createArticleCard } from './article-card.js';
+import { createArticleTable } from './article-table.js';
 
 const rankingLabels = { most_read: 'Most read', most_commented: 'Most commented', top_news: 'Top-News' };
 const positiveId = value => Number.isSafeInteger(Number(value)) && Number(value) > 0 ? Number(value) : null;
@@ -69,20 +70,22 @@ export function normalizeTopArticles(items) {
     });
 }
 
-export function renderTopArticles(container, items, articleMap, { status, configured, media = [], template = document.getElementById('article-card-template') } = {}) {
+export function renderTopArticles(container, items, articleMap, { status, configured, media = [], compact = false, template = document.getElementById('article-card-template'), rowTemplate = document.getElementById('article-row-template') } = {}) {
     const articles = normalizeTopArticles(items);
     let list = container.querySelector('.publisher-top-list');
-    if (!list) {
+    if (!list || (list.tagName === 'TBODY') !== compact) {
         container.replaceChildren();
-        list = document.createElement('ul');
-        list.className = 'publisher-top-list cards';
+        const collection = compact ? createArticleTable({ label: 'Most read articles', caption: 'Most read articles, newest first' }) : document.createElement('ul');
+        list = compact ? collection.querySelector('tbody') : collection;
+        list.className = compact ? 'publisher-top-list' : 'publisher-top-list cards';
         const state = document.createElement('p');
         state.className = 'publisher-rankings-status oj-muted';
         state.setAttribute('role', 'status');
         state.setAttribute('aria-live', 'polite');
-        container.append(state, list);
+        container.append(state, collection);
     }
     container.hidden = false;
+    if (compact) list.closest('.feed-table-container').hidden = !articles.length;
     const state = container.querySelector('.publisher-rankings-status');
     state.classList.toggle('is-error', status?.state === 'error');
     state.textContent = articles.length ? '' : configured === false ? 'Add a supported RSS feed in Settings.'
@@ -96,20 +99,22 @@ export function renderTopArticles(container, items, articleMap, { status, config
         const fingerprint = JSON.stringify({ ...article, content: undefined });
         let row = existing.get(article.canonicalUrl);
         if (!row || topRowFingerprints.get(row) !== fingerprint) {
-            const replacement = document.createElement('li');
+            const fragment = createArticleCard(article, compact ? rowTemplate : template);
+            const card = fragment.querySelector('.feed-card');
+            const replacement = compact ? card : document.createElement('li');
             replacement.dataset.itemUrl = article.canonicalUrl;
             topRowFingerprints.set(replacement, fingerprint);
-            const fragment = createArticleCard(article, template);
-            const card = fragment.querySelector('.feed-card');
             card.classList.add('publisher-ranking-card');
             card.dataset.itemUrl = article.canonicalUrl;
-            if (!article.teaser) card.querySelector('.teaser').hidden = true;
+            const teaser = card.querySelector('.teaser');
+            if (teaser && !article.teaser) teaser.hidden = true;
             if (!article.id) {
                 card.removeAttribute('data-article-id');
                 card.querySelector('.meta-source').disabled = true;
                 card.querySelector('.meta-source').removeAttribute('data-action');
-                card.querySelector('.meta-date').hidden = !article.publishedAt;
-                card.querySelector('.meta-separator').hidden = !article.publishedAt;
+                card.querySelector('.meta-date').hidden = !compact && !article.publishedAt;
+                const separator = card.querySelector('.meta-separator');
+                if (separator) separator.hidden = !article.publishedAt;
                 card.querySelector('.btn-open-external').disabled = false;
                 for (const action of card.querySelectorAll('.article-save-btn, .article-dismiss-btn')) action.title = 'Available when this article is in your RSS feeds';
             }
@@ -124,7 +129,7 @@ export function renderTopArticles(container, items, articleMap, { status, config
                 provenance.appendChild(chip);
             }
             card.querySelector('.content').appendChild(provenance);
-            replacement.appendChild(fragment);
+            if (!compact) replacement.appendChild(fragment);
             if (row) row.replaceWith(replacement);
             row = replacement;
         }
@@ -140,7 +145,7 @@ export function publisherRankingsFingerprint(rankings, status, configured) {
     return JSON.stringify({ rankings: Array.isArray(rankings) ? rankings : [], status: status || null, configured });
 }
 
-export function renderPublisherRankings(container, rankings, articleMap, { status, configured, publisherName = 'Golem', template = document.getElementById('article-card-template'), activeTopic = '' } = {}) {
+export function renderPublisherRankings(container, rankings, articleMap, { status, configured, publisherName = 'Golem', compact = false, template = document.getElementById('article-card-template'), rowTemplate = document.getElementById('article-row-template'), activeTopic = '' } = {}) {
     const groups = normalizePublisherRankings(rankings);
     container.replaceChildren();
     container.hidden = false;
@@ -185,14 +190,15 @@ export function renderPublisherRankings(container, rankings, articleMap, { statu
         } else {
             captured.textContent = 'Capture time unavailable';
         }
-        const list = document.createElement('ol');
-        list.className = 'publisher-ranking-list cards';
+        const collection = compact ? createArticleTable({ label: `${publisherName} ${group.label}`, caption: `${publisherName} · ${group.label}, by publisher rank` }) : document.createElement('ol');
+        const list = compact ? collection.querySelector('tbody') : collection;
+        list.className = compact ? 'publisher-ranking-list' : 'publisher-ranking-list cards';
         for (const item of group.items) {
-            const row = document.createElement('li');
-            row.value = item.rank;
             const article = item.article || { title: item.title, url: item.canonicalUrl, sourceName: group.sourceName, teaser: '', topics: [] };
-            const fragment = createArticleCard(article, template, activeTopic);
+            const fragment = createArticleCard(article, compact ? rowTemplate : template, activeTopic);
             const card = fragment.querySelector('.feed-card');
+            const row = compact ? card : document.createElement('li');
+            if (!compact) row.value = item.rank;
             card.classList.add('publisher-ranking-card');
             card.dataset.itemUrl = item.canonicalUrl;
             const rank = document.createElement('span');
@@ -200,13 +206,15 @@ export function renderPublisherRankings(container, rankings, articleMap, { statu
             rank.textContent = `#${item.rank}`;
             rank.title = `Rank ${item.rank}`;
             card.querySelector('.meta').prepend(rank);
-            if (!article.teaser) card.querySelector('.teaser').hidden = true;
+            const teaser = card.querySelector('.teaser');
+            if (teaser && !article.teaser) teaser.hidden = true;
             if (item.article) {
                 if (!articleMap.has(item.articleId)) articleMap.set(item.articleId, item.article);
             } else {
                 card.removeAttribute('data-article-id');
-                card.querySelector('.meta-date').hidden = true;
-                card.querySelector('.meta-separator').hidden = true;
+                card.querySelector('.meta-date').hidden = !compact;
+                const separator = card.querySelector('.meta-separator');
+                if (separator) separator.hidden = true;
                 const source = card.querySelector('.meta-source');
                 source.disabled = true;
                 source.removeAttribute('data-action');
@@ -217,11 +225,11 @@ export function renderPublisherRankings(container, rankings, articleMap, { statu
                     action.title = 'Available when this article is in your RSS feeds';
                 }
             }
-            row.appendChild(fragment);
+            if (!compact) row.appendChild(fragment);
             list.appendChild(row);
         }
         header.append(title, captured);
-        panel.append(header, list);
+        panel.append(header, collection);
         grid.appendChild(panel);
     }
     container.appendChild(grid);

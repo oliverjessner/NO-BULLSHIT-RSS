@@ -26,6 +26,7 @@ export const dom = Object.freeze({
     }),
     rankings: Object.freeze({
         medium: byId('rankings-medium'), refresh: byId('rankings-refresh'),
+        layoutSlider: byId('rankings-layout-slider'), layoutLabels: document.querySelectorAll('#rankings-toggle-layout .layout-slider-label'),
         content: byId('publisher-rankings'), header: byId('rankings-header'),
         loadMore: byId('rankings-load-more'),
         exportMenu: byId('rankings-export-menu'), exportTrigger: byId('rankings-export-trigger'), exportPopover: byId('rankings-export-popover'),

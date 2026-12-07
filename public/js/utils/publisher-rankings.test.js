@@ -468,3 +468,74 @@ test('mixed Feed cards append without replacing unchanged rows and update saved 
         else globalThis.document = previousDocument;
     }
 });
+
+test('compact mixed rankings retain table rows, ranking provenance, RSS actions and external-only articles when switching layouts', t => {
+    const previousDocument = globalThis.document;
+    const { document } = parseHTML(markup);
+    globalThis.document = document;
+    t.after(() => { globalThis.document = previousDocument; });
+    const container = document.querySelector('#publisher-rankings');
+    const article = snapshot()[0].items[0].article;
+    const items = Array.from({ length: 80 }, (_, index) => ({ ...article, id: index + 1, title: `Article ${index + 1}`,
+        canonicalUrl: `https://example.test/article/${index + 1}`, rankings: [{ medium: 'wired', rankingKey: 'most_read', label: 'Most Popular', rank: index + 2 }],
+    }));
+    items.push({ id: null, title: '<script>external</script>', canonicalUrl: 'https://example.test/external', sourceName: 'Publisher', rankings: [] });
+    const options = { compact: true, status: { state: 'ready' }, media: [{ id: 'wired', name: 'WIRED' }] };
+    const articles = new Map();
+    renderTopArticles(container, items.slice(0, 40), articles, options);
+    const first = container.querySelector('tbody > tr');
+    assert.equal(container.querySelector('caption').textContent, 'Most read articles, newest first');
+    assert.equal(container.querySelectorAll('th[scope="col"]').length, 4);
+    assert.match(first.querySelector('.publisher-ranking-provenance').textContent, /WIRED · Most Popular #2/);
+    renderTopArticles(container, items, articles, options);
+    assert.equal(container.querySelector('tbody > tr'), first);
+    assert.equal(container.querySelectorAll('tbody > tr').length, 81);
+    assert.equal(container.querySelectorAll('table').length, 1);
+    assert.equal(articles.size, 80);
+    const external = container.querySelector('tbody > tr:last-child');
+    assert.equal(external.querySelector('.article-title-button').textContent, '<script>external</script>');
+    assert.equal(external.querySelector('script'), null);
+    assert.equal(external.hasAttribute('data-article-id'), false);
+    assert.equal(external.querySelector('time').textContent, '—');
+    assert.equal(external.querySelector('time').hidden, false);
+    assert.equal(external.querySelector('.article-save-btn').disabled, true);
+    assert.equal(external.querySelector('.article-dismiss-btn').disabled, true);
+    assert.equal(external.querySelector('.btn-open-external').disabled, false);
+    renderTopArticles(container, items.map(item => item.id === 61 ? { ...item, saved: false } : item), articles, options);
+    assert.equal(container.querySelector('tbody > tr'), first);
+    assert.equal(container.querySelector('[data-article-id="61"] .article-save-btn').classList.contains('is-saved'), false);
+    renderTopArticles(container, items, articles, { ...options, compact: false });
+    assert.equal(container.querySelector('table'), null);
+    assert.equal(container.querySelectorAll('.publisher-top-list > li').length, 81);
+    renderTopArticles(container, items, articles, options);
+    assert.equal(container.querySelectorAll('tbody > tr').length, 81);
+    renderTopArticles(container, [], new Map(), { ...options, status: { state: 'loading' } });
+    assert.equal(container.querySelector('.feed-table-container').hidden, true);
+    assert.equal(container.querySelector('[role="status"]').textContent, 'Loading…');
+});
+
+test('compact publisher tables preserve original ranks, publisher labels, matched article actions and unknown dates', t => {
+    const previousDocument = globalThis.document;
+    const { document } = parseHTML(markup);
+    globalThis.document = document;
+    t.after(() => { globalThis.document = previousDocument; });
+    const groups = snapshot();
+    groups[0].rankingKey = 'top_news';
+    groups[0].label = 'Top Stories';
+    groups[0].items[0].rank = 4;
+    groups[0].items.push({ id: 902, rank: 7, canonicalUrl: 'https://example.test/editorial', title: 'Editorial selection' });
+    const container = document.querySelector('#publisher-rankings');
+    const articles = new Map();
+    renderPublisherRankings(container, groups, articles, { compact: true, publisherName: 'The Verge' });
+    assert.equal(container.querySelector('caption').textContent, 'The Verge · Top Stories, by publisher rank');
+    assert.equal(container.querySelector('.publisher-ranking-title').textContent, 'Top Stories');
+    assert.deepEqual([...container.querySelectorAll('.publisher-ranking-rank')].map(rank => rank.textContent), ['#4', '#7']);
+    assert.equal(container.querySelectorAll('tbody > tr').length, 2);
+    assert.equal(container.querySelector('.teaser'), null);
+    assert.equal(container.querySelector('[data-article-id="7"] .article-save-btn').disabled, false);
+    assert.equal(articles.get(7).title, 'RSS article');
+    assert.equal(container.querySelector('tbody > tr:last-child time').textContent, '—');
+    renderPublisherRankings(container, groups, new Map(), { compact: false, publisherName: 'The Verge' });
+    assert.equal(container.querySelector('table'), null);
+    assert.deepEqual([...container.querySelectorAll('ol > li')].map(row => row.value), [4, 7]);
+});

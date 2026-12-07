@@ -1,5 +1,6 @@
 import { api } from '../api/client.js';
 import { renderFeedArticles } from '../components/feed-articles.js';
+import { handleArticleTableKeydown } from '../components/article-table.js';
 import { CONFIG } from '../config.js';
 import { closeViewer, isViewerOpen, openArticle, openExternal, renderViewer } from '../services/article-viewer.js';
 import { store } from '../state/store.js';
@@ -271,11 +272,7 @@ function bindEvents() {
         else if (action.dataset.action === 'filter-source') await applySourceFilter(action.dataset);
     });
     dom.feed.list.addEventListener('focusin', event => { const card = event.target.closest('.feed-card[data-article-id]'); if (card) focusArticle(card.dataset.articleId); });
-    dom.feed.list.addEventListener('keydown', event => {
-        if (!event.target.matches('.feed-table-container') || event.metaKey || event.ctrlKey || event.altKey || !['ArrowLeft', 'ArrowRight'].includes(event.key)) return;
-        event.preventDefault();
-        event.target.scrollBy({ left: event.key === 'ArrowRight' ? 100 : -100, behavior: 'instant' });
-    });
+    dom.feed.list.addEventListener('keydown', handleArticleTableKeydown);
     window.addEventListener('keydown', event => {
         const target = event.target;
         if (event.defaultPrevented || store.ui.activeView !== 'main' || target?.matches?.('input,select,textarea') || target?.closest?.('.select-dropdown') || target?.isContentEditable || event.metaKey || event.ctrlKey || event.altKey || document.querySelector('dialog[open], [data-oj-dropdown-trigger][aria-expanded="true"]')) return;

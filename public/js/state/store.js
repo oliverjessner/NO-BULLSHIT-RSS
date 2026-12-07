@@ -73,6 +73,7 @@ export const store = {
         activeView: 'main',
         rankingsMedium: 'all',
         listLayout: readStorage(STORAGE_KEYS.layout, 'cards') === 'list',
+        rankingsListLayout: readStorage(STORAGE_KEYS.rankingsLayout, 'cards') === 'list',
         digestSort: readStorage(STORAGE_KEYS.digestSort, 'desc') === 'asc' ? 'asc' : 'desc',
         digestRange: ['day', 'week', 'month'].includes(readStorage(STORAGE_KEYS.digestRange, 'day'))
             ? readStorage(STORAGE_KEYS.digestRange, 'day')

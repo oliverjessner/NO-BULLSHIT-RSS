@@ -32,6 +32,8 @@
         "test:analytics-webkit": "node scripts/test-analytics-ui.js --webkit",
         "benchmark:analytics": "node scripts/benchmark-analytics.js",
         "test:rankings-ui": "node scripts/test-rankings-ui.js",
+        "test:rankings-compact-ui": "node scripts/test-rankings-ui.js --compact",
+        "test:rankings-compact-webkit": "node scripts/test-rankings-ui.js --compact --webkit",
         "test:computerbase": "node --test backend/services/computerbase-rankings.test.js backend/services/most-read.test.js backend/routes/rankings.test.js cli/rankings.test.js public/js/utils/publisher-rankings.test.js public/js/utils/rankings-view.test.js",
         "test:heise-ix": "node --test backend/database/migrations.test.js backend/services/heise-ix-rankings.test.js backend/services/most-read.test.js backend/routes/rankings.test.js cli/rankings.test.js public/js/utils/publisher-rankings.test.js public/js/utils/rankings-view.test.js",
         "test:t3n": "node --test backend/services/t3n-rankings.test.js backend/services/most-read.test.js backend/routes/rankings.test.js cli/rankings.test.js public/js/utils/publisher-rankings.test.js public/js/utils/rankings-view.test.js",

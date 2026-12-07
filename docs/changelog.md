@@ -1,5 +1,6 @@
 # 2.2.0
 
+- Replace the local app header with the standard OJ AppHeader, preserving navigation, active views and Watchdog status with responsive overflow.
 - Place the Most read Compact/Cards switch to the left of the publisher selector.
 - Remove the unread-match summary from the Watchdog header while retaining the navigation badge.
 - Replace the Compact/Cards sliders in Feed, Most read and Watchdog with native OJ Designsystem switches.

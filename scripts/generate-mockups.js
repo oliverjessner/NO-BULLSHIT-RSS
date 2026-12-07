@@ -30,7 +30,7 @@ async function capture(page, filename, errors, { target, preserveInteraction = f
         animations: 'disabled',
         caret: 'hide',
         scale: 'css',
-        ...(target ? { style: '.topbar { visibility: hidden !important; }' } : {}),
+        ...(target ? { style: '.app-header { visibility: hidden !important; }' } : {}),
     };
     const screenshot = target ? await target.screenshot(options) : await page.screenshot({ ...options, fullPage });
     const conversion = sharp(screenshot);

@@ -15,7 +15,6 @@ export async function navigate(name) {
         link.classList.toggle('is-active', active);
         if (active) link.setAttribute('aria-current', 'page');
         else link.removeAttribute('aria-current');
-        link.setAttribute('aria-pressed', String(active));
     });
     Object.entries(dom.views).forEach(([key, view]) => {
         view.classList.toggle('is-active', key === name);
@@ -37,12 +36,14 @@ function updateStickyUi() {
 
 export function initNavigation(onActivate) {
     activateView = onActivate;
-    dom.home?.addEventListener('click', () => {
+    dom.home?.addEventListener('click', event => {
+        event.preventDefault();
         void navigate('main').catch(error => console.error('Could not open Feed:', error));
     });
     dom.nav?.addEventListener('click', event => {
         const link = event.target.closest('.nav-link[data-view]');
         if (link) {
+            event.preventDefault();
             void navigate(link.dataset.view).catch(error => {
                 console.error(`Could not activate ${link.dataset.view} view:`, error);
             });

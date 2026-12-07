@@ -5,5 +5,5 @@
   "local": true,
   "remote": { "urls": ["http://127.0.0.1:*/*"] },
   "webviews": ["main"],
-  "permissions": ["allow-open-external", "allow-sync-article-viewer", "allow-toggle-devtools", "allow-selection-menu", "allow-save-export", "allow-watchdog-notification-permission", "allow-watchdog-take-target"]
+  "permissions": ["allow-open-external", "allow-sync-article-viewer", "allow-toggle-devtools", "allow-selection-menu", "allow-save-export", "allow-watchdog-notification-permission", "allow-watchdog-take-target", "allow-about-take-request", "core:app:allow-name", "core:app:allow-version"]
 }

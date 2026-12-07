@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { chromium, webkit } from 'playwright';
 import { clickAppNav } from './lib/app-shell-browser.js';
 import { checkThemes } from './lib/theme-browser.js';
+import { checkAbout } from './lib/about-browser.js';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const directory = await mkdtemp(path.join(os.tmpdir(), 'rss-app-shell-'));
@@ -80,6 +81,7 @@ try {
     await page.evaluate(() => window.scrollTo(0, 600));
     assert.equal(Math.round((await page.locator('.oj-app-header').boundingBox()).y), 0);
     if (process.argv.includes('--themes')) await checkThemes({ page, engine, origin, screenshots });
+    if (process.argv.includes('--about')) await checkAbout({ page, browser, origin, screenshots });
     assert.deepEqual(errors, []);
     console.log(`App shell passed (${engine.name()}): six views, active route, original status badge, shared 64px header/32px logo, responsive More menu, keyboard focus, sticky placement and accent. Screenshots: ${screenshots}`);
 } catch (error) {

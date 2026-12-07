@@ -5,6 +5,7 @@ import { closeEvents, initEvents } from './js/services/events.js';
 import { initLayout } from './js/services/layout.js';
 import { setFeeds, setLists, setTopics, store } from './js/state/store.js';
 import { initModal } from './js/ui/modal.js';
+import { initAbout } from './js/ui/about.js';
 import { initNavigation } from './js/ui/navigation.js';
 import { initOJ, initTheme } from './js/ui/design-system.js';
 import { initSelectDropdowns } from './js/ui/select-dropdown.js';
@@ -196,7 +197,8 @@ async function init() {
     const cleanupTheme = initTheme();
     const cleanupSelectDropdowns = initSelectDropdowns();
     const cleanupOJ = initOJ();
-    cleanupDesignSystem = () => { cleanupOJ(); cleanupSelectDropdowns(); cleanupTheme(); };
+    const cleanupAbout = initAbout();
+    cleanupDesignSystem = () => { cleanupAbout(); cleanupOJ(); cleanupSelectDropdowns(); cleanupTheme(); };
     initLayout({ onChange: renderFeedLayout });
     initArticleViewer();
     initNavigation(activate);

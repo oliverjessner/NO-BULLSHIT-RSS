@@ -422,6 +422,7 @@
                         <button class="settings-tab oj-tab" id="settings-cosmetics-tab" data-settings="cosmetics" type="button" role="tab" aria-selected="false" aria-controls="settings-cosmetics">Appearance</button>
                         <button class="settings-tab oj-tab" id="settings-notifications-tab" data-settings="notifications" type="button" role="tab" aria-selected="false" aria-controls="settings-notifications">Notifications</button>
                         <button class="settings-tab oj-tab" id="settings-fetchary-tab" data-settings="fetchary" type="button" role="tab" aria-selected="false" aria-controls="settings-fetchary">Logs</button>
+                        <button class="settings-tab oj-tab" id="settings-about-tab" data-settings="about" type="button" role="tab" aria-selected="false" aria-controls="settings-about">About</button>
                     </div>
                 </div>
 
@@ -656,6 +657,13 @@
                     </section>
                 </div>
 
+                <div id="settings-about" class="settings-panel settings-panel-single oj-tab-panel" role="tabpanel" aria-labelledby="settings-about-tab" hidden>
+                    <section class="card oj-panel">
+                        <h3 class="title oj-heading-3">About</h3>
+                        <div class="oj-inline"><button class="oj-button oj-button-secondary" type="button" data-app-about aria-haspopup="dialog" aria-controls="about-dialog">About NO BULLSHIT RSS</button></div>
+                    </section>
+                </div>
+
                 <div id="settings-cosmetics" class="settings-panel settings-panel-single oj-tab-panel" role="tabpanel" aria-labelledby="settings-cosmetics-tab" hidden>
                     <div class="settings-cosmetics-content">
                         <section class="card settings-cosmetics-card oj-panel" aria-labelledby="appearance-heading">
@@ -768,6 +776,11 @@
                 </div>
             </div>
         </template>
+
+        <dialog id="about-dialog" class="oj-dialog modal" data-oj-dialog aria-label="About">
+            <div id="about-content" class="oj-dialog-body"></div>
+            <div class="oj-dialog-footer"><button class="oj-button oj-button-secondary" type="button" data-oj-dialog-close autofocus>Close</button></div>
+        </dialog>
 
         <dialog id="analytics-history-dialog" class="oj-dialog modal analytics-history-dialog" data-oj-dialog aria-labelledby="analytics-history-dialog-title" aria-describedby="analytics-history-dialog-help">
             <div class="oj-dialog-header modal-header">

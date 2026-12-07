@@ -30,6 +30,14 @@ test('articles top defaults to 40 across all media and validates explicit option
     }
 });
 
+test('articles most-read shares the top parser, output options and publisher validation', () => {
+    for (const flags of [[], ['100', '--json'], ['--medium', 'golem', '--list'], ['10', '--choose', '--url']]) {
+        assert.deepEqual(parseCliArgs(['articles', 'most-read', ...flags]), parseCliArgs(['articles', 'top', ...flags]));
+    }
+    for (const flags of [['--medium', 'unknown'], ['0'], ['--refresh']]) assert.throws(() => parseCliArgs(['articles', 'most-read', ...flags]));
+    assert.match(getHelpText(), /articles most-read \[count\]/);
+});
+
 test('invalid counts, media, duplicate flags and conflicting output formats fail before database discovery', async () => {
     for (const args of [
         ...['0', '-1', '1.5', 'word', '9007199254740992'].map(count => ['articles', 'top', count]),
@@ -220,6 +228,16 @@ test('medium filters include all supported ranking kinds and text/list output ag
     assert.match(text.stdout, /Top Headlines/);
     assert.match(text.stdout, /Unmatched publisher headline/);
     assert.doesNotMatch(text.stdout, /RSS title 135|Body fixture/);
+});
+
+test('articles most-read and articles top return identical saved articles without modifying SQLite', async t => {
+    const fixture = await fixtureDatabase(t);
+    for (const flags of [['100', '--json'], ['--medium', 'golem', '--json'], ['--medium', 'wired', '--url']]) {
+        const original = await fixture.run(['articles', 'top', ...flags]);
+        const alias = await fixture.run(['articles', 'most-read', ...flags]);
+        assert.equal(alias.code, 0, alias.stderr);
+        assert.equal(alias.stdout, original.stdout);
+    }
 });
 
 test('Ars Technica medium filtering, JSON, readable list and chooser use saved RSS data without writes', async t => {

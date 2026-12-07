@@ -37,6 +37,7 @@ Without `DB_PATH`, the same database discovery rules as the CLI apply.
 | --- | --- |
 | `get_feed`, `search_articles`, `get_random_article` | Latest, searched or random saved articles |
 | `get_digest` | Daily, weekly or monthly saved digest clusters |
+| `get_most_read` | Saved Most read articles with publisher ranking labels and positions |
 | `list_feeds`, `count_feeds` | RSS feeds and their count |
 | `get_statistics` | Article totals and top feeds/topics |
 | `list_topics`, `list_lists`, `get_list_articles` | Topics and reading lists |
@@ -46,6 +47,9 @@ Without `DB_PATH`, the same database discovery rules as the CLI apply.
 
 `get_feed` accepts `count` (default 50, maximum 250) and either `topic` or
 `noTopic`. `get_digest` accepts `count` and `range` (`daily`, `weekly`, `monthly`).
+`get_most_read` accepts `count` (default 40, maximum 250) and `medium` (default
+`all`, or a supported publisher ID from the [CLI](cli.md#top-articles)); it returns
+the same deduplicated saved selections as `articles most-read --json`.
 `search_articles` requires `field` (`title` or `url`) and `text`, with optional
 `count`. `get_watchdog_matches` accepts `watchdogId`, `status`, `archived`,
 `range`, `limit`, `before`, and `asOf`, using the [CLI filters](cli.md#watchdog).

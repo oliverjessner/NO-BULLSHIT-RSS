@@ -21,6 +21,7 @@ Usage:
   no-bullshit-rss watchdog notifications on|off
   no-bullshit-rss articles last <count> [--topic <slug>|--no-topic] [--choose] [--url] [--title|--titles]
   no-bullshit-rss articles top [count] [--medium <id>] [--list|--json|--url] [--choose]
+  no-bullshit-rss articles most-read [count] [--medium <id>] [--list|--json|--url] [--choose]
   no-bullshit-rss articles random [--feed|--digest|--top] [--url] [--title|--titles]
   no-bullshit-rss articles search <count> (--title|--url) <text>
   no-bullshit-rss articles digest <count> [--daily|--weekly|--monthly]
@@ -35,6 +36,7 @@ Commands:
   watchdog                   Read Watchdog rules, matches and notification settings as JSON
   articles last <count>      Show the newest stored articles
   articles top [count]       Show saved publisher selections, newest first (default: 40)
+  articles most-read [count] Same saved Most read articles and options as articles top
   articles random            Pick one of the newest 50 articles from the selected source
   articles search <count>    Search stored article titles or URLs
   articles digest <count>    Show the newest digest clusters as JSON
@@ -239,7 +241,7 @@ export function parseCliArgs(argv) {
     if (resource !== 'articles') {
         throw new Error(`Unknown resource: ${resource || '(missing)'}`);
     }
-    if (action === 'top') return parseTopArticlesArgs(args.slice(2));
+    if (action === 'top' || action === 'most-read') return parseTopArticlesArgs(args.slice(2));
     if (!['last', 'random', 'search', 'digest'].includes(action)) {
         throw new Error(`Unknown articles command: ${action || '(missing)'}`);
     }

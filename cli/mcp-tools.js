@@ -1,6 +1,7 @@
 import Ajv from 'ajv';
 import { runCli } from './main.js';
 import { WATCHDOG_RANGES } from '../backend/services/watchdog-filters.js';
+import { RANKING_MEDIA } from '../backend/services/ranking-media.js';
 
 const count = { type: 'integer', minimum: 1, maximum: 250 };
 const id = { type: 'integer', minimum: 1, maximum: Number.MAX_SAFE_INTEGER };
@@ -24,6 +25,9 @@ const definitions = [
         { count, topic: text, noTopic: { type: 'boolean' } }, [], a => ['articles', 'last', String(a.count ?? 50),
             ...(a.topic === undefined ? [] : ['--topic', a.topic]), ...(a.noTopic ? ['--no-topic'] : [])]),
     tool('get_random_article', 'Read one random article from the newest 50 saved Feed articles.', {}, [], () => ['articles', 'random']),
+    tool('get_most_read', 'Read saved Most read articles across publishers or one medium, newest first, including ranking labels and positions. Never refreshes rankings or marks articles read.',
+        { count, medium: { type: 'string', enum: ['all', ...RANKING_MEDIA.map(item => item.id)] } }, [],
+        a => ['articles', 'most-read', String(a.count ?? 40), '--medium', a.medium ?? 'all', '--json']),
     tool('search_articles', 'Search stored article titles or URLs, newest first.',
         { count, field: { type: 'string', enum: ['title', 'url'] }, text }, ['field', 'text'],
         a => ['articles', 'search', String(a.count ?? 50), `--${a.field}`, a.text]),

@@ -6,13 +6,15 @@ import { createServer } from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { chromium } from 'playwright';
+import { chromium, webkit } from 'playwright';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const directory = await mkdtemp(path.join(os.tmpdir(), 'rss-rankings-ui-'));
 const screenshots = await mkdtemp('/tmp/rss-rankings-qa-');
 const env = { ...process.env, DB_PATH: path.join(directory, 'fixture.db'), TOPIC_RULES_FILE_PATH: path.join(directory, 'topics.json'), SERVER_LOG_PATH: path.join(directory, 'server.log'), DISABLE_SCHEDULER: '1', HOST: '127.0.0.1', DESKTOP_PARENT_WATCHDOG: '1' };
-let backend, browser;
+const compact = process.argv.includes('--compact');
+const engine = process.argv.includes('--webkit') ? webkit : chromium;
+let backend, browser, page;
 const url = 'https://www.golem.de/news/rankings-ui-fixture.html';
 const unmatchedUrl = 'https://www.golem.de/news/unmatched-ui-fixture.html';
 const winFutureUrl = 'https://winfuture.de/news,162334.html';
@@ -146,8 +148,11 @@ try {
     await waitFor(() => output.includes('NBS_DESKTOP_READY') || backend.exitCode !== null, 'fixture readiness');
     assert.equal(backend.exitCode, null, output);
     const origin = `http://127.0.0.1:${env.PORT}`;
-    browser = await chromium.launch({ headless: true });
-    const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
+    browser = await engine.launch({ headless: true });
+    page = await browser.newPage({ viewport: { width: 1440, height: 1000 }, reducedMotion: 'reduce' });
+    await page.addInitScript(compact => {
+        if (!localStorage.getItem('fnnd.rankingsLayout')) localStorage.setItem('fnnd.rankingsLayout', compact ? 'list' : 'cards');
+    }, compact);
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
     await page.route('**/*', route => {
@@ -188,7 +193,30 @@ try {
     const cards = page.locator('#publisher-rankings .feed-card');
     const matched = () => page.locator(`#publisher-rankings .feed-card[data-article-id="${articleId}"]`);
     const unmatched = page.locator('#publisher-rankings .feed-card:not([data-article-id])');
+    const slider = page.locator('#rankings-layout-slider');
+    const cardUrls = () => cards.evaluateAll(nodes => nodes.map(node => node.dataset.itemUrl));
+    const chooseLayout = async value => {
+        await slider.focus(); await slider.press(value ? 'Home' : 'End');
+        assert.equal(await slider.getAttribute('aria-valuetext'), value ? 'Compact' : 'Cards');
+        assert.equal(await cards.first().evaluate(node => node.tagName), value ? 'TR' : 'ARTICLE');
+    };
+    const checkTeaser = async (card, expected) => {
+        if (compact) assert.equal(await card.locator('.teaser').count(), 0);
+        else assert.equal(await card.locator('.teaser').textContent(), expected);
+    };
     await waitFor(async () => await cards.count() === 40, 'initial mixed page of forty Feed cards');
+    let topRequests = 0;
+    page.on('request', request => { if (new URL(request.url()).pathname === '/api/rankings/top') topRequests += 1; });
+    const initialUrls = await cardUrls();
+    await chooseLayout(!compact); await chooseLayout(compact);
+    assert.deepEqual(await cardUrls(), initialUrls);
+    assert.equal(topRequests, 0, 'Layout switching uses the already loaded articles');
+    assert.equal(await page.locator('#feed-layout-slider').inputValue(), '1', 'Most read layout does not change Feed layout');
+    await page.reload();
+    await page.locator('[data-view="rankings"]').click();
+    await waitFor(async () => await cards.count() === 40, 'persisted Most read layout');
+    assert.equal(await slider.getAttribute('aria-valuetext'), compact ? 'Compact' : 'Cards');
+    assert.equal(await cards.first().evaluate(node => node.tagName), compact ? 'TR' : 'ARTICLE');
     assert.equal(await page.locator('#rankings-medium').inputValue(), 'all');
     assert.equal(await matched().count(), 1, 'Mixed cards deduplicate current ranking kinds and older snapshots');
     assert.equal(await page.locator('.publisher-ranking-title').count(), 0, 'All media is one Feed card collection');
@@ -201,17 +229,17 @@ try {
     const mixedArs = page.locator(`#publisher-rankings .feed-card[data-item-url="${arsTechnicaUrl}"]`);
     assert.equal(await mixedArs.count(), 1);
     assert.equal(await mixedArs.locator('.article-title-button').textContent(), 'Ars Technica RSS fixture headline');
-    assert.equal(await mixedArs.locator('.teaser').textContent(), 'Ars Technica stored RSS teaser.');
+    await checkTeaser(mixedArs, 'Ars Technica stored RSS teaser.');
     assert.match(await mixedArs.locator('.publisher-ranking-provenance').textContent(), /Ars Technica · Most read #3/);
     const mixedWired = page.locator(`#publisher-rankings .feed-card[data-item-url="${wiredUrl}"]`);
     assert.equal(await mixedWired.count(), 1);
     assert.equal(await mixedWired.locator('.article-title-button').textContent(), 'WIRED RSS fixture headline');
-    assert.equal(await mixedWired.locator('.teaser').textContent(), 'WIRED stored RSS teaser.');
+    await checkTeaser(mixedWired, 'WIRED stored RSS teaser.');
     assert.match(await mixedWired.locator('.publisher-ranking-provenance').textContent(), /WIRED · Most Popular #2/);
     const mixedVerge = page.locator(`#publisher-rankings .feed-card[data-item-url="${theVergeUrl}"]`);
     assert.equal(await mixedVerge.count(), 1);
     assert.equal(await mixedVerge.locator('.article-title-button').textContent(), 'The Verge RSS fixture headline');
-    assert.equal(await mixedVerge.locator('.teaser').textContent(), 'The Verge stored RSS teaser.');
+    await checkTeaser(mixedVerge, 'The Verge stored RSS teaser.');
     assert.match(await mixedVerge.locator('.publisher-ranking-provenance').textContent(), /The Verge · Top Stories #4/);
     assert.equal(new Set(await cards.evaluateAll(nodes => nodes.map(node => node.dataset.itemUrl))).size, 40);
     const mixedProvenance = (await matched().locator('.publisher-ranking-provenance').allTextContents()).join(' ');
@@ -220,6 +248,9 @@ try {
     await matched().locator('.article-title-button').click();
     await page.locator('#rankings-article-viewer').waitFor({ state: 'visible' });
     await page.frameLocator('#rankings-article-viewer-frame').getByText('Isolated ranking article viewer fixture.').waitFor();
+    assert.equal(await page.locator('#rankings-article-viewer-frame').getAttribute('data-loaded-url'), url);
+    await chooseLayout(!compact); await chooseLayout(compact);
+    assert.equal(await matched().evaluate(node => node.classList.contains('is-active')), true, 'Selected article remains active after layout switching');
     assert.equal(await page.locator('#rankings-article-viewer-frame').getAttribute('data-loaded-url'), url);
     await page.locator('#rankings-article-viewer-hide').click();
     const mixedExternal = unmatched.first();
@@ -242,6 +273,14 @@ try {
     await waitFor(async () => await cards.count() === mixedUniqueCount, 'observer loads the remaining unique historical articles');
     assert.equal(new Set(await cards.evaluateAll(nodes => nodes.map(node => node.dataset.itemUrl))).size, mixedUniqueCount);
     assert.equal(await page.locator('#rankings-load-more').isVisible(), false);
+    const loadedUrls = await cardUrls();
+    await chooseLayout(!compact); await chooseLayout(compact);
+    assert.deepEqual(await cardUrls(), loadedUrls, 'All loaded pages and their order survive layout switching');
+    if (compact) {
+        assert.equal(await page.locator('#publisher-rankings table').count(), 1);
+        assert.equal(await page.locator('#publisher-rankings tbody > tr').count(), mixedUniqueCount);
+        assert.ok(await cards.evaluateAll(nodes => nodes.every(node => getComputedStyle(node).contentVisibility === 'visible')));
+    }
     assert.equal(await page.locator(`#publisher-rankings .feed-card[data-item-url="${watermarkUrl}"]`).count(), 0, 'Continuation stays pinned to the initial snapshot watermark');
     const freshTop = await (await page.request.get(`${origin}/api/rankings/top?medium=all&limit=40`)).json();
     assert.equal(freshTop.items.some(item => item.canonicalUrl === watermarkUrl), true, 'A fresh request sees the new snapshot watermark');
@@ -291,7 +330,7 @@ try {
     assert.deepEqual(await page.locator('.publisher-ranking-title').allTextContents(), ['Most read']);
     assert.equal(await page.locator('[data-ranking-key="most_commented"], [data-ranking-key="top_news"]').count(), 0);
     assert.equal(await cards.first().locator('.publisher-ranking-rank').textContent(), '#3', 'Preserve the actual publisher rank');
-    assert.equal(await cards.first().locator('.teaser').textContent(), 'Ars Technica stored RSS teaser.');
+    await checkTeaser(cards.first(), 'Ars Technica stored RSS teaser.');
     assert.equal(await cards.first().locator('.article-save-btn').isEnabled(), true);
     assert.equal(await cards.first().locator('.article-dismiss-btn').isEnabled(), true);
     const arsTechnica = await (await page.request.get(`${origin}/api/rankings?medium=arstechnica`)).json();
@@ -320,7 +359,7 @@ try {
     assert.deepEqual(await page.locator('.publisher-ranking-title').allTextContents(), ['Most Popular']);
     assert.equal(await page.locator('[data-ranking-key="most_commented"], [data-ranking-key="top_news"]').count(), 0);
     assert.equal(await cards.first().locator('.publisher-ranking-rank').textContent(), '#2');
-    assert.equal(await cards.first().locator('.teaser').textContent(), 'WIRED stored RSS teaser.');
+    await checkTeaser(cards.first(), 'WIRED stored RSS teaser.');
     assert.equal(await cards.first().locator('.article-save-btn').isEnabled(), true);
     assert.equal(await cards.first().locator('.article-dismiss-btn').isEnabled(), true);
     const wired = await (await page.request.get(`${origin}/api/rankings?medium=wired`)).json();
@@ -350,7 +389,7 @@ try {
     assert.deepEqual(await page.locator('.publisher-ranking-title').allTextContents(), ['Top Stories']);
     assert.equal(await page.locator('[data-ranking-key="most_read"], [data-ranking-key="most_commented"]').count(), 0);
     assert.equal(await cards.first().locator('.publisher-ranking-rank').textContent(), '#4');
-    assert.equal(await cards.first().locator('.teaser').textContent(), 'The Verge stored RSS teaser.');
+    await checkTeaser(cards.first(), 'The Verge stored RSS teaser.');
     assert.equal(await cards.first().locator('.article-save-btn').isEnabled(), true);
     assert.equal(await cards.first().locator('.article-dismiss-btn').isEnabled(), true);
     const theVerge = await (await page.request.get(`${origin}/api/rankings?medium=theverge`)).json();
@@ -407,7 +446,7 @@ try {
     await waitFor(async () => await cards.count() === 4, 'ranked Feed cards');
     assert.equal(await matched().count(), 2);
     assert.equal(await matched().first().locator('.article-title-button').textContent(), 'RSS fixture headline');
-    assert.equal(await matched().first().locator('.teaser').textContent(), 'Actual RSS teaser for the ranking card.');
+    await checkTeaser(matched().first(), 'Actual RSS teaser for the ranking card.');
     assert.equal(await unmatched.locator('.teaser').isVisible(), false);
     assert.equal(await unmatched.locator('.article-save-btn').isDisabled(), true);
     assert.equal(await unmatched.locator('.article-dismiss-btn').isDisabled(), true);
@@ -419,7 +458,7 @@ try {
     await page.getByRole('menuitemradio', { name: 'WinFuture', exact: true }).click();
     await waitFor(async () => await cards.count() === 2 && (await cards.first().textContent()).includes('WinFuture RSS fixture headline'), 'WinFuture selection and ranked RSS cards');
     assert.equal(await page.locator('#rankings-medium').inputValue(), 'winfuture');
-    assert.equal(await cards.first().locator('.teaser').textContent(), 'WinFuture stored teaser.');
+    await checkTeaser(cards.first(), 'WinFuture stored teaser.');
     assert.equal(await matched().count(), 0);
     await cards.first().locator('.article-title-button').click();
     await page.locator('#rankings-article-viewer').waitFor({ state: 'visible' });
@@ -430,7 +469,7 @@ try {
     assert.equal(await page.locator('#rankings-medium').inputValue(), 'computerbase');
     assert.deepEqual(await page.locator('.publisher-ranking-title').allTextContents(), ['Most read']);
     assert.equal(await page.locator('[data-ranking-key="most_commented"]').count(), 0, 'ComputerBase must not invent a most-commented section');
-    assert.equal(await cards.first().locator('.teaser').textContent(), 'ComputerBase stored RSS teaser.');
+    await checkTeaser(cards.first(), 'ComputerBase stored RSS teaser.');
     const computerbase = await (await page.request.get(`${origin}/api/rankings?medium=computerbase`)).json();
     assert.equal(computerbase.medium, 'computerbase');
     assert.equal(computerbase.rankings.length, 1);
@@ -455,7 +494,7 @@ try {
     assert.equal(await page.locator('#rankings-medium').inputValue(), 'heise-ix');
     assert.deepEqual(await page.locator('.publisher-ranking-title').allTextContents(), ['Top-News']);
     assert.equal(await page.locator('[data-ranking-key="most_read"], [data-ranking-key="most_commented"]').count(), 0, 'Editorial Top-News must not be labelled most-read or most-commented');
-    assert.equal(await cards.first().locator('.teaser').textContent(), 'heise iX stored RSS teaser.');
+    await checkTeaser(cards.first(), 'heise iX stored RSS teaser.');
     assert.equal(await cards.first().locator('.article-save-btn').isEnabled(), true);
     assert.equal(await cards.first().locator('.article-dismiss-btn').isEnabled(), true);
     const heiseIx = await (await page.request.get(`${origin}/api/rankings?medium=heise-ix`)).json();
@@ -482,7 +521,7 @@ try {
     assert.equal(await page.locator('#rankings-medium').inputValue(), 't3n');
     assert.deepEqual(await page.locator('.publisher-ranking-title').allTextContents(), ['Most read']);
     assert.equal(await page.locator('[data-ranking-key="most_commented"], [data-ranking-key="top_news"]').count(), 0, 't3n must only show its available most-read group');
-    assert.equal(await cards.first().locator('.teaser').textContent(), 't3n stored RSS teaser.');
+    await checkTeaser(cards.first(), 't3n stored RSS teaser.');
     assert.equal(await cards.first().locator('.article-save-btn').isEnabled(), true);
     assert.equal(await cards.first().locator('.article-dismiss-btn').isEnabled(), true);
     const t3n = await (await page.request.get(`${origin}/api/rankings?medium=t3n`)).json();
@@ -509,7 +548,7 @@ try {
     assert.equal(await page.locator('#rankings-medium').inputValue(), 'techcrunch');
     assert.deepEqual(await page.locator('.publisher-ranking-title').allTextContents(), ['Top Headlines']);
     assert.equal(await page.locator('[data-ranking-key="most_read"], [data-ranking-key="most_commented"]').count(), 0, 'TechCrunch editorial headlines must not become most-read/commented lists');
-    assert.equal(await cards.first().locator('.teaser').textContent(), 'TechCrunch stored RSS teaser.');
+    await checkTeaser(cards.first(), 'TechCrunch stored RSS teaser.');
     assert.equal(await cards.first().locator('.article-save-btn').isEnabled(), true);
     assert.equal(await cards.first().locator('.article-dismiss-btn').isEnabled(), true);
     assert.doesNotMatch(await page.locator('#publisher-rankings').textContent(), /unranked latest RSS headline|Top-News/);
@@ -536,6 +575,8 @@ try {
     await page.locator('#rankings-medium-trigger').click();
     await page.getByRole('menuitemradio', { name: 'Golem', exact: true }).click();
     await waitFor(async () => await cards.count() === 4 && await matched().count() === 2, 'return to Golem rankings');
+    await chooseLayout(!compact); await chooseLayout(compact);
+    assert.equal(await page.locator('#publisher-rankings table').count(), compact ? 2 : 0, 'Publisher groups switch between cards and individual tables');
     assert.equal(await page.locator('#rankings-article-viewer').isVisible(), false);
 
     await matched().first().locator('.article-title-button').click();
@@ -612,8 +653,18 @@ try {
             || medium.y + medium.height <= refresh.y + 1 || refresh.y + refresh.height <= medium.y + 1, `${name} medium and refresh controls overlap`);
         await page.screenshot({ path: path.join(screenshots, `rankings-${name}.png`), fullPage: true });
     }
+    if (compact) {
+        const region = page.locator('#publisher-rankings .feed-table-container').first();
+        await region.focus(); await page.keyboard.press('ArrowRight');
+        await waitFor(() => region.evaluate(node => node.scrollLeft > 0), 'keyboard-accessible compact table overflow');
+        await region.evaluate(node => { node.scrollLeft = 0; });
+    }
     assert.deepEqual(errors, []);
-    console.log(`Ranking browser fixture passed: All media 40/80/${mixedUniqueCount} pagination, canonical dedup, snapshot watermark, source-switch race, loaded-depth save/dismiss/Undo and scroll; all nine grouped media including The Verge Top Stories, RSS viewers/actions, unmatched links, quiet errors and responsive layout. Screenshots: ${screenshots}`);
+    console.log(`Ranking browser fixture passed (${engine.name()}, ${compact ? 'Compact' : 'Cards'}): independent persistent layout, switching with loaded pages/viewer, All media 40/80/${mixedUniqueCount} pagination, canonical dedup, snapshot watermark, source-switch race, loaded-depth save/dismiss/Undo and scroll; all nine grouped media, RSS viewers/actions, unmatched links, quiet errors and responsive layout. Screenshots: ${screenshots}`);
+} catch (error) {
+    console.error(`Ranking browser screenshots: ${screenshots}`);
+    await page?.screenshot({ path: path.join(screenshots, 'failure.png') }).catch(() => {});
+    throw error;
 } finally {
     await browser?.close();
     if (backend && backend.exitCode === null) {

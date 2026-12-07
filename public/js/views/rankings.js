@@ -1,5 +1,7 @@
 import { api } from '../api/client.js';
 import { normalizeTopArticles, publisherRankingsFingerprint, renderPublisherRankings, renderTopArticles } from '../components/publisher-rankings.js';
+import { handleArticleTableKeydown } from '../components/article-table.js';
+import { STORAGE_KEYS } from '../config.js';
 import { closeViewer, isViewerOpen, openArticle, openExternal, renderViewer } from '../services/article-viewer.js';
 import { store } from '../state/store.js';
 import { dom } from '../ui/dom.js';
@@ -85,12 +87,13 @@ function render(payload, { status = payload?.rankingStatus } = {}) {
         ...group, items: group.items.filter(item => !pendingDismissals.has(Number(item.articleId))),
     })) : payload?.rankings;
     const items = pendingDismissals.size ? payload?.items?.filter(item => !pendingDismissals.has(Number(item.id))) : payload?.items;
-    const fingerprint = `${selectedMedium()}|${publisherRankingsFingerprint(selectedMedium() === 'all' ? items : rankings, status, payload?.configured)}`;
+    const compact = store.ui.rankingsListLayout;
+    const fingerprint = `${selectedMedium()}|${compact}|${publisherRankingsFingerprint(selectedMedium() === 'all' ? items : rankings, status, payload?.configured)}`;
     if (fingerprint !== store.rankings.fingerprint) {
         store.rankings.fingerprint = fingerprint;
         store.rankings.articlesById = new Map();
-        if (selectedMedium() === 'all') renderTopArticles(dom.rankings.content, items, store.rankings.articlesById, { status, configured: payload?.configured, media: payload?.media });
-        else renderPublisherRankings(dom.rankings.content, rankings, store.rankings.articlesById, { status, configured: payload?.configured, publisherName: publisherName() });
+        if (selectedMedium() === 'all') renderTopArticles(dom.rankings.content, items, store.rankings.articlesById, { compact, status, configured: payload?.configured, media: payload?.media });
+        else renderPublisherRankings(dom.rankings.content, rankings, store.rankings.articlesById, { compact, status, configured: payload?.configured, publisherName: publisherName() });
         renderViewer();
         if (anchor && store.ui.activeView === 'rankings') {
             const card = [...dom.rankings.content.querySelectorAll('.publisher-ranking-card')].find(item => item.dataset.itemUrl === anchor.url);
@@ -317,6 +320,18 @@ async function activateCardAction(event) {
 }
 
 function bindEvents() {
+    const renderLayout = () => {
+        dom.rankings.layoutSlider.value = store.ui.rankingsListLayout ? '0' : '1';
+        dom.rankings.layoutSlider.setAttribute('aria-valuetext', store.ui.rankingsListLayout ? 'Compact' : 'Cards');
+        dom.rankings.layoutLabels.forEach(label => label.classList.toggle('is-active', label.dataset.layout === (store.ui.rankingsListLayout ? 'list' : 'cards')));
+    };
+    renderLayout();
+    dom.rankings.layoutSlider.addEventListener('input', () => {
+        store.ui.rankingsListLayout = dom.rankings.layoutSlider.value === '0';
+        localStorage.setItem(STORAGE_KEYS.rankingsLayout, store.ui.rankingsListLayout ? 'list' : 'cards');
+        renderLayout();
+        render(store.rankings.payload, { status: store.rankings.displayStatus });
+    });
     bindExportMenu({
         root: dom.rankings.exportMenu,
         trigger: dom.rankings.exportTrigger,
@@ -353,6 +368,8 @@ function bindEvents() {
         });
     });
     dom.rankings.content.addEventListener('keydown', event => {
+        handleArticleTableKeydown(event);
+        if (event.defaultPrevented) return;
         if (event.key !== 'Enter' || event.target.closest('button, a')) return;
         const card = event.target.closest('.publisher-ranking-card');
         if (!card) return;

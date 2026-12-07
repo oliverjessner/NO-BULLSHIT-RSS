@@ -92,6 +92,7 @@ html {
 
 .publisher-rankings {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--oj-space-2);
     margin-block-end: var(--oj-space-6);
     min-inline-size: 0;
@@ -105,6 +106,7 @@ html {
 .publisher-rankings-status[hidden], .publisher-ranking-card [hidden] { display: none; }
 .publisher-rankings-grid {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--oj-space-8);
 }
 .publisher-ranking-panel { min-inline-size: 0; }
@@ -117,6 +119,7 @@ html {
 }
 .publisher-ranking-list > li { min-inline-size: 0; }
 .publisher-ranking-card { block-size: 100%; }
+.publisher-ranking-card.feed-table-row { block-size: auto; }
 .publisher-ranking-rank { color: var(--oj-accent-text); font-size: var(--oj-text-xs); }
 .publisher-top-list { margin: 0; padding: 0; list-style: none; }
 .publisher-top-list > li { min-inline-size: 0; }
@@ -141,9 +144,11 @@ html {
 .rankings-controls { display: flex; flex-wrap: wrap; align-items: end; gap: var(--oj-space-3); }
 .rankings-medium { display: grid; gap: var(--oj-space-1); min-inline-size: 11rem; }
 .rankings-medium .select-dropdown { inline-size: 100%; }
+#rankings-toggle-layout { align-self: center; }
 @media (max-width: 45rem) {
     .rankings-controls { display: grid; grid-template-columns: minmax(0, 1fr) auto; inline-size: 100%; }
     .rankings-medium { grid-column: 1 / -1; min-inline-size: 0; inline-size: 100%; }
+    #rankings-toggle-layout { grid-column: 1 / -1; }
     .rankings-controls .select-dropdown, .rankings-controls .select-dropdown-trigger { min-inline-size: 0; inline-size: 100%; }
     .rankings-controls > .oj-button { inline-size: 100%; }
 }
@@ -309,7 +314,7 @@ html {
     line-height: var(--line-height-teaser);
 }
 
-#toggle-layout {
+#toggle-layout, #rankings-toggle-layout {
     inline-size: auto;
     min-inline-size: max-content;
     max-inline-size: none;
@@ -317,7 +322,7 @@ html {
     gap: var(--oj-space-2);
 }
 
-#feed-layout-slider {
+#feed-layout-slider, #rankings-layout-slider {
     inline-size: 3.5rem;
     flex: 0 0 3.5rem;
 }
@@ -634,6 +639,7 @@ html {
 
 .feed-table-container {
     position: relative;
+    min-inline-size: 0;
     background: var(--oj-bg);
 }
 

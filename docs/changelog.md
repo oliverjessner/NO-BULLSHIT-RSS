@@ -1,5 +1,6 @@
 # 2.2.0
 
+- Add the shared OJ Light/Dark theme system and Appearance toggle with saved preferences, pre-paint initialization and theme-aware views, forms, dialogs and charts.
 - Replace the local app header with the standard OJ AppHeader, preserving navigation, active views and Watchdog status with responsive overflow.
 - Place the Most read Compact/Cards switch to the left of the publisher selector.
 - Remove the unread-match summary from the Watchdog header while retaining the navigation badge.

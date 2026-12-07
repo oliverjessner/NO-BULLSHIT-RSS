@@ -100,7 +100,7 @@ html {
 .publisher-rankings-status, .publisher-ranking-title, .publisher-ranking-captured { margin: 0; }
 .publisher-ranking-captured { color: var(--oj-text-muted); font-size: var(--oj-text-xs); line-height: var(--oj-leading-normal); }
 .publisher-rankings-status { font-size: var(--oj-text-sm); line-height: var(--oj-leading-normal); }
-.publisher-rankings-status.is-error { color: var(--oj-accent-text); }
+.publisher-rankings-status.is-error { color: var(--oj-danger); }
 .publisher-rankings-status[hidden], .publisher-ranking-card [hidden] { display: none; }
 .publisher-rankings-grid {
     display: grid;

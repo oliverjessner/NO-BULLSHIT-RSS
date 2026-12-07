@@ -61,6 +61,7 @@ try {
     await page.goto(origin);
     await page.locator('#view-main').waitFor({ state: 'visible' });
     await page.locator('[data-view="watchdog"]').click();
+    assert.equal(await page.locator('#watchdog-total').count(), 0, 'Watchdog header omits the unread summary');
     await page.locator('#watchdog-new').click();
     const dialog = page.locator('#watchdog-dialog'); await dialog.waitFor({ state: 'visible' });
     await page.waitForFunction(() => document.activeElement?.id === 'watchdog-name');
@@ -74,6 +75,7 @@ try {
     await dialog.waitFor({ state: 'hidden' });
     await page.waitForFunction(() => document.querySelectorAll('.watchdog-match').length === 2);
     assert.equal(await page.locator('#watchdog-nav-badge').textContent(), '2');
+    assert.doesNotMatch(await page.locator('.watchdog-header').textContent(), /unread matches?/i, 'Unread counts stay out of the header');
     assert.equal(await page.locator('.watchdog-match .oj-tag').first().textContent(), 'AI research');
     const layoutSwitch = page.getByRole('switch', { name: 'Watchdog cards', exact: true });
     const matchIds = () => page.locator('.watchdog-match').evaluateAll(nodes => nodes.map(node => node.dataset.matchId));

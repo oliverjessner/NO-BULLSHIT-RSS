@@ -1,3 +1,7 @@
+# 2.2.0
+
+- Update npm dependencies to their latest versions, including Fetchary 3.2.0 and tar 8.1.4.
+
 # 2.1.4
 
 - Update Fetchary from 3.0.0 to 3.0.1 with upstream cookie-propagation and error-redaction fixes.

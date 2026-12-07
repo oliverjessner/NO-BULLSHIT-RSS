@@ -317,17 +317,12 @@ html {
     gap: var(--oj-space-2);
 }
 
-#feed-layout-slider, #rankings-layout-slider, #watchdog-layout-slider {
-    inline-size: 3.5rem;
-    flex: 0 0 3.5rem;
-}
-
-.layout-slider-label {
+.layout-option-label {
     color: var(--oj-text-muted);
     font-size: var(--oj-text-sm);
 }
 
-.layout-slider-label.is-active {
+.layout-option-label.is-active {
     color: var(--oj-accent-text);
 }
 

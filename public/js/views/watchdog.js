@@ -305,15 +305,14 @@ export async function consumeWatchdogTarget() {
 export async function initWatchdog() {
     if (state.initialized) return;
     state.initialized = true;
-    const slider = byId('watchdog-layout-slider');
+    const layoutSwitch = byId('watchdog-layout-switch');
     const renderLayout = () => {
-        slider.value = store.ui.watchdogListLayout ? '0' : '1';
-        slider.setAttribute('aria-valuetext', store.ui.watchdogListLayout ? 'Compact' : 'Cards');
-        document.querySelectorAll('#watchdog-toggle-layout .layout-slider-label').forEach(label => label.classList.toggle('is-active', label.dataset.layout === (store.ui.watchdogListLayout ? 'list' : 'cards')));
+        layoutSwitch.checked = !store.ui.watchdogListLayout;
+        document.querySelectorAll('#watchdog-toggle-layout .layout-option-label').forEach(label => label.classList.toggle('is-active', label.dataset.layout === (store.ui.watchdogListLayout ? 'list' : 'cards')));
     };
     renderLayout();
-    slider.addEventListener('input', () => {
-        store.ui.watchdogListLayout = slider.value === '0';
+    layoutSwitch.addEventListener('change', () => {
+        store.ui.watchdogListLayout = !layoutSwitch.checked;
         localStorage.setItem(STORAGE_KEYS.watchdogLayout, store.ui.watchdogListLayout ? 'list' : 'cards');
         renderLayout(); renderMatches();
     });

@@ -1,5 +1,6 @@
 # 2.2.0
 
+- Replace the Compact/Cards sliders in Feed, Most read and Watchdog with native OJ Designsystem switches.
 - Match the Most read header to Feed with a shared heading style, visible-result count, top-level actions and separate publisher and layout controls.
 - Add a persistent Compact/Cards slider to Watchdog with scannable match tables and direct read, list and archive actions.
 - Place the Most read layout slider on its own left-aligned row below the publisher and refresh controls.

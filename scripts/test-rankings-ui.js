@@ -193,7 +193,7 @@ try {
     const cards = page.locator('#publisher-rankings .feed-card');
     const matched = () => page.locator(`#publisher-rankings .feed-card[data-article-id="${articleId}"]`);
     const unmatched = page.locator('#publisher-rankings .feed-card:not([data-article-id])');
-    const slider = page.locator('#rankings-layout-slider');
+    const layoutSwitch = page.getByRole('switch', { name: 'Most read cards', exact: true });
     const checkHeaderLayout = async () => {
         const [layout, heading, medium, refresh, actions] = await Promise.all([
             page.locator('#rankings-toggle-layout').boundingBox(), page.locator('.rankings-heading-row').boundingBox(),
@@ -213,8 +213,9 @@ try {
     };
     const cardUrls = () => cards.evaluateAll(nodes => nodes.map(node => node.dataset.itemUrl));
     const chooseLayout = async value => {
-        await slider.focus(); await slider.press(value ? 'Home' : 'End');
-        assert.equal(await slider.getAttribute('aria-valuetext'), value ? 'Compact' : 'Cards');
+        await layoutSwitch.focus();
+        if (await layoutSwitch.isChecked() === value) await layoutSwitch.press('Space');
+        assert.equal(await layoutSwitch.isChecked(), !value);
         assert.equal(await cards.first().evaluate(node => node.tagName), value ? 'TR' : 'ARTICLE');
     };
     const checkTeaser = async (card, expected) => {
@@ -229,11 +230,11 @@ try {
     await chooseLayout(!compact); await chooseLayout(compact);
     assert.deepEqual(await cardUrls(), initialUrls);
     assert.equal(topRequests, 0, 'Layout switching uses the already loaded articles');
-    assert.equal(await page.locator('#feed-layout-slider').inputValue(), '1', 'Most read layout does not change Feed layout');
+    assert.equal(await page.locator('#feed-layout-switch').isChecked(), true, 'Most read layout does not change Feed layout');
     await page.reload();
     await page.locator('[data-view="rankings"]').click();
     await waitFor(async () => await cards.count() === 40, 'persisted Most read layout');
-    assert.equal(await slider.getAttribute('aria-valuetext'), compact ? 'Compact' : 'Cards');
+    assert.equal(await layoutSwitch.isChecked(), !compact);
     assert.equal(await cards.first().evaluate(node => node.tagName), compact ? 'TR' : 'ARTICLE');
     assert.equal(await page.locator('#rankings-medium').inputValue(), 'all');
     assert.equal(await matched().count(), 1, 'Mixed cards deduplicate current ranking kinds and older snapshots');

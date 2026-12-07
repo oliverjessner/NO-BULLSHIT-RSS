@@ -70,9 +70,12 @@
                             <option value="bullshit">Bullshit: Bullshit</option>
                         </select>
                         <div id="toggle-layout" class="view-toggle" role="group" aria-label="Feed layout">
-                            <span class="layout-slider-label" data-layout="list">Compact</span>
-                            <input id="feed-layout-slider" class="oj-range" type="range" min="0" max="1" step="1" value="1" aria-label="Feed layout" aria-valuetext="Cards" aria-controls="articles-list" />
-                            <span class="layout-slider-label is-active" data-layout="cards">Cards</span>
+                            <span class="layout-option-label" data-layout="list">Compact</span>
+                            <label class="oj-switch">
+                                <input id="feed-layout-switch" type="checkbox" role="switch" aria-label="Feed cards" aria-controls="articles-list" checked />
+                                <span class="oj-switch-track" aria-hidden="true"></span>
+                                <span class="layout-option-label is-active" data-layout="cards">Cards</span>
+                            </label>
                         </div>
                     </div>
                     <div id="active-filter-row" class="active-filter-row hide">
@@ -289,9 +292,12 @@
                             <button id="rankings-refresh" class="oj-button oj-button-primary" type="button" title="Refresh all media"><i class="fa-solid fa-arrows-rotate" aria-hidden="true"></i> Refresh</button>
                         </div>
                         <div id="rankings-toggle-layout" class="view-toggle" role="group" aria-label="Most read layout">
-                            <span class="layout-slider-label" data-layout="list">Compact</span>
-                            <input id="rankings-layout-slider" class="oj-range" type="range" min="0" max="1" step="1" value="1" aria-label="Most read layout" aria-valuetext="Cards" aria-controls="publisher-rankings" />
-                            <span class="layout-slider-label is-active" data-layout="cards">Cards</span>
+                            <span class="layout-option-label" data-layout="list">Compact</span>
+                            <label class="oj-switch">
+                                <input id="rankings-layout-switch" type="checkbox" role="switch" aria-label="Most read cards" aria-controls="publisher-rankings" checked />
+                                <span class="oj-switch-track" aria-hidden="true"></span>
+                                <span class="layout-option-label is-active" data-layout="cards">Cards</span>
+                            </label>
                         </div>
                     </header>
                     <div id="rankings-layout" class="dashboard-layout rankings-layout">
@@ -345,9 +351,12 @@
                             <select id="watchdog-range-filter" data-oj-select-dropdown aria-label="Article time range"><option value="24h">Last 24h</option><option value="7d">Last 7 days</option><option value="month">Last month</option><option value="year">Last year</option><option value="all" selected>All</option></select>
                             <label class="watchdog-checkbox"><input id="watchdog-archived" type="checkbox" /> Show archive</label>
                             <div id="watchdog-toggle-layout" class="view-toggle" role="group" aria-label="Watchdog layout">
-                                <span class="layout-slider-label" data-layout="list">Compact</span>
-                                <input id="watchdog-layout-slider" class="oj-range" type="range" min="0" max="1" step="1" value="1" aria-label="Watchdog layout" aria-valuetext="Cards" aria-controls="watchdog-matches" />
-                                <span class="layout-slider-label is-active" data-layout="cards">Cards</span>
+                                <span class="layout-option-label" data-layout="list">Compact</span>
+                                <label class="oj-switch">
+                                    <input id="watchdog-layout-switch" type="checkbox" role="switch" aria-label="Watchdog cards" aria-controls="watchdog-matches" checked />
+                                    <span class="oj-switch-track" aria-hidden="true"></span>
+                                    <span class="layout-option-label is-active" data-layout="cards">Cards</span>
+                                </label>
                             </div>
                         </div>
                         <div id="watchdog-inbox" class="watchdog-inbox" role="region" aria-label="Watchdog article list" tabindex="0">

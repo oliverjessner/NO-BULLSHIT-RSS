@@ -323,13 +323,12 @@ async function activateCardAction(event) {
 
 function bindEvents() {
     const renderLayout = () => {
-        dom.rankings.layoutSlider.value = store.ui.rankingsListLayout ? '0' : '1';
-        dom.rankings.layoutSlider.setAttribute('aria-valuetext', store.ui.rankingsListLayout ? 'Compact' : 'Cards');
+        dom.rankings.layoutSwitch.checked = !store.ui.rankingsListLayout;
         dom.rankings.layoutLabels.forEach(label => label.classList.toggle('is-active', label.dataset.layout === (store.ui.rankingsListLayout ? 'list' : 'cards')));
     };
     renderLayout();
-    dom.rankings.layoutSlider.addEventListener('input', () => {
-        store.ui.rankingsListLayout = dom.rankings.layoutSlider.value === '0';
+    dom.rankings.layoutSwitch.addEventListener('change', () => {
+        store.ui.rankingsListLayout = !dom.rankings.layoutSwitch.checked;
         localStorage.setItem(STORAGE_KEYS.rankingsLayout, store.ui.rankingsListLayout ? 'list' : 'cards');
         renderLayout();
         render(store.rankings.payload, { status: store.rankings.displayStatus });

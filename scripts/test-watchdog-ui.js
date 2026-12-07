@@ -75,21 +75,22 @@ try {
     await page.waitForFunction(() => document.querySelectorAll('.watchdog-match').length === 2);
     assert.equal(await page.locator('#watchdog-nav-badge').textContent(), '2');
     assert.equal(await page.locator('.watchdog-match .oj-tag').first().textContent(), 'AI research');
-    const slider = page.locator('#watchdog-layout-slider');
+    const layoutSwitch = page.getByRole('switch', { name: 'Watchdog cards', exact: true });
     const matchIds = () => page.locator('.watchdog-match').evaluateAll(nodes => nodes.map(node => node.dataset.matchId));
     const chooseLayout = async value => {
-        await slider.focus(); await slider.press(value ? 'Home' : 'End');
-        assert.equal(await slider.getAttribute('aria-valuetext'), value ? 'Compact' : 'Cards');
+        await layoutSwitch.focus();
+        if (await layoutSwitch.isChecked() === value) await layoutSwitch.press('Space');
+        assert.equal(await layoutSwitch.isChecked(), !value);
         assert.equal(await page.locator('.watchdog-match').first().evaluate(node => node.tagName), value ? 'TR' : 'ARTICLE');
     };
     const initialIds = await matchIds();
     await chooseLayout(!compact); await chooseLayout(compact);
     assert.deepEqual(await matchIds(), initialIds);
-    assert.equal(await page.locator('#feed-layout-slider').inputValue(), '1', 'Watchdog preference does not change Feed');
+    assert.equal(await page.locator('#feed-layout-switch').isChecked(), true, 'Watchdog preference does not change Feed');
     await page.reload();
     await page.locator('[data-view="watchdog"]').click();
     await page.waitForFunction(() => document.querySelectorAll('.watchdog-match').length === 2);
-    assert.equal(await slider.getAttribute('aria-valuetext'), compact ? 'Compact' : 'Cards');
+    assert.equal(await layoutSwitch.isChecked(), !compact);
     assert.equal(await page.locator('.watchdog-match').first().evaluate(node => node.tagName), compact ? 'TR' : 'ARTICLE');
     assert.equal(await page.locator('#watchdog-notifications').isDisabled(), true);
     assert.equal(await page.locator('#view-watchdog #watchdog-notifications').count(), 0);

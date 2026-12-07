@@ -42,11 +42,15 @@ try {
     await page.addInitScript(() => { if (!localStorage.getItem('fnnd.layout')) localStorage.setItem('fnnd.layout', 'list'); });
     await page.goto(origin);
     const rows = page.locator('#articles-list tbody > tr');
-    const slider = page.locator('#feed-layout-slider');
+    const layoutSwitch = page.getByRole('switch', { name: 'Feed cards', exact: true });
     const ids = () => rows.evaluateAll(items => items.map(item => item.dataset.articleId));
     const screenshot = name => page.screenshot({ path: path.join(screenshots, `${name}.png`), animations: 'disabled' });
     const top = () => page.evaluate(() => { document.querySelector('.articles-scroll').scrollTo(0, 0); window.scrollTo(0, 0); });
-    const chooseLayout = async compact => { await slider.focus(); await slider.press(compact ? 'Home' : 'End'); };
+    const chooseLayout = async compact => {
+        await layoutSwitch.focus();
+        if (await layoutSwitch.isChecked() === compact) await layoutSwitch.press('Space');
+        assert.equal(await layoutSwitch.isChecked(), !compact);
+    };
     const resetFilters = async () => { await page.locator('#run-fetch').click(); await waitFor(async () => await rows.count() === 50, 'cleared Feed filters'); await top(); };
     await waitFor(async () => await rows.count() === 50, 'first compact page');
     assert.equal(await page.locator('#articles-list table').count(), 1);
@@ -70,7 +74,7 @@ try {
     assert.deepEqual(await ids(), initialIds, 'Switching layouts preserves order and loaded articles');
     await page.reload();
     await waitFor(async () => await rows.count() === 50, 'persisted compact preference');
-    assert.equal(await slider.getAttribute('aria-valuetext'), 'Compact');
+    assert.equal(await layoutSwitch.isChecked(), false);
 
     await rows.first().focus(); await page.keyboard.press('j');
     assert.equal(await rows.nth(1).evaluate(row => row === document.activeElement), true);

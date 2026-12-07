@@ -65,7 +65,6 @@ function renderRules() {
     badge.textContent = total > 99 ? '99+' : String(total);
     badge.hidden = total === 0;
     badge.parentElement.setAttribute('aria-label', total ? `Watchdog, ${total} unread matches` : 'Watchdog');
-    byId('watchdog-total').textContent = `${total} unread ${total === 1 ? 'match' : 'matches'}`;
     const all = button('All watchdogs', 'select', '', 'watchdog-all oj-button oj-button-ghost');
     all.setAttribute('aria-pressed', String(!filter.value));
     list.replaceChildren(all);

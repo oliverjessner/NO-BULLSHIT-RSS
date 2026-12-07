@@ -10,18 +10,24 @@
         <link rel="stylesheet" href="/analytics.css" />
     </head>
     <body class="oj-app">
-        <header class="topbar">
-            <button id="home-trigger" class="brand brand-button" type="button" aria-label="Open Feed" title="Feed">
-                <img class="brand-logo" src="/images/logo/logo.png" alt="No Bullshit RSS" />
-            </button>
-
-            <nav class="nav oj-nav" aria-label="Main views">
-                <button class="nav-link oj-nav-link is-active" data-view="main" aria-pressed="true" aria-current="page"><i class="fa-solid fa-rss" aria-hidden="true"></i> Feed</button>
-                <button class="nav-link oj-nav-link" data-view="digest" aria-pressed="false"><i class="fa-solid fa-newspaper" aria-hidden="true"></i> Digest</button>
-                <button class="nav-link oj-nav-link" data-view="rankings" aria-pressed="false"><i class="fa-solid fa-ranking-star" aria-hidden="true"></i> Most read</button>
-                <button class="nav-link oj-nav-link" data-view="watchdog" aria-pressed="false"><i class="fa-solid fa-binoculars" aria-hidden="true"></i> Watchdog <span id="watchdog-nav-badge" class="watchdog-nav-badge" hidden>0</span></button>
-                <button class="nav-link oj-nav-link" data-view="analytics" aria-pressed="false"><i class="fa-solid fa-chart-line" aria-hidden="true"></i> Analytics</button>
-                <button class="nav-link oj-nav-link" data-view="settings" aria-pressed="false"><i class="fa-solid fa-gear" aria-hidden="true"></i> Settings</button>
+        <header class="app-header oj-app-header" data-oj-app-header>
+            <a id="home-trigger" class="oj-app-header-brand" href="#main" aria-label="Open Feed" title="Feed">
+                <img class="oj-app-header-logo" src="/images/logo/logo.png" width="32" height="32" alt="" />
+                <span class="oj-app-header-name">NO BULLSHIT RSS</span>
+            </a>
+            <nav class="nav oj-app-header-nav" aria-label="Main views">
+                <div class="oj-nav" data-oj-app-header-links>
+                    <a class="nav-link oj-nav-link is-active" href="#main" data-view="main" aria-current="page"><i class="fa-solid fa-rss" aria-hidden="true"></i><span>Feed</span></a>
+                    <a class="nav-link oj-nav-link" href="#digest" data-view="digest"><i class="fa-solid fa-newspaper" aria-hidden="true"></i><span>Digest</span></a>
+                    <a class="nav-link oj-nav-link" href="#rankings" data-view="rankings"><i class="fa-solid fa-ranking-star" aria-hidden="true"></i><span>Most read</span></a>
+                    <a class="nav-link oj-nav-link" href="#watchdog" data-view="watchdog"><i class="fa-solid fa-binoculars" aria-hidden="true"></i><span>Watchdog</span><span id="watchdog-nav-badge" class="watchdog-nav-badge oj-badge oj-badge-accent" hidden>0</span></a>
+                    <a class="nav-link oj-nav-link" href="#analytics" data-view="analytics"><i class="fa-solid fa-chart-line" aria-hidden="true"></i><span>Analytics</span></a>
+                    <a class="nav-link oj-nav-link" href="#settings" data-view="settings"><i class="fa-solid fa-gear" aria-hidden="true"></i><span>Settings</span></a>
+                </div>
+                <div class="oj-dropdown oj-app-header-more" data-oj-dropdown hidden>
+                    <button class="oj-button oj-button-ghost" type="button" data-oj-dropdown-trigger>More <i class="fa-solid fa-chevron-down" aria-hidden="true"></i></button>
+                    <div class="oj-menu" data-oj-dropdown-menu aria-label="More navigation" hidden></div>
+                </div>
             </nav>
         </header>
 

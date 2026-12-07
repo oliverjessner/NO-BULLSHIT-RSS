@@ -138,14 +138,14 @@ html {
     margin-block-end: var(--space-32);
 }
 .rankings-heading-row, .rankings-heading-row > div:first-child { min-inline-size: 0; }
-.rankings-controls { display: flex; flex-wrap: wrap; align-items: end; gap: var(--oj-space-3); }
+.rankings-controls { display: flex; flex-wrap: wrap; align-items: center; gap: var(--oj-space-3); }
 .rankings-medium { position: relative; display: grid; min-inline-size: 11rem; }
 .rankings-medium .select-dropdown { inline-size: 100%; }
 @media (max-width: 45rem) {
-    .rankings-controls { display: grid; grid-template-columns: minmax(0, 1fr) auto; inline-size: 100%; }
+    .rankings-controls { display: grid; grid-template-columns: max-content minmax(0, 1fr); inline-size: 100%; }
     .rankings-medium { min-inline-size: 0; inline-size: 100%; }
     .rankings-controls .select-dropdown, .rankings-controls .select-dropdown-trigger { min-inline-size: 0; inline-size: 100%; }
-    .rankings-controls > .oj-button { inline-size: 100%; }
+    .rankings-controls > .oj-button { grid-column: 1 / -1; inline-size: 100%; }
 }
 
 .search-input {

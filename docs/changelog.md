@@ -1,5 +1,6 @@
 # 2.2.0
 
+- Place the Most read Compact/Cards switch to the left of the publisher selector.
 - Remove the unread-match summary from the Watchdog header while retaining the navigation badge.
 - Replace the Compact/Cards sliders in Feed, Most read and Watchdog with native OJ Designsystem switches.
 - Match the Most read header to Feed with a shared heading style, visible-result count, top-level actions and separate publisher and layout controls.

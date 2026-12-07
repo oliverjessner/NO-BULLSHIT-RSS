@@ -200,8 +200,8 @@ try {
             page.locator('.rankings-medium').boundingBox(), page.locator('#rankings-refresh').boundingBox(),
             page.locator('#rankings-export-trigger').boundingBox(),
         ]);
-        assert.ok(layout.y >= Math.max(medium.y + medium.height, refresh.y + refresh.height), 'Layout slider sits below publisher and refresh controls');
-        assert.ok(Math.abs(layout.x - medium.x) < 2, 'Layout slider aligns with the publisher filter');
+        assert.ok(layout.x + layout.width <= medium.x + 1, 'Most read switch sits to the left of the publisher selector');
+        assert.ok(Math.abs(layout.y + layout.height / 2 - medium.y - medium.height / 2) < 2, 'Most read switch is centered beside the publisher selector');
         assert.ok(medium.y >= heading.y + heading.height, 'Publisher controls sit below the heading row');
         assert.ok(actions.y >= heading.y && actions.y + actions.height <= heading.y + heading.height + 1, 'Export actions stay in the top heading row');
         assert.equal(await page.locator('#rankings-count').textContent(), `${(await cards.count()).toLocaleString('en-US')} shown`);

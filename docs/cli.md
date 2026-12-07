@@ -49,6 +49,13 @@ no-bullshit-rss stats --json
 
 ## Top articles
 
+`articles most-read` is an alias for `articles top`, with the same count, publisher
+filter, output formats and interactive selection:
+
+```bash
+no-bullshit-rss articles most-read 40 --medium golem --json
+```
+
 Read the newest 40 unique articles from all saved publisher selections:
 
 ```bash

@@ -1,5 +1,6 @@
 # 2.2.0
 
+- Expose saved Most read articles through the read-only MCP tool `get_most_read` and the CLI command `articles most-read`.
 - Add a Compact/Cards slider to Most read with scannable tables for All media and individual publishers.
 - Update npm dependencies to their latest versions, including Fetchary 3.2.0 and tar 8.1.4.
 - Replace the compact Feed layout with a scannable OJ Designsystem table showing article titles, sources, publication times and quick actions.

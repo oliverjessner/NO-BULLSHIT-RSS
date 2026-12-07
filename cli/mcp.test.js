@@ -22,7 +22,7 @@ test('MCP negotiates lifecycle and rejects unknown tools and write arguments', a
     assert.equal((await handler(request(2, 'tools/list'))).error.code, -32000);
     assert.equal(await handler(initialized), null);
     const list = (await handler(request(3, 'tools/list'))).result.tools;
-    assert.equal(list.length, 15);
+    assert.equal(list.length, 16);
     assert.ok(list.every(tool => tool.annotations.readOnlyHint && !tool.annotations.destructiveHint));
     for (const name of ['delete_watchdog', 'run_sql', 'run_cli', 'refresh_feed']) {
         assert.equal((await handler(request(4, 'tools/call', { name }))).error.code, -32602);
@@ -49,6 +49,18 @@ test('MCP maps bounded tool arguments to CLI reads and reports read errors', asy
     assert.equal(MCP_TOOLS.find(tool => tool.name === 'get_random_article').annotations.idempotentHint, false);
 });
 
+test('Most read MCP maps bounded publisher queries to the shared read-only CLI command', async () => {
+    let argv;
+    const options = { runCommand: async (args, { stdout }) => { argv = args; stdout.write('[]'); return 0; } };
+    assert.deepEqual((await callReadOnlyTool('get_most_read', {}, options)).structuredContent.result, []);
+    assert.deepEqual(argv, ['articles', 'most-read', '40', '--medium', 'all', '--json']);
+    await callReadOnlyTool('get_most_read', { count: 250, medium: 'theverge' }, options);
+    assert.deepEqual(argv, ['articles', 'most-read', '250', '--medium', 'theverge', '--json']);
+    for (const input of [{ count: 0 }, { count: 251 }, { count: 1.5 }, { count: '40' }, { medium: 'unknown' }, { medium: '--refresh' }, { refresh: true }, { sql: 'DELETE FROM most_read' }, { path: '/tmp/library.db' }]) {
+        await assert.rejects(callReadOnlyTool('get_most_read', input, { runCommand: () => { throw new Error('Must not execute'); } }), /Invalid tool arguments/);
+    }
+});
+
 test('stdio handles split UTF-8, malformed JSON and notifications without extra output', async () => {
     const data = Buffer.from([JSON.stringify(initialize), JSON.stringify(initialized), '{broken',
         JSON.stringify(request(2, 'tools/call', { name: 'list_feeds', arguments: { label: 'Österreich' } })),
@@ -71,21 +83,26 @@ test('MCP subprocess reads real SQLite data and never creates a missing database
     try {
         const database = new DatabaseSync(databasePath);
         try {
-            for (const migration of ['0001_schema.sql', '0002_feed_names.sql', '0003_bullshit_rules.sql', '0006_watchdogs.sql']) {
+            for (const migration of ['0001_schema.sql', '0002_feed_names.sql', '0003_bullshit_rules.sql', '0005_unified_digest_filters.sql', '0006_watchdogs.sql', '0008_most_read.sql', '0009_top_news.sql']) {
                 database.exec(await readFile(new URL(`../migrations/${migration}`, import.meta.url), 'utf8'));
             }
             database.exec(`INSERT INTO sources (id, name, websiteUrl, canonicalWebsiteUrl, createdAt, updatedAt)
-                VALUES (1, 'Example', 'https://example.com', 'https://example.com/', '2026-01-01', '2026-01-01');
+                VALUES (1, 'Golem', 'https://www.golem.de/', 'https://www.golem.de/', '2026-01-01', '2026-01-01');
                 INSERT INTO feeds (id, sourceId, feedUrl, createdAt, updatedAt)
-                VALUES (1, 1, 'https://example.com/rss', '2026-01-01', '2026-01-01'),
-                       (2, 1, 'nbs-import:example', '2026-01-01', '2026-01-01');`);
+                VALUES (1, 1, 'https://rss.golem.de/rss.php', '2026-01-01', '2026-01-01'),
+                       (2, 1, 'nbs-import:example', '2026-01-01', '2026-01-01');
+                INSERT INTO articles (id,feedId,externalId,title,url,canonicalUrl,contentHash,publishedAt,fetchedAt,createdAt,updatedAt)
+                VALUES (7,1,'most-read','Saved Most read story','https://www.golem.de/news/story.html','https://www.golem.de/news/story.html','fixture','2026-01-02','2026-01-02','2026-01-02','2026-01-02');
+                INSERT INTO most_read (sourceId,articleId,canonicalUrl,title,rank,rankingKey,capturedAt)
+                VALUES (1,7,'https://www.golem.de/news/story.html','Publisher title',3,'most_read','2026-01-03');`);
         } finally { database.close(); }
         const before = await readFile(databasePath);
         const transcript = [initialize, initialized,
             request(2, 'tools/call', { name: 'count_feeds' }),
             request(3, 'tools/call', { name: 'get_feed' }),
             request(4, 'tools/call', { name: 'get_digest' }),
-            request(5, 'tools/call', { name: 'list_watchdogs' })].map(message => JSON.stringify(message)).join('\n') + '\n';
+            request(5, 'tools/call', { name: 'list_watchdogs' }),
+            request(6, 'tools/call', { name: 'get_most_read', arguments: { count: 1 } })].map(message => JSON.stringify(message)).join('\n') + '\n';
         const run = dbPath => spawnSync(process.execPath, [entry, 'mcp'], {
             cwd: directory, env: { ...process.env, DB_PATH: dbPath }, input: transcript, encoding: 'utf8', timeout: 15_000,
         });
@@ -93,7 +110,14 @@ test('MCP subprocess reads real SQLite data and never creates a missing database
         assert.equal(result.status, 0, result.stderr);
         const messages = result.stdout.trim().split('\n').map(line => JSON.parse(line));
         assert.equal(messages[1].result.structuredContent.result, 1);
-        for (const message of messages.slice(2)) assert.deepEqual(message.result.structuredContent.result, []);
+        assert.equal(messages[2].result.structuredContent.result[0].id, 7);
+        for (const message of messages.slice(3, 5)) assert.deepEqual(message.result.structuredContent.result, []);
+        const mostRead = messages[5].result.structuredContent.result;
+        assert.equal(mostRead.length, 1);
+        assert.equal(mostRead[0].id, 7);
+        assert.equal(mostRead[0].title, 'Saved Most read story');
+        assert.equal(mostRead[0].rankings[0].rank, 3);
+        assert.equal(mostRead[0].rankings[0].rankingKey, 'most_read');
         assert.deepEqual(await readFile(databasePath), before);
         const readOnly = await openReadOnlyDatabase(databasePath);
         try { await assert.rejects(() => readOnly.all('DELETE FROM feeds RETURNING id'), /readonly|read-only/i); }

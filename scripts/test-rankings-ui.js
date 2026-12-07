@@ -194,6 +194,14 @@ try {
     const matched = () => page.locator(`#publisher-rankings .feed-card[data-article-id="${articleId}"]`);
     const unmatched = page.locator('#publisher-rankings .feed-card:not([data-article-id])');
     const slider = page.locator('#rankings-layout-slider');
+    const checkHeaderLayout = async () => {
+        const [layout, heading, medium, refresh] = await Promise.all([
+            page.locator('#rankings-toggle-layout').boundingBox(), page.locator('#rankings-heading').boundingBox(),
+            page.locator('.rankings-medium').boundingBox(), page.locator('#rankings-refresh').boundingBox(),
+        ]);
+        assert.ok(layout.y >= Math.max(medium.y + medium.height, refresh.y + refresh.height), 'Layout slider sits below publisher and refresh controls');
+        assert.ok(Math.abs(layout.x - heading.x) < 2, 'Layout slider aligns with the heading');
+    };
     const cardUrls = () => cards.evaluateAll(nodes => nodes.map(node => node.dataset.itemUrl));
     const chooseLayout = async value => {
         await slider.focus(); await slider.press(value ? 'Home' : 'End');
@@ -205,6 +213,7 @@ try {
         else assert.equal(await card.locator('.teaser').textContent(), expected);
     };
     await waitFor(async () => await cards.count() === 40, 'initial mixed page of forty Feed cards');
+    await checkHeaderLayout();
     let topRequests = 0;
     page.on('request', request => { if (new URL(request.url()).pathname === '/api/rankings/top') topRequests += 1; });
     const initialUrls = await cardUrls();
@@ -320,6 +329,7 @@ try {
         }).every(card => card.checkVisibility({ contentVisibilityAuto: true })));
         await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), true, `All media ${name} horizontal overflow`);
+        await checkHeaderLayout();
         await page.screenshot({ path: path.join(screenshots, `rankings-all-${name}.png`), fullPage: false });
     }
     await page.setViewportSize({ width: 1440, height: 1000 });
@@ -651,6 +661,7 @@ try {
         const refresh = await page.locator('#rankings-refresh').boundingBox();
         assert.ok(medium.x + medium.width <= refresh.x + 1 || refresh.x + refresh.width <= medium.x + 1
             || medium.y + medium.height <= refresh.y + 1 || refresh.y + refresh.height <= medium.y + 1, `${name} medium and refresh controls overlap`);
+        await checkHeaderLayout();
         await page.screenshot({ path: path.join(screenshots, `rankings-${name}.png`), fullPage: true });
     }
     if (compact) {

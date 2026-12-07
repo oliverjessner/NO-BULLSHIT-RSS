@@ -144,11 +144,10 @@ html {
 .rankings-controls { display: flex; flex-wrap: wrap; align-items: end; gap: var(--oj-space-3); }
 .rankings-medium { display: grid; gap: var(--oj-space-1); min-inline-size: 11rem; }
 .rankings-medium .select-dropdown { inline-size: 100%; }
-#rankings-toggle-layout { align-self: center; }
+.rankings-header > #rankings-toggle-layout { flex-basis: 100%; }
 @media (max-width: 45rem) {
     .rankings-controls { display: grid; grid-template-columns: minmax(0, 1fr) auto; inline-size: 100%; }
     .rankings-medium { grid-column: 1 / -1; min-inline-size: 0; inline-size: 100%; }
-    #rankings-toggle-layout { grid-column: 1 / -1; }
     .rankings-controls .select-dropdown, .rankings-controls .select-dropdown-trigger { min-inline-size: 0; inline-size: 100%; }
     .rankings-controls > .oj-button { inline-size: 100%; }
 }

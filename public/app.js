@@ -16,6 +16,7 @@ import {
     loadArticles,
     markFeedDirty,
     refreshFeedReferences,
+    renderFeedLayout,
     searchFromSelection,
 } from './js/views/feed.js';
 import { initFeedImport } from './js/views/feed-import.js';
@@ -195,7 +196,7 @@ async function init() {
     const cleanupSelectDropdowns = initSelectDropdowns();
     const cleanupOJ = initOJ();
     cleanupDesignSystem = () => { cleanupOJ(); cleanupSelectDropdowns(); };
-    initLayout();
+    initLayout({ onChange: renderFeedLayout });
     initArticleViewer();
     initNavigation(activate);
     initModal({

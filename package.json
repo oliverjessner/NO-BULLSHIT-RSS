@@ -52,6 +52,8 @@
         "publish": "bash publish.sh",
         "publish:brew": "node scripts/publish-brew.js",
         "test:fetchary-ui": "node scripts/test-fetchary-errors-ui.js",
+        "test:feed-ui": "node scripts/test-feed-layout-ui.js",
+        "test:feed-webkit": "node scripts/test-feed-layout-ui.js --webkit",
         "test:fetchary-webkit": "node scripts/test-fetchary-errors-ui.js --webkit"
     },
     "dependencies": {

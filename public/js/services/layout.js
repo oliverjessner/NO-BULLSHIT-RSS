@@ -11,11 +11,12 @@ function render() {
     });
 }
 
-export function initLayout() {
+export function initLayout({ onChange = () => {} } = {}) {
     dom.feed.layoutSlider.addEventListener('input', () => {
         store.ui.listLayout = dom.feed.layoutSlider.value === '0';
         localStorage.setItem(STORAGE_KEYS.layout, store.ui.listLayout ? 'list' : 'cards');
         render();
+        onChange();
     });
     render();
 }

@@ -1,5 +1,5 @@
 import { api } from '../api/client.js';
-import { createArticleCard } from '../components/article-card.js';
+import { renderFeedArticles } from '../components/feed-articles.js';
 import { CONFIG } from '../config.js';
 import { closeViewer, isViewerOpen, openArticle, openExternal, renderViewer } from '../services/article-viewer.js';
 import { store } from '../state/store.js';
@@ -15,6 +15,7 @@ import { createFeedExport, downloadExport, fetchAllFeedArticles } from '../utils
 
 let initialized = false;
 let observer = null;
+let renderedLayout = null;
 const NO_TOPIC_VALUE = ':none';
 
 function requestKey() {
@@ -112,19 +113,26 @@ function renderPagination() {
 
 function renderArticles(articles, { append = false, key = '' } = {}) {
     const fingerprint = fingerprintArticles(append ? store.feed.articles : articles);
-    if (!append && key === store.feed.requestKey && fingerprint === store.feed.fingerprint) { renderViewer(); return; }
-    const fragment = document.createDocumentFragment();
+    if (!append && renderedLayout === store.ui.listLayout && key === store.feed.requestKey && fingerprint === store.feed.fingerprint) { renderViewer(); return; }
     const items = articles;
     if (!append) store.feed.articlesById = new Map();
     for (const article of items) {
         const id = Number(article?.id); if (Number.isInteger(id) && id > 0) store.feed.articlesById.set(id, article);
-        fragment.appendChild(createArticleCard(article, dom.feed.template, dom.feed.topicFilter.value));
     }
-    if (append) dom.feed.list.appendChild(fragment); else dom.feed.list.replaceChildren(fragment);
+    renderFeedArticles(dom.feed.list, items, {
+        compact: store.ui.listLayout, append, cardTemplate: dom.feed.template,
+        rowTemplate: dom.feed.rowTemplate, tableTemplate: dom.feed.tableTemplate, activeTopic: dom.feed.topicFilter.value,
+    });
+    renderedLayout = store.ui.listLayout;
     store.feed.requestKey = key; store.feed.fingerprint = fingerprint;
     if (!articles.length) { text(dom.feed.state, dom.feed.bullshitFilter.value === 'bullshit' ? 'No bullshit found.' : 'Nothing found, try other search input or delete all'); show(dom.feed.state); }
     else hide(dom.feed.state);
+    focusArticle(store.feed.focusedArticleId);
     renderViewer();
+}
+
+export function renderFeedLayout() {
+    if (store.feed.initialized) renderArticles(store.feed.articles, { key: store.feed.requestKey });
 }
 
 export async function loadFeedCount() {
@@ -195,6 +203,8 @@ async function dismiss(id) {
     const article = store.feed.articlesById.get(normalized);
     if (!card || !article) return;
     card.remove(); store.feed.articlesById.delete(normalized); store.feed.articles = store.feed.articles.filter(item => Number(item.id) !== normalized);
+    store.feed.fingerprint = '';
+    if (!store.feed.articles.length) renderArticles([], { key: store.feed.requestKey });
     try {
         await api.dismissArticle(normalized, true); await loadFeedCount();
         toast.success('Article dismissed', { actionLabel: 'Undo', onAction: async () => { await api.dismissArticle(normalized, false); store.feed.needsRefresh = true; await loadArticles({ showLoading: false, force: true }); } });
@@ -261,6 +271,11 @@ function bindEvents() {
         else if (action.dataset.action === 'filter-source') await applySourceFilter(action.dataset);
     });
     dom.feed.list.addEventListener('focusin', event => { const card = event.target.closest('.feed-card[data-article-id]'); if (card) focusArticle(card.dataset.articleId); });
+    dom.feed.list.addEventListener('keydown', event => {
+        if (!event.target.matches('.feed-table-container') || event.metaKey || event.ctrlKey || event.altKey || !['ArrowLeft', 'ArrowRight'].includes(event.key)) return;
+        event.preventDefault();
+        event.target.scrollBy({ left: event.key === 'ArrowRight' ? 100 : -100, behavior: 'instant' });
+    });
     window.addEventListener('keydown', event => {
         const target = event.target;
         if (event.defaultPrevented || store.ui.activeView !== 'main' || target?.matches?.('input,select,textarea') || target?.closest?.('.select-dropdown') || target?.isContentEditable || event.metaKey || event.ctrlKey || event.altKey || document.querySelector('dialog[open], [data-oj-dropdown-trigger][aria-expanded="true"]')) return;

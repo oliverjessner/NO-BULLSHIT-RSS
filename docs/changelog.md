@@ -1,6 +1,7 @@
 # 2.2.0
 
 - Update npm dependencies to their latest versions, including Fetchary 3.2.0 and tar 8.1.4.
+- Replace the compact Feed layout with a scannable OJ Designsystem table showing article titles, sources, publication times and quick actions.
 
 # 2.1.4
 

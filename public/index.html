@@ -666,6 +666,46 @@
             </article>
         </template>
 
+        <template id="article-table-template">
+            <div class="feed-table-container oj-table-container oj-scroll-area" role="region" aria-label="Feed articles" tabindex="0">
+                <table class="feed-table oj-table oj-table-compact oj-table-hover">
+                    <caption class="oj-sr-only">Feed articles, newest first</caption>
+                    <thead>
+                        <tr>
+                            <th scope="col">Title</th>
+                            <th scope="col" class="feed-table-source">Source</th>
+                            <th scope="col" class="feed-table-published">Published</th>
+                            <th scope="col" class="feed-table-actions"><span class="oj-sr-only">Actions</span></th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </template>
+
+        <template id="article-row-template">
+            <tr class="feed-card feed-table-row" tabindex="0">
+                <td class="feed-table-title">
+                    <button class="article-title-button btn-read" type="button"><span class="feed-table-title-text"></span></button>
+                    <div class="content meta feed-table-labels"></div>
+                </td>
+                <td class="feed-table-source">
+                    <button class="meta-source digest-source-chip oj-tag" type="button">
+                        <img class="source-logo digest-source-logo" alt="" />
+                        <span class="source-name digest-source-name"></span>
+                    </button>
+                </td>
+                <td class="feed-table-published"><time class="meta-date oj-mono"></time></td>
+                <td class="feed-table-actions">
+                    <div class="feed-table-action-group">
+                        <button class="oj-icon-button article-save-btn" type="button" aria-label="Save article to a list"></button>
+                        <button class="oj-icon-button article-dismiss-btn" type="button" aria-label="Dismiss article"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+                        <button class="oj-icon-button btn-open-external" type="button" aria-label="Open article externally"><i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i></button>
+                    </div>
+                </td>
+            </tr>
+        </template>
+
         <template id="list-item-template">
             <div class="list-item oj-list-item">
                 <div>

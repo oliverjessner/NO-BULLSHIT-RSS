@@ -13,6 +13,7 @@ export const dom = Object.freeze({
         state: byId('articles-state'), list: byId('articles-list'), loadMore: byId('articles-load-more'),
         scroll: document.querySelector('.articles-scroll'), backToTop: byId('feed-back-to-top'),
         dashboard: byId('dashboard-layout'), template: byId('article-card-template'), exportMenu: byId('feed-export-menu'),
+        rowTemplate: byId('article-row-template'), tableTemplate: byId('article-table-template'),
         exportTrigger: byId('feed-export-trigger'), exportPopover: byId('feed-export-popover'),
     }),
     digest: Object.freeze({

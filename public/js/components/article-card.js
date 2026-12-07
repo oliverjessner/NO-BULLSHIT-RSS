@@ -6,7 +6,7 @@ export function createArticleCard(article, template, activeTopic = '') {
     const fragment = template.content.cloneNode(true);
     const id = Number(article?.id);
     const validId = Number.isInteger(id) && id > 0;
-    const card = fragment.querySelector('.card');
+    const card = fragment.querySelector('.feed-card');
     card.dataset.articleId = validId ? String(id) : '';
     card.setAttribute('aria-label', article?.title || 'Untitled article');
 
@@ -33,6 +33,8 @@ export function createArticleCard(article, template, activeTopic = '') {
     fragment.querySelector('.source-name').textContent = article?.sourceName || '—';
     source.dataset.action = 'filter-source';
     source.dataset.sourceName = article?.sourceName || '';
+    source.title = article?.sourceName || '';
+    source.setAttribute('aria-label', `Filter feed by ${article?.sourceName || 'source'}`);
     if (article?.feedId) source.dataset.feedId = String(article.feedId);
     source.disabled = !article?.feedId && !article?.sourceName;
     source.classList.toggle('is-clickable', !source.disabled);
@@ -40,9 +42,11 @@ export function createArticleCard(article, template, activeTopic = '') {
     else hide(sourceLogo);
 
     const title = fragment.querySelector('.article-title-button');
-    title.textContent = article?.title || 'Untitled';
+    (title.querySelector('.feed-table-title-text') || title).textContent = article?.title || 'Untitled';
+    title.title = article?.title || 'Untitled';
     title.dataset.action = 'read';
-    fragment.querySelector('.teaser').textContent = article?.teaser || '';
+    const teaser = fragment.querySelector('.teaser');
+    if (teaser) teaser.textContent = article?.teaser || '';
     const content = fragment.querySelector('.content');
     if (article?.topics?.length) {
         const row = document.createElement('div');
@@ -65,7 +69,13 @@ export function createArticleCard(article, template, activeTopic = '') {
     const saveIcon = document.createElement('i');
     saveIcon.className = `${article?.saved ? 'fa-solid' : 'fa-regular'} fa-bookmark`;
     saveIcon.setAttribute('aria-hidden', 'true');
-    save.replaceChildren(saveIcon, document.createTextNode(article?.saved ? ' Saved' : ' Save'));
+    save.replaceChildren(saveIcon);
+    if (!card.classList.contains('feed-table-row')) save.appendChild(document.createTextNode(article?.saved ? ' Saved' : ' Save'));
+    save.setAttribute('aria-label', `${article?.saved ? 'Manage lists for' : 'Save'} ${article?.title || 'article'}${article?.saved ? '' : ' to a list'}`);
+    save.title = save.getAttribute('aria-label');
+    const dismiss = fragment.querySelector('.article-dismiss-btn');
+    dismiss.setAttribute('aria-label', `Dismiss ${article?.title || 'article'}`);
+    dismiss.title = dismiss.getAttribute('aria-label');
     fragment.querySelector('.btn-open-external').setAttribute('aria-label', `Open ${article?.title || 'article'} externally`);
     return fragment;
 }

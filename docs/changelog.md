@@ -1,18 +1,10 @@
 # 2.2.1
 
-- Close the article browser when switching between app sections.
 - Open Feed, Digest, Most read, Watchdog, Analytics and Settings from the macOS Dock menu.
-
 - Align the native macOS article browser with the visible viewport so it no longer covers the viewer controls or leaves a gap at the bottom.
-
 - Integrate the article browser edge to edge below the viewer header, without an inner border or padding.
-
 - Keep the Feed article browser stationary below the toolbar while the article list scrolls independently.
-
 - Keep the integrated article viewer within the available window height, including Feed Compact, when scrolling, resizing or changing the viewer width.
-
-- Update npm dependencies, including Helmet 9, Playwright 1.66, express-rate-limit 8.7.6 and the tar override to 8.1.7.
-- Update the desktop Rust dependencies cc to 1.13.0 and serde_json to 1.0.157.
 
 # 2.2.0
 

@@ -1,3 +1,8 @@
+# 2.2.1
+
+- Update npm dependencies, including Helmet 9, Playwright 1.66, express-rate-limit 8.7.6 and the tar override to 8.1.7.
+- Update the desktop Rust dependencies cc to 1.13.0 and serde_json to 1.0.157.
+
 # 2.2.0
 
 - Use the shared OJ About modal with one frame, uniform buttons and library-owned layout and focus behavior.

@@ -8,16 +8,44 @@ import { createViewerSync, invokeDesktop, isDesktop, openBrowser } from './deskt
 const viewerState = { open: false, url: null, articleId: null, title: 'Article viewer', message: '' };
 const viewerContexts = { main: dom.viewer.feed, digest: dom.viewer.digest, rankings: dom.viewer.rankings, analytics: dom.viewer.analytics };
 const syncNative = createViewerSync(payload => invokeDesktop('sync_article_viewer', payload));
-let syncScheduled = false;
+let layoutScheduled = false;
 
-function scheduleNativeViewer() {
-    if (!isDesktop || syncScheduled) return;
-    syncScheduled = true;
+function sizeViewer(context) {
+    if (!viewerState.open || !viewerState.url || !context || context.panel.classList.contains('hide')) return;
+    const panel = context.panel.getBoundingClientRect();
+    const frame = context.frame.getBoundingClientRect();
+    if (!panel.width || !frame.width) return;
+    const primary = context.layout.firstElementChild.getBoundingClientRect();
+    const style = getComputedStyle(context.panel);
+    const padding = parseFloat(style.paddingBottom) || 0;
+    const bottom = padding + (parseFloat(style.borderBottomWidth) || 0);
+    let trailing = 0;
+    for (let ancestor = context.layout; ancestor; ancestor = ancestor.parentElement) {
+        const outer = getComputedStyle(ancestor);
+        trailing += (parseFloat(outer.paddingBottom) || 0) + (parseFloat(outer.borderBottomWidth) || 0)
+            + (parseFloat(outer.marginBottom) || 0);
+    }
+    const split = panel.left >= primary.right;
+    // A stacked viewer follows the article list. Keep it reachable in page flow
+    // until it is scrolled into view, rather than collapsing its offscreen frame.
+    const header = document.querySelector('.app-header')?.getBoundingClientRect().height || 0;
+    const top = split ? Math.max(0, frame.top) : header + padding + frame.top - panel.top;
+    // Reserve ancestor spacing too, so a viewer taller than its article list
+    // cannot create extra page scrolling that would grow the viewer again.
+    const height = `${Math.max(0, Math.floor(window.innerHeight - top - bottom - Math.max(padding, trailing)))}px`;
+    if (context.frame.style.blockSize !== height) context.frame.style.blockSize = height;
+}
+
+function scheduleViewerLayout() {
+    if (layoutScheduled) return;
+    layoutScheduled = true;
     // WebKit can suspend rAF in the main view when a child webview overlaps it.
-    // A microtask also updates modal visibility before the next browser paint.
+    // Size the frame before synchronizing its native bounds in the same task.
     queueMicrotask(() => {
-        syncScheduled = false;
+        layoutScheduled = false;
         const context = viewerContexts[store.ui.activeView];
+        sizeViewer(context);
+        if (!isDesktop) return;
         if (!context) { void syncNative({ url: null, bounds: null }); return; }
         const rect = context.frame.getBoundingClientRect();
         const visible = viewerState.open && viewerState.url
@@ -71,7 +99,7 @@ export function renderViewer() {
     }
     setPressed(dom.viewer.widthOptions, option => option.dataset.viewerWidth === store.ui.viewerWidth);
     setActiveCards();
-    scheduleNativeViewer();
+    scheduleViewerLayout();
 }
 
 export function openArticle(id) {
@@ -109,11 +137,21 @@ export function initArticleViewer() {
             context.frame.style.pointerEvents = 'none';
             context.frame.style.visibility = 'hidden';
         }
-        new ResizeObserver(scheduleNativeViewer).observe(document.body);
-        new MutationObserver(scheduleNativeViewer).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['open', 'class'] });
-        window.addEventListener('resize', scheduleNativeViewer);
-        document.addEventListener('scroll', scheduleNativeViewer, true);
     }
+    const resize = new ResizeObserver(scheduleViewerLayout);
+    resize.observe(document.body);
+    for (const context of Object.values(viewerContexts)) {
+        if (!context?.layout || !context.panel) continue;
+        resize.observe(context.layout);
+        resize.observe(context.layout.parentElement);
+        resize.observe(context.panel.firstElementChild);
+    }
+    // Ignore our frame style writes so sizing does not trigger itself.
+    new MutationObserver(scheduleViewerLayout).observe(document.body, {
+        subtree: true, childList: true, attributes: true, attributeFilter: ['open', 'class', 'hidden'],
+    });
+    window.addEventListener('resize', scheduleViewerLayout);
+    document.addEventListener('scroll', scheduleViewerLayout, true);
     Object.values(viewerContexts).forEach(context => context.hide?.addEventListener('click', closeViewer));
     dom.viewer.widthOptions.forEach(option => option.addEventListener('click', () => {
         const width = ['35', '50'].includes(option.dataset.viewerWidth) ? option.dataset.viewerWidth : '50';

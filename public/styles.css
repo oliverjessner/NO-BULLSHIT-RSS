@@ -727,10 +727,11 @@ html {
 
 .article-viewer-frame {
     inline-size: var(--size-full);
-    min-block-size: 70vh;
+    min-block-size: 0;
+    block-size: 0;
+    flex-shrink: 0;
     border: var(--border-width-default) solid var(--color-border-default);
     border-radius: var(--radius-lg);
-    height: calc(100dvh - 282px);
     border-color: var(--color-border-subtle);
     background: var(--oj-bg-elevated);
 }
@@ -1599,6 +1600,13 @@ html {
 }
 
 /* Responsive */
+
+@media (width < 72rem) {
+    .toolbar:has(+ .dashboard-layout.is-viewer-open),
+    .digest-header:has(+ .digest-layout.is-viewer-open) {
+        position: static;
+    }
+}
 
 @media (min-width: 72rem) {
     .dashboard-layout.is-viewer-open {

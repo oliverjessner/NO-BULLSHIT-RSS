@@ -1,5 +1,7 @@
 # 2.2.1
 
+- Keep the integrated article viewer within the available window height, including Feed Compact, when scrolling, resizing or changing the viewer width.
+
 - Update npm dependencies, including Helmet 9, Playwright 1.66, express-rate-limit 8.7.6 and the tar override to 8.1.7.
 - Update the desktop Rust dependencies cc to 1.13.0 and serde_json to 1.0.157.
 

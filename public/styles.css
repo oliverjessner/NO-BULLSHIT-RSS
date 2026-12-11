@@ -1639,6 +1639,39 @@ html {
         animation: viewerReveal var(--oj-duration-normal) var(--ease-standard);
         transform-origin: top right;
     }
+
+    html:has(#view-main.is-active > #dashboard-layout.is-viewer-open) { overflow: hidden; }
+    body:has(#view-main.is-active > #dashboard-layout.is-viewer-open) {
+        display: flex;
+        flex-direction: column;
+        block-size: 100dvh;
+        overflow: hidden;
+    }
+    body:has(#view-main.is-active > #dashboard-layout.is-viewer-open) > .app-header { flex-shrink: 0; }
+    .container:has(#view-main.is-active > #dashboard-layout.is-viewer-open) { flex: 1; min-block-size: 0; }
+    #view-main.is-active:has(> #dashboard-layout.is-viewer-open) {
+        display: flex;
+        flex-direction: column;
+        block-size: 100%;
+        min-block-size: 0;
+    }
+    #view-main:has(> #dashboard-layout.is-viewer-open) > .toolbar { position: static; flex-shrink: 0; }
+    #dashboard-layout.is-viewer-open { flex: 1; min-block-size: 0; align-items: stretch; }
+    #dashboard-layout.is-viewer-open > .dashboard-primary {
+        display: flex;
+        flex-direction: column;
+        min-block-size: 0;
+        overflow: hidden;
+    }
+    #dashboard-layout.is-viewer-open > .dashboard-primary > .articles-scroll {
+        flex: 1;
+        min-block-size: 0;
+        overscroll-behavior: contain;
+    }
+    #dashboard-layout.is-viewer-open > .article-viewer { position: static; min-block-size: 0; overflow: hidden; animation: none; }
+    #dashboard-layout.is-viewer-open .article-viewer-header { flex-shrink: 0; }
+    #dashboard-layout.is-viewer-open .article-viewer-frame { flex: 1; }
+    #dashboard-layout.is-viewer-open > .article-viewer:has(> .article-viewer-frame.hide) { align-self: start; }
 }
 
 @media (max-width: 64rem) {

@@ -40,7 +40,7 @@ async function open(target, view = 'main') {
     await target.locator(`#${contexts[view]}`).waitFor({ state: 'visible' });
     await settle(target);
 }
-async function fits(target, view, label, native = false) {
+async function fits(target, view, label, native = false, minimumFrameHeight = 100) {
     await settle(target);
     if (native) await waitFor(() => target.evaluate(id => {
         const frame = document.getElementById(`${id}-frame`).getBoundingClientRect();
@@ -52,9 +52,9 @@ async function fits(target, view, label, native = false) {
         const frame = document.getElementById(`${id}-frame`);
         const rect = node => { const r = node.getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height, right: r.right, bottom: r.bottom }; };
         const bounds = [...(window.__viewerCalls || [])].reverse().find(call => call.command === 'sync_article_viewer')?.args;
-        return { panel: rect(panel), frame: rect(frame), viewport: { width: innerWidth, height: innerHeight }, scrollY, bounds: native ? bounds : undefined };
+        return { panel: rect(panel), frame: rect(frame), viewport: { width: innerWidth, height: innerHeight }, scrollY, documentHeight: document.documentElement.scrollHeight, documentClientHeight: document.documentElement.clientHeight, bodyBottom: document.body.getBoundingClientRect().bottom, bounds: native ? bounds : undefined };
     }, { id: contexts[view], native });
-    assert.ok(geometry.frame.height > 100, `${label}: readable article height ${JSON.stringify(geometry)}`);
+    assert.ok(geometry.frame.height > minimumFrameHeight, `${label}: visible article height ${JSON.stringify(geometry)}`);
     assert.ok(geometry.panel.y >= -1 && geometry.frame.y >= geometry.panel.y, `${label}: viewer starts inside viewport ${JSON.stringify(geometry)}`);
     assert.ok(geometry.panel.bottom <= geometry.viewport.height + 1, `${label}: panel stays inside viewport ${JSON.stringify(geometry)}`);
     assert.ok(geometry.frame.bottom <= geometry.panel.bottom + 1, `${label}: article stays inside panel ${JSON.stringify(geometry)}`);
@@ -66,6 +66,164 @@ async function fits(target, view, label, native = false) {
     return geometry;
 }
 
+
+
+async function feedScrollState(target) {
+    return target.evaluate(() => {
+        const scroll = document.querySelector('#view-main .articles-scroll');
+        const row = document.querySelector('#articles-list .feed-card[data-article-id]');
+        return { documentY: window.scrollY, listY: scroll.scrollTop, firstRowY: row?.getBoundingClientRect().top, count: document.querySelectorAll('#articles-list .feed-card[data-article-id]').length };
+    });
+}
+async function feedScrollIdle(target) {
+    let previous = '', stable = 0;
+    await waitFor(async () => {
+        const state = JSON.stringify(await feedScrollState(target));
+        stable = state === previous ? stable + 1 : 0;
+        previous = state;
+        return stable >= 3;
+    }, 'Feed wheel scrolling settles');
+}
+async function wheelOverFeed(target, delta) {
+    const point = await target.locator('#view-main .articles-scroll').evaluate(node => {
+        const r = node.getBoundingClientRect();
+        return { x: r.x + Math.min(r.width / 2, 100), y: Math.min(innerHeight - 40, r.y + 100) };
+    });
+    await target.mouse.move(point.x, point.y);
+    await target.mouse.wheel(0, delta);
+    await feedScrollIdle(target);
+    await settle(target);
+}
+async function stationaryFeed(target, label, native) {
+    await target.locator('#view-main .articles-scroll').evaluate(node => { node.scrollTop = 0; });
+    await target.evaluate(() => window.scrollTo(0, 0));
+    await settle(target);
+    const initial = await fits(target, 'main', `${label}/before-wheel`, native);
+    const initialScroll = await feedScrollState(target);
+    const nativeCalls = native ? await target.evaluate(() => window.__viewerCalls.filter(call => call.command === 'sync_article_viewer').length) : null;
+    const articleBody = native ? null : target.frameLocator('#article-viewer-frame').locator('body');
+    if (articleBody) await target.frameLocator('#article-viewer-frame').locator('#article-end').waitFor({ state: 'attached' });
+    const articleY = articleBody ? await articleBody.evaluate(() => scrollY) : null;
+    for (const [index, delta] of [360, 480, 640].entries()) {
+        const before = await feedScrollState(target);
+        await wheelOverFeed(target, delta);
+        const after = await feedScrollState(target);
+        const geometry = await fits(target, 'main', `${label}/wheel-${index + 1}`, native);
+        if (native) assert.equal(await target.evaluate(() => window.__viewerCalls.filter(call => call.command === 'sync_article_viewer').length), nativeCalls, `${label}: stationary Feed wheels do not resend identical native bounds`);
+        if (articleBody) assert.equal(await articleBody.evaluate(() => scrollY), articleY, `${label}: scrolling Feed preserves article reading position`);
+        const toolbarBottom = await target.locator('#view-main .toolbar').evaluate(node => node.getBoundingClientRect().bottom);
+        assert.ok(geometry.panel.y >= toolbarBottom - 1, `${label}: stationary browser stays below the toolbar`);
+        assert.equal(after.documentY, initialScroll.documentY, `${label}: wheel over Feed keeps document stationary ${JSON.stringify({ initialScroll, after, initial, geometry })}`);
+        assert.ok(after.listY > before.listY + 10, `${label}: Feed rows scroll independently ${JSON.stringify({ before, after })}`);
+        assert.ok(after.firstRowY < initialScroll.firstRowY - 10, `${label}: visible row geometry follows the Feed scroll`);
+        for (const part of ['panel', 'frame']) for (const key of ['x', 'y', 'width', 'height']) {
+            assert.ok(Math.abs(geometry[part][key] - initial[part][key]) < 1, `${label}: ${part} ${key} stays fixed while Feed scrolls ${JSON.stringify({ initial, geometry })}`);
+        }
+        const titleVisible = await target.locator('#article-viewer-title').evaluate(node => {
+            const r = node.getBoundingClientRect();
+            const hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+            return hit === node || node.contains(hit);
+        });
+        assert.equal(titleVisible, true, `${label}: toolbar never obscures the stationary viewer title`);
+    }
+    if (label === 'web/compact/filter-chips/short/width-50' || label === 'web/cards/filter-chips/width-50') {
+        await target.screenshot({ path: path.join(screenshots, `${label.startsWith('web/compact') ? 'web-compact' : 'web-cards'}-wheel-after.png`) });
+    }
+    await target.locator('#view-main .articles-scroll').evaluate(node => { node.scrollTop = 0; });
+    await target.evaluate(() => window.scrollTo(0, 0));
+    await settle(target);
+}
+
+
+async function stationaryPagination(target, label, native) {
+    const initial = await fits(target, 'main', `${label}/before-pagination`, native);
+    for (const minimum of [100, 126]) {
+        await wheelOverFeed(target, 100000);
+        await waitFor(async () => (await feedScrollState(target)).count >= minimum, `${label}: automatic Feed pagination to ${minimum} articles`);
+        await feedScrollIdle(target);
+        const geometry = await fits(target, 'main', `${label}/pagination-${minimum}`, native);
+        assert.equal(await target.evaluate(() => scrollY), 0, `${label}: pagination keeps the document stationary`);
+        for (const part of ['panel', 'frame']) for (const key of ['x', 'y', 'width', 'height']) {
+            assert.ok(Math.abs(geometry[part][key] - initial[part][key]) < 1, `${label}: ${part} ${key} stays fixed during pagination`);
+        }
+    }
+    await wheelOverFeed(target, 100000);
+    const deep = await feedScrollState(target);
+    assert.ok(deep.listY > 1000 && deep.documentY === 0, `${label}: deep Feed scrolling stays independent ${JSON.stringify(deep)}`);
+    const rows = target.locator('#articles-list .feed-card[data-article-id]');
+    const ids = await rows.evaluateAll(nodes => nodes.map(node => node.dataset.articleId));
+    assert.equal(new Set(ids).size, 126, `${label}: automatic pagination retains all unique articles`);
+    await rows.nth(80).evaluate(node => node.focus({ preventScroll: true }));
+    await target.keyboard.press('j');
+    await waitFor(() => rows.nth(81).evaluate(node => document.activeElement === node), `${label}: keyboard follows the focused Feed row`);
+    await feedScrollIdle(target);
+    const focused = await rows.nth(81).evaluate(node => {
+        const row = node.getBoundingClientRect(), scroll = node.closest('.articles-scroll').getBoundingClientRect();
+        return { rowTop: row.top, rowBottom: row.bottom, scrollTop: scroll.top, scrollBottom: scroll.bottom, documentY: window.scrollY };
+    });
+    assert.ok(focused.rowTop >= focused.scrollTop - 1 && focused.rowBottom <= focused.scrollBottom + 1 && focused.documentY === 0, `${label}: keyboard brings its row into the independent Feed viewport ${JSON.stringify(focused)}`);
+    await fits(target, 'main', `${label}/keyboard`, native);
+    await target.locator('#feed-back-to-top').waitFor({ state: 'visible' });
+    await target.locator('#feed-back-to-top').click();
+    await waitFor(async () => (await feedScrollState(target)).listY === 0, `${label}: Back to top scrolls the Feed`);
+    assert.equal(await target.evaluate(() => scrollY), 0, `${label}: Back to top leaves the document in place`);
+    await fits(target, 'main', `${label}/back-to-top`, native);
+}
+async function hideRestoresFeedFlow(target, label, native) {
+    await wheelOverFeed(target, 1600);
+    const deep = await feedScrollState(target);
+    assert.ok(deep.listY > 1000 && deep.documentY === 0, `${label}: transfer starts from a real deep Feed scroll ${JSON.stringify(deep)}`);
+    await target.locator('#article-viewer-hide').click();
+    await target.locator('#article-viewer').waitFor({ state: 'hidden' });
+    if (native) await waitFor(() => target.evaluate(() => [...window.__viewerCalls].reverse().find(call => call.command === 'sync_article_viewer')?.args.url === null), `${label}: native viewer hides`);
+    await feedScrollIdle(target);
+    const hidden = await feedScrollState(target);
+    assert.ok(Math.abs(hidden.documentY - deep.listY) < 2, `${label}: Hide keeps the deep reading position in normal page flow ${JSON.stringify({ deep, hidden })}`);
+    assert.equal(hidden.listY, 0, `${label}: closing releases the constrained Feed scroller`);
+    await wheelOverFeed(target, 360);
+    const normal = await feedScrollState(target);
+    assert.ok(normal.documentY > hidden.documentY + 10, `${label}: closing restores normal page wheel scrolling ${JSON.stringify({ hidden, normal })}`);
+    const deepRow = target.locator('#articles-list .feed-card[data-article-id]').nth(80);
+    await deepRow.evaluate(node => {
+        node.scrollIntoView({ block: 'center', behavior: 'instant' });
+        node.focus({ preventScroll: true });
+    });
+    await feedScrollIdle(target);
+    await target.keyboard.press('Enter');
+    await target.locator('#article-viewer').waitFor({ state: 'visible' });
+    await feedScrollIdle(target);
+    const reopened = await feedScrollState(target);
+    const selected = await deepRow.evaluate(node => {
+        const row = node.getBoundingClientRect(), scroll = node.closest('.articles-scroll').getBoundingClientRect();
+        return { rowTop: row.top, rowBottom: row.bottom, scrollTop: scroll.top, scrollBottom: scroll.bottom, active: node.classList.contains('is-active') };
+    });
+    assert.ok(reopened.listY > 1000 && reopened.documentY === 0 && selected.active && selected.rowTop >= selected.scrollTop - 1 && selected.rowBottom <= selected.scrollBottom + 1, `${label}: opening a deep normal-flow article keeps its selected row visible in the split Feed ${JSON.stringify({ normal, reopened, selected })}`);
+    await clickAppNav(target, 'settings');
+    await clickAppNav(target, 'main');
+    await feedScrollIdle(target);
+    const returned = await feedScrollState(target);
+    assert.ok(Math.abs(returned.listY - reopened.listY) < 2 && returned.documentY === 0, `${label}: navigation away and back retains the deep Feed position ${JSON.stringify({ reopened, returned })}`);
+    await target.setViewportSize({ width: 800, height: 600 });
+    await feedScrollIdle(target);
+    const narrow = await feedScrollState(target);
+    assert.ok(Math.abs(narrow.documentY - returned.listY) < 2, `${label}: switching to stacked layout retains the deep reading position ${JSON.stringify({ returned, narrow })}`);
+    await target.setViewportSize({ width: 1440, height: 1000 });
+    await feedScrollIdle(target);
+    const desktop = await feedScrollState(target);
+    assert.ok(Math.abs(desktop.listY - narrow.documentY) < 2 && desktop.documentY === 0, `${label}: restoring desktop retains the deep Feed position ${JSON.stringify({ narrow, desktop })}`);
+    await fits(target, 'main', `${label}/deep-restored`, native);
+    await stationaryFeed(target, `${label}/reopened`, native);
+}
+
+
+async function revealStacked(target, view) {
+    const panel = target.locator(`#${contexts[view]}`);
+    await panel.evaluate(node => node.scrollIntoView({ block: 'center', behavior: 'instant' }));
+    await feedScrollIdle(target);
+    // Rendering previously offscreen cards can refine the document extent.
+    await panel.evaluate(node => node.scrollIntoView({ block: 'center', behavior: 'instant' }));
+    await feedScrollIdle(target);
+}
 
 async function reachableStackedControls(target, view, label, native) {
     const id = contexts[view];
@@ -84,7 +242,7 @@ async function reachableStackedControls(target, view, label, native) {
     await target.locator(`#${id}-hide`).click({ timeout: 5000 });
     await target.locator(`#${id}`).waitFor({ state: 'hidden' });
     await open(target, view);
-    await target.locator(`#${id}`).scrollIntoViewIfNeeded();
+    await revealStacked(target, view);
     await fits(target, view, `${label}/reopened`, native);
 }
 
@@ -150,7 +308,11 @@ try {
         for (const width of ['35', '50']) {
             await page.locator(`#article-viewer [data-viewer-width="${width}"]`).click();
             await fits(page, 'main', `${mode}/compact/width-${width}`, native);
+            await stationaryFeed(page, `${mode}/compact/width-${width}`, native);
         }
+        await stationaryPagination(page, `${mode}/compact`, native);
+        await page.screenshot({ path: path.join(screenshots, `${mode}-compact-paginated.png`) });
+        await hideRestoresFeedFlow(page, `${mode}/compact`, native);
         await page.locator('#articles-list tbody > tr').first().locator('[data-action="filter-source"]').click();
         await page.locator('#active-filter-row').waitFor({ state: 'visible' });
         await waitFor(() => page.locator('#articles-list tbody > tr').count().then(count => count === 42), 'source-filtered compact Feed');
@@ -159,18 +321,34 @@ try {
         await page.setViewportSize({ width: 1280, height: 720 });
         await fits(page, 'main', `${mode}/compact/short-window`, native);
         await page.screenshot({ path: path.join(screenshots, `${mode}-compact-short.png`) });
-        await page.evaluate(() => window.scrollTo(0, 600));
-        await waitFor(() => page.evaluate(() => scrollY > 0), 'document scrolling');
-        await fits(page, 'main', `${mode}/compact/sticky-scroll`, native);
-        await page.screenshot({ path: path.join(screenshots, `${mode}-compact-sticky.png`) });
+        for (const width of ['35', '50']) {
+            await page.locator(`#article-viewer [data-viewer-width="${width}"]`).click();
+            await stationaryFeed(page, `${mode}/compact/filter-chips/short/width-${width}`, native);
+        }
+        await page.screenshot({ path: path.join(screenshots, `${mode}-compact-stationary.png`) });
+        await page.setViewportSize({ width: 1280, height: 600 });
+        const minimumWindow = await fits(page, 'main', `${mode}/compact/minimum-window`, native, 0);
+        assert.equal(await page.evaluate(() => scrollY), 0, 'Minimum-height desktop window keeps its Feed shell stationary');
+        await page.locator('#filter-source-trigger').click();
+        await page.locator('#filter-source-menu').waitFor({ state: 'visible' });
+        await page.locator('#filter-source-menu [data-oj-value="2"]').click({ timeout: 5000 });
+        await page.locator('#filter-source-menu').waitFor({ state: 'hidden' });
+        assert.equal(await page.locator('#filter-source').inputValue(), '2', 'Minimum-height toolbar dropdown remains usable');
+        await page.screenshot({ path: path.join(screenshots, `${mode}-compact-minimum-window.png`) });
+        console.log(`${mode} minimum-window viewer geometry: ${JSON.stringify(minimumWindow)}`);
         await page.evaluate(() => window.scrollTo(0, 0));
         await page.setViewportSize({ width: 1440, height: 1000 });
         const layout = page.getByRole('switch', { name: 'Feed cards', exact: true });
         await layout.focus(); await layout.press('Space');
         await page.locator('#articles-list article.feed-card').first().waitFor();
         await fits(page, 'main', `${mode}/cards`, native);
+        for (const width of ['35', '50']) {
+            await page.locator(`#article-viewer [data-viewer-width="${width}"]`).click();
+            await stationaryFeed(page, `${mode}/cards/filter-chips/width-${width}`, native);
+        }
+        await page.screenshot({ path: path.join(screenshots, `${mode}-cards-stationary.png`) });
         await page.setViewportSize({ width: 800, height: 600 });
-        await page.locator('#article-viewer').scrollIntoViewIfNeeded();
+        await revealStacked(page, 'main');
         await fits(page, 'main', `${mode}/cards/stacked`, native);
         await reachableStackedControls(page, 'main', `${mode}/cards/stacked`, native);
         await page.screenshot({ path: path.join(screenshots, `${mode}-stacked.png`) });
@@ -197,7 +375,7 @@ try {
             await fits(page, view, `${mode}/${view}`, native);
             if (view === 'digest') {
                 await page.setViewportSize({ width: 800, height: 600 });
-                await page.locator('#digest-article-viewer').scrollIntoViewIfNeeded();
+                await revealStacked(page, 'digest');
                 await fits(page, view, `${mode}/digest/stacked`, native);
                 await reachableStackedControls(page, view, `${mode}/digest/stacked`, native);
                 await page.screenshot({ path: path.join(screenshots, `${mode}-digest-stacked.png`) });
@@ -224,7 +402,7 @@ try {
         page = undefined;
     }
     assert.deepEqual(errors, []);
-    console.log(`Article viewer passed (${engine.name()}): compact/cards, actual available height, both widths, filter chips, resize, sticky scrolling, internal article scrolling, all shared contexts, stacked layouts, no-URL/close states, dialog hiding/resuming and matching native IPC bounds. Screenshots: ${screenshots}`);
+    console.log(`Article viewer passed (${engine.name()}): compact/cards, actual available height, both widths, filter chips, resize, stationary viewer during independent Feed wheel scrolling and pagination, normal flow after Hide, internal article scrolling, all shared contexts, stacked layouts, no-URL/close states, dialog hiding/resuming and matching native IPC bounds. Screenshots: ${screenshots}`);
 } catch (error) {
     console.error(`Article viewer screenshots: ${screenshots}`);
     await page?.screenshot({ path: path.join(screenshots, 'failure.png'), animations: 'disabled' }).catch(() => {});

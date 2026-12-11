@@ -1,5 +1,7 @@
 # 2.2.1
 
+- Keep the Feed article browser stationary below the toolbar while the article list scrolls independently.
+
 - Keep the integrated article viewer within the available window height, including Feed Compact, when scrolling, resizing or changing the viewer width.
 
 - Update npm dependencies, including Helmet 9, Playwright 1.66, express-rate-limit 8.7.6 and the tar override to 8.1.7.

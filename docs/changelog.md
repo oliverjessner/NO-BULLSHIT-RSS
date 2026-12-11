@@ -1,5 +1,8 @@
 # 2.2.1
 
+- Close the article browser when switching between app sections.
+- Open Feed, Digest, Most read, Watchdog, Analytics and Settings from the macOS Dock menu.
+
 - Align the native macOS article browser with the visible viewport so it no longer covers the viewer controls or leaves a gap at the bottom.
 
 - Integrate the article browser edge to edge below the viewer header, without an inner border or padding.

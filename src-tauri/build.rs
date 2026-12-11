@@ -28,6 +28,17 @@ fn main() {
             .flag("-fobjc-arc")
             .flag("-fblocks")
             .compile("article_viewer");
+        let mut dock = cc::Build::new();
+        dock.file("src/dock_menu.m")
+            .flag("-fobjc-arc")
+            .flag("-fblocks");
+        if std::env::var_os("CARGO_FEATURE_NATIVE_VIEWER_QA").is_some()
+            && std::env::var("PROFILE").as_deref() == Ok("debug")
+        {
+            dock.define("NBS_NATIVE_QA", None);
+        }
+        dock.compile("dock_menu");
+        println!("cargo:rerun-if-changed=src/dock_menu.m");
         println!("cargo:rustc-link-lib=framework=Cocoa");
         println!("cargo:rustc-link-lib=framework=WebKit");
         println!("cargo:rerun-if-changed=src/article_viewer.m");
@@ -55,11 +66,13 @@ fn main() {
             "selection_menu",
             "save_export",
             "about_take_request",
+            "dock_take_request",
             "watchdog_notification_permission",
             "watchdog_take_target",
             "native_viewer_qa_inspect",
             "native_viewer_qa_resize",
             "native_viewer_qa_finish",
+            "native_viewer_qa_dock_menu",
         ]
     } else {
         &[
@@ -69,6 +82,7 @@ fn main() {
             "selection_menu",
             "save_export",
             "about_take_request",
+            "dock_take_request",
             "watchdog_notification_permission",
             "watchdog_take_target",
         ]

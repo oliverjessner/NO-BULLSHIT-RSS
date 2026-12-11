@@ -4,7 +4,12 @@
     if (!config || window.__nbsNativeViewerQaRunning) return;
     window.__nbsNativeViewerQaRunning = true;
     const invoke = (command, args = {}) => window.__TAURI__.core.invoke(command, args);
-    const records = [];
+    const checkpointKey = `nbs.native-viewer-qa.continuation.${config.runId}`;
+    const checkpoint = JSON.parse(localStorage.getItem(checkpointKey) || 'null');
+    const resumed = checkpoint?.runId === config.runId && checkpoint.phase === 'dock-window-recreated';
+    const records = resumed ? checkpoint.records : [];
+    const dockMenus = resumed ? checkpoint.dockMenus : [];
+    let invalidDockRejected = resumed ? checkpoint.invalidDockRejected : false;
     const pause = milliseconds => new Promise(resolve => setTimeout(resolve, milliseconds));
     const require = (condition, message) => { if (!condition) throw new Error(message); };
     async function waitFor(check, label) {
@@ -73,6 +78,8 @@
         await pause(150);
     }
     async function openFirst() {
+        const previous = await invoke('native_viewer_qa_inspect', { snapshot: false });
+        const paintedBefore = (await (await fetch(`${config.fixtureOrigin}/paint-state`, { cache: 'no-store' })).json()).painted;
         const row = document.querySelector('#articles-list .feed-card[data-article-id]');
         require(row, 'Feed fixture has no first article');
         row.focus({ preventScroll: true });
@@ -82,13 +89,65 @@
             const geometry = await invoke('native_viewer_qa_inspect', { snapshot: false });
             return geometry.article && !geometry.article.hidden;
         }, 'actual native child view visibility');
-        await waitFor(async () => (await (await fetch(`${config.fixtureOrigin}/paint-state`, { cache: 'no-store' })).json()).painted > 0, 'native article page painted');
+        await waitFor(async () => (await (await fetch(`${config.fixtureOrigin}/paint-state`, { cache: 'no-store' })).json()).painted > (previous.article ? 0 : paintedBefore), 'native article page painted');
     }
+
+    const views = ['main', 'digest', 'rankings', 'watchdog', 'analytics', 'settings'];
+    async function active(view) {
+        await waitFor(() => document.getElementById(`view-${view}`).classList.contains('is-active'), `navigation to ${view}`);
+    }
+    async function closed(label) {
+        const { isViewerOpen } = await import('/js/services/article-viewer.js');
+        require(!isViewerOpen(), `${label}: menu transition retained the article viewer state`);
+        require([...document.querySelectorAll('.article-viewer')].every(node => node.classList.contains('hide')), `${label}: a shared article panel stayed open`);
+        require([...document.querySelectorAll('.article-viewer-frame')].every(node => !node.hasAttribute('src') && !node.hasAttribute('data-loaded-url')), `${label}: closed article frames retained their URLs`);
+        await waitFor(async () => {
+            const native = await invoke('native_viewer_qa_inspect', { snapshot: false });
+            return !native.article || native.article.hidden;
+        }, `${label}: actual native article hides`);
+        return capture(label, 'main', false);
+    }
+    async function header(view) {
+        await click(`.nav-link[data-view="${view}"]`);
+        await active(view);
+    }
+    async function dock(view, windowAction) {
+        const args = { ...(view ? { view } : {}), ...(windowAction ? { windowAction } : {}) };
+        const menu = await invoke('native_viewer_qa_dock_menu', args);
+        require(JSON.stringify(menu.items.map(item => item.view)) === JSON.stringify(views), 'Actual Dock menu does not expose all six routes in order');
+        require(JSON.stringify(menu.titles) === JSON.stringify(['Feed', 'Digest', 'Most read', 'Watchdog', 'Analytics', 'Settings']), 'Actual Dock menu labels changed');
+        require(menu.delegatePreserved && menu.items.every(item => item.enabled && item.hasTarget && item.hasAction), 'Actual Dock menu delegate or native targets are missing');
+        if (view) {
+            require(menu.performed && menu.selected === view, `Actual Dock menu failed to perform ${view}`);
+            await active(view);
+        }
+        dockMenus.push({ requestedView: view || null, windowAction: windowAction || null, ...menu });
+        return menu;
+    }
+    async function finish() {
+        localStorage.removeItem(checkpointKey);
+        await invoke('native_viewer_qa_finish', { report: { ok: true, runId: config.runId, records, dockMenus, invalidDockRejected, closedWindowResumed: resumed, userAgent: navigator.userAgent } });
+    }
+
     try {
         await waitFor(() => window.__TAURI__?.core && document.querySelectorAll('#articles-list .feed-card[data-article-id]').length >= 50, 'isolated native Feed fixture');
         calibrate();
         await invoke('native_viewer_qa_resize', { width: 1440, height: 1000 });
         await pause(300);
+        if (resumed) {
+            await active('analytics');
+            await closed('dock-window-recreated');
+            await dock();
+            const { openArticle } = await import('/js/services/article-viewer.js');
+            openArticle(1);
+            await capture('dock-recreated-analytics-open', 'analytics');
+            await dock('main');
+            await closed('dock-recreated-return-feed');
+            await openFirst();
+            await capture('dock-recreated-feed-open');
+            await finish();
+            return;
+        }
         if (document.getElementById('feed-layout-switch').checked) await click('#feed-layout-switch');
         await waitFor(() => document.querySelectorAll('#articles-list tbody > tr').length >= 50, 'compact native Feed');
         await openFirst();
@@ -118,21 +177,76 @@
         await capture('save-dialog', 'main', false);
         await click('#modal-cancel');
         await capture('after-save-dialog');
-        await click('.nav-link[data-view="digest"]');
-        await pause(200);
-        const { openArticle } = await import('/js/services/article-viewer.js');
-        openArticle(1);
-        await capture('digest', 'digest');
+        const { navigate } = await import('/js/ui/navigation.js');
+        const { openArticle, isViewerOpen } = await import('/js/services/article-viewer.js');
+        await header('main');
+        for (const invalid of ['not-a-view', 'constructor', 'toString', '__proto__']) await navigate(invalid);
+        require(isViewerOpen(), 'Same-view and invalid header navigation closed the viewer');
+        await capture('header-same-invalid');
+        for (const destination of views.slice(1)) {
+            await openFirst();
+            await header(destination);
+            await closed(`header-${destination}`);
+            await header('main');
+            await closed(`header-return-${destination}`);
+            if (['digest', 'rankings', 'analytics'].includes(destination)) {
+                await header(destination);
+                openArticle(1);
+                await capture(`explicit-${destination}`, destination);
+                await header('main');
+                await closed(`explicit-return-${destination}`);
+            }
+        }
         await invoke('native_viewer_qa_resize', { width: 1440, height: 1000 });
-        await click('.nav-link[data-view="main"]');
-        await capture('returned-feed');
-        await invoke('native_viewer_qa_finish', { report: { ok: true, runId: config.runId, records, userAgent: navigator.userAgent } });
+        await dock();
+        await openFirst();
+        await dock('main');
+        for (const invalid of ['not-a-view', 'constructor', 'toString', '__proto__']) {
+            let rejected = false;
+            try { await invoke('native_viewer_qa_dock_menu', { view: invalid }); }
+            catch { rejected = true; }
+            require(rejected && isViewerOpen(), `Invalid Dock request ${invalid} did not retain the article`);
+        }
+        invalidDockRejected = true;
+        require(isViewerOpen(), 'Same-view Dock request did not retain the article');
+        await capture('dock-same-invalid');
+        for (const destination of views.slice(1)) {
+            await openFirst();
+            await dock(destination);
+            await closed(`dock-${destination}`);
+            if (destination === 'analytics') {
+                openArticle(1);
+                await capture('dock-analytics-explicit', 'analytics');
+            }
+            await dock('main');
+            await closed(`dock-return-${destination}`);
+        }
+        for (const [windowAction, destination] of [['hide', 'settings'], ['minimize', 'analytics']]) {
+            await openFirst();
+            await dock(destination, windowAction);
+            const restored = await closed(`dock-restored-${windowAction}`);
+            require(restored.native.window.visible && restored.native.window.miniaturized === false, `Dock did not restore the ${windowAction} window`);
+            const restoredMenu = await dock();
+            require(!restoredMenu.appHidden && restoredMenu.windowVisible && restoredMenu.windowMinimized === false, `Dock left the application hidden or minimized after ${windowAction}`);
+            await dock('main');
+            await closed(`dock-restored-return-${windowAction}`);
+        }
+        await openFirst();
+        // Closing the native window destroys this realm. Its replacement resumes
+        // only the final phase, retaining the already collected real snapshots.
+        localStorage.setItem(checkpointKey, JSON.stringify({ runId: config.runId, phase: 'dock-window-recreated', records, dockMenus, invalidDockRejected }));
+        void invoke('native_viewer_qa_dock_menu', { view: 'analytics', windowAction: 'close' }).catch(error => {
+            void fetch(`${config.fixtureOrigin}/bootstrap-error`, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ runId: config.runId, error: `Dock close handoff: ${error}`, completedStages: records.map(record => record.label) }) });
+        });
+        return;
+
     } catch (error) {
-        await fetch(`${config.fixtureOrigin}/bootstrap-error`, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ runId: config.runId, error: error?.stack || String(error), completedStages: records.map(record => record.label) }) }).catch(() => {});
+        const detail = `${error?.message || String(error)}\n${error?.stack || ''}`;
+        await fetch(`${config.fixtureOrigin}/bootstrap-error`, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ runId: config.runId, error: detail, completedStages: records.map(record => record.label) }) }).catch(() => {});
         try {
             const native = await invoke('native_viewer_qa_inspect', { snapshot: true });
             records.push({ label: 'failure', native });
         } catch { /* Retain the original native QA failure. */ }
-        await invoke('native_viewer_qa_finish', { report: { ok: false, runId: config.runId, error: error?.stack || String(error), records } }).catch(console.error);
+        await invoke('native_viewer_qa_finish', { report: { ok: false, runId: config.runId, error: detail, records, dockMenus, invalidDockRejected, closedWindowResumed: resumed } }).catch(console.error);
     }
 })();

@@ -1,6 +1,6 @@
 import { dom } from './dom.js';
 import { store } from '../state/store.js';
-import { renderViewer } from '../services/article-viewer.js';
+import { closeViewer, renderViewer } from '../services/article-viewer.js';
 
 let activateView = async () => {};
 let scrollScheduled = false;
@@ -8,7 +8,8 @@ let scrollScheduled = false;
 export function isViewActive(name) { return store.ui.activeView === name; }
 
 export async function navigate(name) {
-    if (!dom.views[name]) return;
+    if (!Object.hasOwn(dom.views, name) || !dom.views[name]) return;
+    if (store.ui.activeView !== name) closeViewer();
     store.ui.activeView = name;
     dom.navLinks.forEach(link => {
         const active = link.dataset.view === name;

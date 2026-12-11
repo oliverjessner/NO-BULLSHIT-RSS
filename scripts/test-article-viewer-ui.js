@@ -210,11 +210,12 @@ async function hideRestoresFeedFlow(target, label, native) {
         return { rowTop: row.top, rowBottom: row.bottom, scrollTop: scroll.top, scrollBottom: scroll.bottom, active: node.classList.contains('is-active') };
     });
     assert.ok(reopened.listY > 1000 && reopened.documentY === 0 && selected.active && selected.rowTop >= selected.scrollTop - 1 && selected.rowBottom <= selected.scrollBottom + 1, `${label}: opening a deep normal-flow article keeps its selected row visible in the split Feed ${JSON.stringify({ normal, reopened, selected })}`);
-    await clickAppNav(target, 'settings');
     await clickAppNav(target, 'main');
+    await target.evaluate(async () => { const { navigate } = await import('/js/ui/navigation.js'); for (const name of ['not-a-view', 'constructor', 'toString', '__proto__']) await navigate(name); });
+    assert.equal(await target.evaluate(async () => (await import('/js/services/article-viewer.js')).isViewerOpen()), true, `${label}: same-view and invalid navigation retain the open viewer`);
     await feedScrollIdle(target);
     const returned = await feedScrollState(target);
-    assert.ok(Math.abs(returned.listY - reopened.listY) < 2 && returned.documentY === 0, `${label}: navigation away and back retains the deep Feed position ${JSON.stringify({ reopened, returned })}`);
+    assert.ok(Math.abs(returned.listY - reopened.listY) < 2 && returned.documentY === 0, `${label}: same-view navigation retains the deep Feed position ${JSON.stringify({ reopened, returned })}`);
     await target.setViewportSize({ width: 800, height: 600 });
     await feedScrollIdle(target);
     const narrow = await feedScrollState(target);
@@ -224,9 +225,53 @@ async function hideRestoresFeedFlow(target, label, native) {
     const desktop = await feedScrollState(target);
     assert.ok(Math.abs(desktop.listY - narrow.documentY) < 2 && desktop.documentY === 0, `${label}: restoring desktop retains the deep Feed position ${JSON.stringify({ narrow, desktop })}`);
     await fits(target, 'main', `${label}/deep-restored`, native);
+    await clickAppNav(target, 'settings');
+    await assertViewerClosed(target, `${label}/left-feed`, native);
+    await clickAppNav(target, 'main');
+    await assertViewerClosed(target, `${label}/returned-feed`, native);
+    await open(target);
     await stationaryFeed(target, `${label}/reopened`, native);
 }
 
+
+
+async function assertViewerClosed(target, label, native) {
+    await settle(target);
+    const state = await target.evaluate(async () => ({
+        open: (await import('/js/services/article-viewer.js')).isViewerOpen(),
+        visiblePanels: [...document.querySelectorAll('.article-viewer')].filter(node => !node.classList.contains('hide')).length,
+        loadedFrames: [...document.querySelectorAll('.article-viewer-frame')].filter(node => node.hasAttribute('src') || node.hasAttribute('data-loaded-url')).length,
+        selectedArticles: document.querySelectorAll('.feed-card.is-active, .digest-item-card.is-active').length,
+    }));
+    assert.deepEqual(state, { open: false, visiblePanels: 0, loadedFrames: 0, selectedArticles: 0 }, `${label}: menu navigation clears and closes every shared article viewer`);
+    if (native) await waitFor(() => target.evaluate(() => {
+        const last = [...window.__viewerCalls].reverse().find(call => call.command === 'sync_article_viewer')?.args;
+        return last?.url === null && last?.bounds === null;
+    }), `${label}: native article is hidden after navigation`);
+}
+async function navigationClosesViewer(target, native) {
+    for (const destination of ['digest', 'rankings', 'watchdog', 'analytics', 'settings']) {
+        await clickAppNav(target, 'main');
+        await open(target);
+        const initialUrl = await target.locator('#article-viewer-frame').getAttribute('data-loaded-url');
+        await clickAppNav(target, 'main');
+        await target.evaluate(async () => { const { navigate } = await import('/js/ui/navigation.js'); for (const name of ['not-a-view', 'constructor', 'toString', '__proto__']) await navigate(name); });
+        assert.equal(await target.evaluate(async () => (await import('/js/services/article-viewer.js')).isViewerOpen()), true, 'Same-view and invalid navigation retain the current article');
+        assert.equal(await target.locator('#article-viewer-frame').getAttribute('data-loaded-url'), initialUrl);
+        await clickAppNav(target, destination);
+        await assertViewerClosed(target, `Feed to ${destination}`, native);
+        await clickAppNav(target, 'main');
+        await assertViewerClosed(target, `${destination} back to Feed`, native);
+        if (contexts[destination]) {
+            await clickAppNav(target, destination);
+            await assertViewerClosed(target, `${destination} before explicit opening`, native);
+            await open(target, destination);
+            await fits(target, destination, `Explicit article after navigating to ${destination}`, native);
+            await clickAppNav(target, 'main');
+            await assertViewerClosed(target, `${destination} article closes when returning to Feed`, native);
+        }
+    }
+}
 
 async function revealStacked(target, view) {
     const panel = target.locator(`#${contexts[view]}`);
@@ -433,11 +478,12 @@ try {
         await page.locator('#article-viewer-hide').click();
         await page.locator('#article-viewer').waitFor({ state: 'hidden' });
         if (native) await waitFor(() => page.evaluate(() => [...window.__viewerCalls].reverse().find(call => call.command === 'sync_article_viewer')?.args.url === null), 'native viewer hidden');
+        await navigationClosesViewer(page, native);
         await context.close();
         page = undefined;
     }
     assert.deepEqual(errors, []);
-    console.log(`Article viewer passed (${engine.name()}): compact/cards, actual available height, both widths, filter chips, resize, stationary viewer during independent Feed wheel scrolling and pagination, normal flow after Hide, internal article scrolling, all shared contexts, stacked layouts, no-URL/close states, dialog hiding/resuming and matching native IPC bounds. Screenshots: ${screenshots}`);
+    console.log(`Article viewer passed (${engine.name()}): compact/cards, actual available height, both widths, filter chips, resize, stationary viewer during independent Feed wheel scrolling and pagination, normal flow after Hide, internal article scrolling, all shared contexts, stacked layouts, no-URL/close states, dialog hiding/resuming, navigation closure without restoration, same-view/invalid navigation and matching native IPC bounds. Screenshots: ${screenshots}`);
 } catch (error) {
     console.error(`Article viewer screenshots: ${screenshots}`);
     await page?.screenshot({ path: path.join(screenshots, 'failure.png'), animations: 'disabled' }).catch(() => {});

@@ -50,15 +50,27 @@ async function fits(target, view, label, native = false, minimumFrameHeight = 10
     const geometry = await target.evaluate(({ id, native }) => {
         const panel = document.getElementById(id);
         const frame = document.getElementById(`${id}-frame`);
+        const header = panel.querySelector('.article-viewer-header');
+        const panelStyle = getComputedStyle(panel), frameStyle = getComputedStyle(frame);
+        const border = side => parseFloat(panelStyle[`border${side}Width`]) || 0;
+        const edges = { panelBorders: { left: border('Left'), right: border('Right'), bottom: border('Bottom') }, frameBorders: ['Top', 'Right', 'Bottom', 'Left'].map(side => parseFloat(frameStyle[`border${side}Width`]) || 0), frameRadii: ['TopLeft', 'TopRight', 'BottomRight', 'BottomLeft'].map(corner => parseFloat(frameStyle[`border${corner}Radius`]) || 0), panelTopRadii: ['TopLeft', 'TopRight'].map(corner => parseFloat(panelStyle[`border${corner}Radius`]) || 0), panelBottomRadii: ['BottomLeft', 'BottomRight'].map(corner => parseFloat(panelStyle[`border${corner}Radius`]) || 0) };
         const rect = node => { const r = node.getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height, right: r.right, bottom: r.bottom }; };
         const bounds = [...(window.__viewerCalls || [])].reverse().find(call => call.command === 'sync_article_viewer')?.args;
-        return { panel: rect(panel), frame: rect(frame), viewport: { width: innerWidth, height: innerHeight }, scrollY, documentHeight: document.documentElement.scrollHeight, documentClientHeight: document.documentElement.clientHeight, bodyBottom: document.body.getBoundingClientRect().bottom, bounds: native ? bounds : undefined };
+        return { panel: rect(panel), frame: rect(frame), header: rect(header), edges, viewport: { width: innerWidth, height: innerHeight }, scrollY, documentHeight: document.documentElement.scrollHeight, documentClientHeight: document.documentElement.clientHeight, bodyBottom: document.body.getBoundingClientRect().bottom, bounds: native ? bounds : undefined };
     }, { id: contexts[view], native });
     assert.ok(geometry.frame.height > minimumFrameHeight, `${label}: visible article height ${JSON.stringify(geometry)}`);
     assert.ok(geometry.panel.y >= -1 && geometry.frame.y >= geometry.panel.y, `${label}: viewer starts inside viewport ${JSON.stringify(geometry)}`);
     assert.ok(geometry.panel.bottom <= geometry.viewport.height + 1, `${label}: panel stays inside viewport ${JSON.stringify(geometry)}`);
     assert.ok(geometry.frame.bottom <= geometry.panel.bottom + 1, `${label}: article stays inside panel ${JSON.stringify(geometry)}`);
     assert.ok(geometry.frame.right <= geometry.viewport.width + 1, `${label}: article stays inside viewport width ${JSON.stringify(geometry)}`);
+    assert.ok(Math.abs(geometry.frame.x - geometry.panel.x - geometry.edges.panelBorders.left) < 1, `${label}: article fills the panel to its inner left edge ${JSON.stringify(geometry)}`);
+    assert.ok(Math.abs(geometry.frame.right - geometry.panel.right + geometry.edges.panelBorders.right) < 1, `${label}: article fills the panel to its inner right edge ${JSON.stringify(geometry)}`);
+    assert.ok(Math.abs(geometry.frame.bottom - geometry.panel.bottom + geometry.edges.panelBorders.bottom) < 1, `${label}: article fills the panel to its inner bottom edge ${JSON.stringify(geometry)}`);
+    assert.ok(Math.abs(geometry.frame.y - geometry.header.bottom) < 1, `${label}: article starts directly below the viewer header ${JSON.stringify(geometry)}`);
+    assert.deepEqual(geometry.edges.frameBorders, [0, 0, 0, 0], `${label}: article has no inner frame border`);
+    assert.deepEqual(geometry.edges.frameRadii, [0, 0, 0, 0], `${label}: article has no inner frame rounding`);
+    assert.deepEqual(geometry.edges.panelBottomRadii, [0, 0], `${label}: visible article has square outer bottom corners for native bounds`);
+    assert.ok(geometry.edges.panelTopRadii.every(radius => radius > 0), `${label}: viewer retains its rounded upper corners`);
     if (native) {
         assert.ok(geometry.bounds?.url, `${label}: native article is visible`);
         for (const key of ['x', 'y', 'width', 'height']) assert.ok(Math.abs(geometry.bounds.bounds[key] - geometry.frame[key]) < 1, `${label}: native ${key} matches sized frame ${JSON.stringify(geometry)}`);
@@ -223,6 +235,11 @@ async function revealStacked(target, view) {
     // Rendering previously offscreen cards can refine the document extent.
     await panel.evaluate(node => node.scrollIntoView({ block: 'center', behavior: 'instant' }));
     await feedScrollIdle(target);
+    await panel.evaluate(node => {
+        const bottom = node.getBoundingClientRect().bottom;
+        if (bottom > innerHeight) window.scrollBy({ top: Math.ceil(bottom - innerHeight) + 24, behavior: 'instant' });
+    });
+    await feedScrollIdle(target);
 }
 
 async function reachableStackedControls(target, view, label, native) {
@@ -260,7 +277,7 @@ try {
     const sections = Array.from({ length: 20 }, (_, index) => `<section style="min-height:240px"><h2>Isolated article section ${index + 1}</h2><p>Deterministic article content for the scrolling regression.</p></section>`).join('');
     const article = `<!doctype html><html><head><title>Isolated long article</title></head><body style="margin:0;min-height:5000px;padding:24px;box-sizing:border-box;font:16px sans-serif;background:#fff;color:#111"><h1>Isolated article</h1>${sections}<p id="article-end">End of article</p></body></html>`;
     for (const native of [false, true]) {
-        const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, reducedMotion: 'reduce', timezoneId: 'Europe/Vienna' });
+        const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, colorScheme: 'light', reducedMotion: 'reduce', timezoneId: 'Europe/Vienna' });
         await context.route('**/*', route => route.request().url().startsWith(origin) ? route.continue() : route.fulfill({ status: 200, contentType: 'text/html', body: article }));
         page = await context.newPage();
         page.on('pageerror', error => errors.push(error.message));
@@ -289,6 +306,14 @@ try {
         const mode = native ? 'native' : 'web';
         await fits(page, 'main', `${mode}/compact/initial`, native);
         await page.screenshot({ path: path.join(screenshots, `${mode}-compact-desktop.png`) });
+        if (!native) {
+            await page.emulateMedia({ colorScheme: 'dark' });
+            await waitFor(() => page.evaluate(() => document.documentElement.dataset.ojTheme === 'dark'), 'dark viewer theme');
+            await fits(page, 'main', `${mode}/compact/dark`, false);
+            await page.screenshot({ path: path.join(screenshots, 'web-compact-desktop-dark.png') });
+            await page.emulateMedia({ colorScheme: 'light' });
+            await waitFor(() => page.evaluate(() => document.documentElement.dataset.ojTheme === 'light'), 'restored light viewer theme');
+        }
         if (native) {
             await page.locator('#articles-list tbody > tr').first().locator('.article-save-btn').click();
             await page.locator('#modal-backdrop').waitFor({ state: 'visible' });
@@ -394,6 +419,12 @@ try {
         });
         await page.locator('#article-viewer-message').waitFor({ state: 'visible' });
         assert.match(await page.locator('#article-viewer-message').textContent(), /no valid URL/i);
+        const messageSpacing = await page.locator('#article-viewer-message').evaluate(node => {
+            const style = getComputedStyle(node), box = node.getBoundingClientRect(), panel = node.closest('.article-viewer').getBoundingClientRect();
+            return { padding: ['Top', 'Right', 'Bottom', 'Left'].map(side => parseFloat(style[`padding${side}`]) || 0), left: box.left, right: box.right, height: box.height, panelLeft: panel.left, panelRight: panel.right };
+        });
+        assert.ok(messageSpacing.padding.every(padding => padding > 0) && messageSpacing.height > 0, `Viewer error text retains its own spacing ${JSON.stringify(messageSpacing)}`);
+        assert.ok(messageSpacing.left >= messageSpacing.panelLeft && messageSpacing.right <= messageSpacing.panelRight, 'Viewer error text stays inside the panel');
         assert.equal(await page.locator('#article-viewer-frame').isVisible(), false);
         await page.locator('#article-viewer-hide').click();
         await page.locator('#article-viewer').waitFor({ state: 'hidden' });

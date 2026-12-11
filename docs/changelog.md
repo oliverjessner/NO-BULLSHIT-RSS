@@ -1,5 +1,7 @@
 # 2.2.1
 
+- Integrate the article browser edge to edge below the viewer header, without an inner border or padding.
+
 - Keep the Feed article browser stationary below the toolbar while the article list scrolls independently.
 
 - Keep the integrated article viewer within the available window height, including Feed Compact, when scrolling, resizing or changing the viewer width.

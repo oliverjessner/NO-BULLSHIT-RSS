@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-native-viewer-qa-resize"
+description = "Enables the native_viewer_qa_resize command without any pre-configured scope."
+commands.allow = ["native_viewer_qa_resize"]
+
+[[permission]]
+identifier = "deny-native-viewer-qa-resize"
+description = "Denies the native_viewer_qa_resize command without any pre-configured scope."
+commands.deny = ["native_viewer_qa_resize"]

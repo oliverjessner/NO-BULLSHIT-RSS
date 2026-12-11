@@ -39,3 +39,5 @@ strip = "none"
 [features]
 default = ["custom-protocol"]
 custom-protocol = ["tauri/custom-protocol"]
+# Explicit opt-in; diagnostics and test commands are absent from normal builds.
+native-viewer-qa = []

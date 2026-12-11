@@ -8,8 +8,9 @@ import { createViewerSync, invokeDesktop, isDesktop, openBrowser } from './deskt
 const viewerState = { open: false, url: null, articleId: null, title: 'Article viewer', message: '' };
 const viewerContexts = { main: dom.viewer.feed, digest: dom.viewer.digest, rankings: dom.viewer.rankings, analytics: dom.viewer.analytics };
 let lastNativePayload;
+let nativeViewportRevision = 0;
 const syncNative = createViewerSync(async payload => {
-    const key = JSON.stringify(payload);
+    const key = JSON.stringify([nativeViewportRevision, payload]);
     if (key === lastNativePayload) return;
     await invokeDesktop('sync_article_viewer', payload);
     lastNativePayload = key;
@@ -184,6 +185,7 @@ export function isViewerOpen() { return viewerState.open; }
 
 export function initArticleViewer() {
     if (isDesktop) {
+        document.documentElement.classList.add('is-desktop');
         for (const context of Object.values(viewerContexts)) {
             if (!context?.frame) continue;
             context.frame.removeAttribute('src');
@@ -203,7 +205,11 @@ export function initArticleViewer() {
     new MutationObserver(scheduleViewerLayout).observe(document.body, {
         subtree: true, childList: true, attributes: true, attributeFilter: ['open', 'class', 'hidden'],
     });
-    window.addEventListener('resize', scheduleViewerLayout);
+    window.addEventListener('resize', () => {
+        // The native safe area can change even when CSS client bounds do not.
+        nativeViewportRevision += 1;
+        scheduleViewerLayout();
+    });
     dom.feed.scroll?.addEventListener('scroll', () => {
         if (feedSplit) feedPosition = dom.feed.scroll.scrollTop;
     }, { passive: true });

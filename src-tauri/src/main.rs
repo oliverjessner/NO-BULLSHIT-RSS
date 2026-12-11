@@ -1,14 +1,17 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod about;
+mod article_viewer;
 mod backend;
+#[cfg(all(feature = "native-viewer-qa", debug_assertions, target_os = "macos"))]
+mod native_viewer_qa;
 mod watchdog;
 use std::sync::Mutex;
 use tauri::{
     menu::{Menu, MenuItem, PredefinedMenuItem, Submenu},
     webview::{NewWindowResponse, WebviewBuilder},
     window::WindowBuilder,
-    LogicalPosition, LogicalSize, Manager, WebviewUrl,
+    LogicalPosition, Manager, WebviewUrl,
 };
 use tauri_plugin_dialog::DialogExt;
 use tauri_plugin_opener::OpenerExt;
@@ -128,8 +131,6 @@ async fn sync_article_viewer(
         return Err("Invalid article viewer bounds".into());
     }
     let window = app.get_window("main").ok_or("Main window is closed")?;
-    let position = LogicalPosition::new(bounds.x, bounds.y);
-    let size = LogicalSize::new(bounds.width, bounds.height);
     let existing = app.get_webview("article");
     let view = if let Some(view) = existing {
         view
@@ -141,20 +142,28 @@ async fn sync_article_viewer(
                 open_browser(&popup_app, &url);
                 NewWindowResponse::Deny
             });
+        // Keep a new sibling outside the visible window until its DOM-relative
+        // rectangle has been converted into native viewport coordinates.
+        let window_size = window
+            .inner_size()
+            .map_err(|error| error.to_string())?
+            .to_logical::<f64>(window.scale_factor().map_err(|error| error.to_string())?);
         window
-            .add_child(builder, position, size)
+            .add_child(
+                builder,
+                LogicalPosition::new(window_size.width, window_size.height),
+                tauri::LogicalSize::new(bounds.width, bounds.height),
+            )
             .map_err(|e| e.to_string())?
     };
-    let mut loaded = state.url.lock().map_err(|e| e.to_string())?;
-    if loaded.as_deref() != Some(&url) {
-        view.navigate(parsed).map_err(|e| e.to_string())?;
-        *loaded = Some(url);
+    {
+        let mut loaded = state.url.lock().map_err(|e| e.to_string())?;
+        if loaded.as_deref() != Some(&url) {
+            view.navigate(parsed).map_err(|e| e.to_string())?;
+            *loaded = Some(url);
+        }
     }
-    view.set_bounds(tauri::Rect {
-        position: position.into(),
-        size: size.into(),
-    })
-    .map_err(|e| e.to_string())?;
+    article_viewer::set_bounds(&app, &view, &bounds).await?;
     view.show().map_err(|e| e.to_string())?;
     Ok(())
 }
@@ -229,7 +238,60 @@ fn create_main(app: &tauri::AppHandle) -> tauri::Result<()> {
         open_browser(&popup_app, &url);
         NewWindowResponse::Deny
     });
+    #[cfg(all(feature = "native-viewer-qa", debug_assertions, target_os = "macos"))]
+    let builder = builder.on_page_load(|view, payload| {
+        eprintln!(
+            "Native QA page load: {:?} {}",
+            payload.event(),
+            payload.url()
+        );
+        if payload.event() == tauri::webview::PageLoadEvent::Finished {
+            if let Ok(config) = std::env::var("RSS_NATIVE_QA_CONFIG") {
+                if let Ok(config) = serde_json::from_str::<serde_json::Value>(&config) {
+                    let script = format!(
+                        "window.__NBS_NATIVE_QA_CONFIG = {config};\n{}",
+                        include_str!("../../scripts/lib/native-article-viewer-fixture.js")
+                    );
+                    if let Err(error) = native_viewer_qa::evaluate_bootstrap(&view, script) {
+                        eprintln!("Native viewer QA bootstrap failed: {error}");
+                        view.app_handle().exit(1);
+                    }
+                }
+            }
+        }
+    });
     window.add_child(builder, LogicalPosition::new(0.0, 0.0), size)?;
+    #[cfg(all(feature = "native-viewer-qa", debug_assertions, target_os = "macos"))]
+    {
+        eprintln!(
+            "Native QA window created: identifier={} size={:?}",
+            app.config().identifier,
+            size
+        );
+        window.show()?;
+        window.set_focus()?;
+        let handle = app.clone();
+        std::thread::spawn(move || {
+            std::thread::sleep(std::time::Duration::from_secs(2));
+            let result = tauri::async_runtime::block_on(
+                native_viewer_qa::native_viewer_qa_inspect(handle, false),
+            );
+            eprintln!(
+                "Native QA startup inspect: {}",
+                if result.is_ok() { "complete" } else { "failed" }
+            );
+            if let Some(output) = std::env::var_os("RSS_NATIVE_QA_OUTPUT_DIR") {
+                let report = match result {
+                    Ok(value) => value,
+                    Err(error) => serde_json::json!({"error": error}),
+                };
+                let _ = std::fs::write(
+                    std::path::PathBuf::from(output).join("startup.json"),
+                    serde_json::to_vec_pretty(&report).unwrap(),
+                );
+            }
+        });
+    }
     Ok(())
 }
 
@@ -327,9 +389,24 @@ fn main() {
             save_export,
             about::about_take_request,
             watchdog::watchdog_notification_permission,
-            watchdog::watchdog_take_target
+            watchdog::watchdog_take_target,
+            #[cfg(all(feature = "native-viewer-qa", debug_assertions, target_os = "macos"))]
+            native_viewer_qa::native_viewer_qa_inspect,
+            #[cfg(all(feature = "native-viewer-qa", debug_assertions, target_os = "macos"))]
+            native_viewer_qa::native_viewer_qa_resize,
+            #[cfg(all(feature = "native-viewer-qa", debug_assertions, target_os = "macos"))]
+            native_viewer_qa::native_viewer_qa_finish
         ])
         .setup(|app| {
+            #[cfg(all(feature = "native-viewer-qa", debug_assertions, target_os = "macos"))]
+            {
+                if !app.config().identifier.ends_with(".native-qa")
+                    || std::env::var_os("RSS_DATA_DIR").is_none()
+                    || std::env::var_os("RSS_NATIVE_QA_OUTPUT_DIR").is_none()
+                {
+                    return Err("Native QA requires its isolated identifier, data directory and output directory".into());
+                }
+            }
             install_menu(app.handle())?;
             watchdog::setup(app.handle())?;
             match backend::start(app.handle()) {

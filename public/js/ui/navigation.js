@@ -31,7 +31,8 @@ function updateStickyUi() {
     dom.settings.tabsWrap?.classList.toggle('is-scrolled', store.ui.activeView === 'settings' && top > 2);
     dom.digest.header?.classList.toggle('is-scrolled', store.ui.activeView === 'digest' && top > 2);
     dom.rankings.header?.classList.toggle('is-scrolled', store.ui.activeView === 'rankings' && top > 2);
-    dom.feed.backToTop?.classList.toggle('hide', !(store.ui.activeView === 'main' && top > 480));
+    const feedTop = Math.max(top, dom.feed.scroll?.scrollTop || 0);
+    dom.feed.backToTop?.classList.toggle('hide', !(store.ui.activeView === 'main' && feedTop > 480));
 }
 
 export function initNavigation(onActivate) {
@@ -49,10 +50,12 @@ export function initNavigation(onActivate) {
             });
         }
     });
-    window.addEventListener('scroll', () => {
+    const scheduleStickyUi = () => {
         if (scrollScheduled) return;
         scrollScheduled = true;
-        requestAnimationFrame(() => { scrollScheduled = false; updateStickyUi(); });
-    }, { passive: true });
+        queueMicrotask(() => { scrollScheduled = false; updateStickyUi(); });
+    };
+    window.addEventListener('scroll', scheduleStickyUi, { passive: true });
+    dom.feed.scroll?.addEventListener('scroll', scheduleStickyUi, { passive: true });
     updateStickyUi();
 }

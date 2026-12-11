@@ -315,6 +315,10 @@ try {
             await waitFor(() => page.evaluate(() => document.documentElement.dataset.ojTheme === 'light'), 'restored light viewer theme');
         }
         if (native) {
+            const beforeResize = await page.evaluate(() => window.__viewerCalls.filter(call => call.command === 'sync_article_viewer').length);
+            await page.evaluate(() => window.dispatchEvent(new Event('resize')));
+            await waitFor(() => page.evaluate(count => window.__viewerCalls.filter(call => call.command === 'sync_article_viewer').length > count, beforeResize), 'native coordinates refresh when viewport changes without different CSS bounds');
+            await fits(page, 'main', 'native/compact/same-client-bounds-resize', true);
             await page.locator('#articles-list tbody > tr').first().locator('.article-save-btn').click();
             await page.locator('#modal-backdrop').waitFor({ state: 'visible' });
             await waitFor(() => page.evaluate(() => [...window.__viewerCalls].reverse().find(call => call.command === 'sync_article_viewer')?.args.url === null), 'native viewer hidden behind save dialog');

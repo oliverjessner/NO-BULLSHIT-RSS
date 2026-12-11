@@ -66,7 +66,8 @@
         "test:feed-webkit": "node scripts/test-feed-layout-ui.js --webkit",
         "test:fetchary-webkit": "node scripts/test-fetchary-errors-ui.js --webkit",
         "test:article-viewer-ui": "node scripts/test-article-viewer-ui.js",
-        "test:article-viewer-webkit": "node scripts/test-article-viewer-ui.js --webkit"
+        "test:article-viewer-webkit": "node scripts/test-article-viewer-ui.js --webkit",
+        "test:article-viewer-native": "node scripts/test-native-article-viewer.js"
     },
     "dependencies": {
         "@biu/simhash": "^0.1.1",

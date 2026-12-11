@@ -1,5 +1,7 @@
 # 2.2.1
 
+- Align the native macOS article browser with the visible viewport so it no longer covers the viewer controls or leaves a gap at the bottom.
+
 - Integrate the article browser edge to edge below the viewer header, without an inner border or padding.
 
 - Keep the Feed article browser stationary below the toolbar while the article list scrolls independently.

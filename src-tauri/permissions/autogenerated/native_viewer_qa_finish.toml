@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-native-viewer-qa-finish"
+description = "Enables the native_viewer_qa_finish command without any pre-configured scope."
+commands.allow = ["native_viewer_qa_finish"]
+
+[[permission]]
+identifier = "deny-native-viewer-qa-finish"
+description = "Denies the native_viewer_qa_finish command without any pre-configured scope."
+commands.deny = ["native_viewer_qa_finish"]

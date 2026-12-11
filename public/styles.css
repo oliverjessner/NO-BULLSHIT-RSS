@@ -176,6 +176,12 @@ html {
     display: block;
 }
 
+/* Native sibling webviews cannot inherit moving DOM transforms. */
+html.is-desktop .view:has(.article-viewer:not(.hide)),
+html.is-desktop .dashboard-layout.is-viewer-open .article-viewer {
+    animation: none;
+}
+
 .dashboard-primary {
     min-inline-size: 0;
 }

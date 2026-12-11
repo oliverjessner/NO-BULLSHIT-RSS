@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-dock-take-request"
+description = "Enables the dock_take_request command without any pre-configured scope."
+commands.allow = ["dock_take_request"]
+
+[[permission]]
+identifier = "deny-dock-take-request"
+description = "Denies the dock_take_request command without any pre-configured scope."
+commands.deny = ["dock_take_request"]

@@ -3,6 +3,7 @@
 mod about;
 mod article_viewer;
 mod backend;
+mod dock_menu;
 #[cfg(all(feature = "native-viewer-qa", debug_assertions, target_os = "macos"))]
 mod native_viewer_qa;
 mod watchdog;
@@ -381,6 +382,7 @@ fn main() {
         .manage(ArticleState::default())
         .manage(SelectionState::default())
         .manage(about::State::default())
+        .manage(dock_menu::State::default())
         .invoke_handler(tauri::generate_handler![
             open_external,
             sync_article_viewer,
@@ -388,6 +390,7 @@ fn main() {
             selection_menu,
             save_export,
             about::about_take_request,
+            dock_menu::dock_take_request,
             watchdog::watchdog_notification_permission,
             watchdog::watchdog_take_target,
             #[cfg(all(feature = "native-viewer-qa", debug_assertions, target_os = "macos"))]
@@ -395,7 +398,9 @@ fn main() {
             #[cfg(all(feature = "native-viewer-qa", debug_assertions, target_os = "macos"))]
             native_viewer_qa::native_viewer_qa_resize,
             #[cfg(all(feature = "native-viewer-qa", debug_assertions, target_os = "macos"))]
-            native_viewer_qa::native_viewer_qa_finish
+            native_viewer_qa::native_viewer_qa_finish,
+            #[cfg(all(feature = "native-viewer-qa", debug_assertions, target_os = "macos"))]
+            dock_menu::native_viewer_qa_dock_menu
         ])
         .setup(|app| {
             #[cfg(all(feature = "native-viewer-qa", debug_assertions, target_os = "macos"))]
@@ -413,6 +418,7 @@ fn main() {
                 Ok(backend) => {
                     app.manage(backend::Origin(backend.origin.clone()));
                     app.manage(Mutex::new(Some(backend)));
+                    dock_menu::install(app.handle())?;
                     create_main(app.handle())?;
                 }
                 Err(error) => {

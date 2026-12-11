@@ -1,12 +1,13 @@
 import { api } from './js/api/client.js';
 import { initDesktop } from './js/services/desktop.js';
+import { initDockNavigation } from './js/services/dock-navigation.js';
 import { initArticleViewer } from './js/services/article-viewer.js';
 import { closeEvents, initEvents } from './js/services/events.js';
 import { initLayout } from './js/services/layout.js';
 import { setFeeds, setLists, setTopics, store } from './js/state/store.js';
 import { initModal } from './js/ui/modal.js';
 import { initAbout } from './js/ui/about.js';
-import { initNavigation } from './js/ui/navigation.js';
+import { initNavigation, navigate } from './js/ui/navigation.js';
 import { initOJ, initTheme } from './js/ui/design-system.js';
 import { initSelectDropdowns } from './js/ui/select-dropdown.js';
 import { toast } from './js/ui/toast.js';
@@ -31,6 +32,7 @@ let activeController = 'main';
 let settingsModule = null;
 let activationId = 0;
 let cleanupDesignSystem = () => {};
+let cleanupDockNavigation = () => {};
 
 async function loadReferences() {
     const results = await Promise.allSettled([api.feeds(), api.lists(), api.topics()]);
@@ -225,9 +227,11 @@ async function init() {
     setupLiveUpdates();
     await consumeWatchdogTarget();
     window.__nbsSearchSelection = searchFromSelection;
+    cleanupDockNavigation = initDockNavigation(navigate);
 }
 
 function cleanup() {
+    cleanupDockNavigation();
     cleanupDesignSystem();
     closeEvents();
     controllers.forEach(controller => controller.deactivate?.());

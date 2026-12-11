@@ -114,7 +114,8 @@ char *nbs_native_viewer_qa_inspect(void *main_pointer, void *article_pointer, co
                     @"backingScaleFactor": @(window.backingScaleFactor),
                     @"contentInScreen": NBSRect([window convertRectToScreen:contentWindow]),
                     @"screenFrame": window.screen ? NBSRect(window.screen.frame) : NSNull.null,
-                    @"visible": @(window.isVisible), @"occlusionState": @(window.occlusionState)
+                    @"visible": @(window.isVisible), @"miniaturized": @(window.isMiniaturized), @"appHidden": @(NSApp.isHidden),
+                    @"occlusionState": @(window.occlusionState)
                 },
                 @"screenshotPath": NSNull.null, @"snapshot": NSNull.null, @"snapshotError": NSNull.null
             } mutableCopy];

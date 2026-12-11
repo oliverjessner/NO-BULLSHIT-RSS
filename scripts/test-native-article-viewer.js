@@ -71,7 +71,7 @@ async function prepareQaBinary() {
         app: { security: { capabilities: ['desktop', {
             identifier: 'native-viewer-qa', description: 'Opt-in isolated native regression fixture only.',
             local: true, remote: { urls: ['http://127.0.0.1:*/*'] }, webviews: ['main'],
-            permissions: ['allow-native-viewer-qa-inspect', 'allow-native-viewer-qa-resize', 'allow-native-viewer-qa-finish'],
+            permissions: ['allow-native-viewer-qa-inspect', 'allow-native-viewer-qa-resize', 'allow-native-viewer-qa-finish', 'allow-native-viewer-qa-dock-menu'],
         }] } },
     };
     console.log(`Preparing an isolated native QA build in ${targetDirectory}`);
@@ -211,11 +211,19 @@ try {
     }
     if (!report.ok) failures.push({ label: 'native-bootstrap', error: report.error || 'Native bootstrap reported failure' });
     if (exited.code !== 0) failures.push({ label: 'native-process', error: `Native app exited with code=${exited.code}, signal=${exited.signal}` });
-    if ((report.records || []).filter(record => record.visible).length < 8) failures.push({ label: 'coverage', error: 'Native fixture did not capture all required visible interaction stages' });
+    const byLabel = new Map((report.records || []).map(record => [record.label, record]));
+    const requiredVisible = ['compact-50', 'compact-35', 'compact-35-feed-scrolled', 'compact-50-feed-scrolled', 'compact-short', 'cards-short', 'reopened-cards', 'after-save-dialog', 'header-same-invalid', 'explicit-digest', 'explicit-rankings', 'explicit-analytics', 'dock-same-invalid', 'dock-analytics-explicit', 'dock-recreated-analytics-open', 'dock-recreated-feed-open'];
+    const requiredHidden = ['hidden', 'save-dialog', 'dock-restored-hide', 'dock-restored-minimize', 'dock-window-recreated', 'dock-recreated-return-feed'];
+    for (const view of ['digest', 'rankings', 'watchdog', 'analytics', 'settings']) requiredHidden.push(`header-${view}`, `header-return-${view}`, `dock-${view}`, `dock-return-${view}`);
+    for (const view of ['digest', 'rankings', 'analytics']) requiredHidden.push(`explicit-return-${view}`);
+    for (const label of requiredVisible) if (byLabel.get(label)?.visible !== true) failures.push({ label: 'coverage', error: `Missing visible native stage ${label}` });
+    for (const label of requiredHidden) if (byLabel.get(label)?.visible !== false) failures.push({ label: 'coverage', error: `Missing closed native stage ${label}` });
+    if (byLabel.size !== (report.records || []).length) failures.push({ label: 'coverage', error: 'Native fixture repeated stage labels unexpectedly' });
+    if (!report.closedWindowResumed || !report.invalidDockRejected || !(report.dockMenus || []).length) failures.push({ label: 'coverage', error: 'Native Dock invalid-request/menu/recreated-window checks did not complete' });
     const result = { ok: failures.length === 0, runId, output, process: exited, checks, failures };
     await writeFile(path.join(output, 'native-qa-result.json'), `${JSON.stringify(result, null, 2)}\n`);
     assert.equal(failures.length, 0, `Actual native viewer QA failed: ${JSON.stringify(failures)}. Artifacts: ${output}`);
-    console.log(`Actual native viewer QA passed: ${checks.length} composited native snapshots, calibrated article edges, actual Cocoa geometry, width/scroll/resize/layout/Hide/dialog/Digest interactions. Artifacts: ${output}`);
+    console.log(`Actual native viewer QA passed: ${checks.length} composited native snapshots, calibrated article edges, actual Cocoa geometry, width/scroll/resize/layout/Hide/dialog, navigation closure and actual Dock menu/window recreation interactions. Artifacts: ${output}`);
 } catch (error) {
     if (!await stat(path.join(output, 'native-qa-result.json')).catch(() => null)) {
         await writeFile(path.join(output, 'native-qa-result.json'), `${JSON.stringify({ ok: false, runId, output, error: error?.stack || String(error) }, null, 2)}\n`);

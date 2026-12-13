@@ -1,13 +1,14 @@
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
 import { once } from 'node:events';
-import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { mkdtemp, readFile } from 'node:fs/promises';
 import { createServer } from 'node:net';
 import { createServer as httpServer } from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium, webkit } from 'playwright';
+import { cleanupWatchdogUi } from './lib/watchdog-ui-cleanup.js';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const directory = await mkdtemp(path.join(os.tmpdir(), 'rss-watchdog-ui-'));
@@ -15,7 +16,7 @@ const outputDirectory = await mkdtemp(path.join(os.tmpdir(), 'rss-watchdog-qa-')
 const compact = process.argv.includes('--compact');
 const engine = process.argv.includes('--webkit') ? webkit : chromium;
 const env = { ...process.env, DB_PATH: path.join(directory, 'ui.db'), TOPIC_RULES_FILE_PATH: path.join(directory, 'topics.json'), SERVER_LOG_PATH: path.join(directory, 'server.log'), DISABLE_SCHEDULER: '1', HOST: '127.0.0.1', DESKTOP_PARENT_WATCHDOG: '1' };
-let backend, browser, fixture, page;
+let backend, browser, browserServer, fixture, page, originalError, summary;
 function database(code) {
     const script = `const db = await import('./backend/database/datenbank.js');\n${code}\nawait db.closeDatabase();`;
     const result = spawnSync(process.execPath, ['--input-type=module', '-e', script], { cwd: root, env, encoding: 'utf8' });
@@ -49,7 +50,8 @@ try {
     backend = spawn(process.execPath, ['backend/server.js'], { cwd: root, env, stdio: ['pipe', 'pipe', 'pipe'] });
     let output = ''; backend.stdout.on('data', data => { output += data; }); backend.stderr.on('data', data => { output += data; });
     await waitFor(() => output.includes('NBS_DESKTOP_READY'), 'backend readiness');
-    browser = await engine.launch({ headless: true });
+    browserServer = await engine.launchServer({ headless: true, host: '127.0.0.1' });
+    browser = await engine.connect(browserServer.wsEndpoint());
     page = await browser.newPage({ viewport: { width: 1440, height: 1050 }, reducedMotion: 'reduce' });
     await page.addInitScript(compact => {
         if (!localStorage.getItem('fnnd.watchdogLayout')) localStorage.setItem('fnnd.watchdogLayout', compact ? 'list' : 'cards');
@@ -413,14 +415,13 @@ try {
     await desktop.waitForFunction(() => document.querySelector('#watchdog-notifications').disabled);
     assert.match(await status.textContent(), /^Notifications require the bundled macOS app/);
     await desktop.close();
-    console.log(`Watchdog browser smoke passed (${engine.name()}, ${compact ? 'Compact' : 'Cards'}): persistent independent layout, switching with loaded pages, CRUD, matching/history, SSE, time filters, Feed-schema exports, keyboard activation, read/archive, 175-match pagination and scroll preservation, Add to list with real article IDs, deep links, responsive keyboard scrolling and Settings notification flows. Screenshots: ${outputDirectory}`);
+    summary = `Watchdog browser smoke passed (${engine.name()}, ${compact ? 'Compact' : 'Cards'}): persistent independent layout, switching with loaded pages, CRUD, matching/history, SSE, time filters, Feed-schema exports, keyboard activation, read/archive, 175-match pagination and scroll preservation, Add to list with real article IDs, deep links, responsive keyboard scrolling and Settings notification flows. Screenshots: ${outputDirectory}`;
 } catch (error) {
+    originalError = error;
     console.error(`Watchdog browser screenshots: ${outputDirectory}`);
-    await page?.screenshot({ path: path.join(outputDirectory, 'failure.png') }).catch(() => {});
+    await page?.screenshot({ path: path.join(outputDirectory, 'failure.png'), timeout: 5000 }).catch(() => {});
     throw error;
 } finally {
-    await browser?.close();
-    if (backend) { backend.stdin.end(); await Promise.race([once(backend, 'exit'), new Promise(resolve => setTimeout(resolve, 3000))]); if (backend.exitCode === null) backend.kill(); }
-    if (fixture) { fixture.closeAllConnections(); await new Promise(resolve => fixture.close(resolve)); }
-    await rm(directory, { recursive: true, force: true });
+    await cleanupWatchdogUi({ backend, fixture, browser, browserServer, directory, originalError });
 }
+console.log(summary);

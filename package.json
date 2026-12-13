@@ -23,7 +23,7 @@
         "tauri": "tauri",
         "dev": "tauri dev --no-dev-server-wait",
         "desktop:prepare": "node scripts/prepare-desktop.js",
-        "test:desktop": "npm run test:rust",
+        "test:desktop": "node --test scripts/desktop.test.js && npm run test:rust",
         "test:app-shell-ui": "node scripts/test-app-shell-ui.js",
         "test:app-shell-webkit": "node scripts/test-app-shell-ui.js --webkit",
         "test:themes-ui": "node scripts/test-app-shell-ui.js --themes",

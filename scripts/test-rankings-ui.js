@@ -15,6 +15,7 @@ const env = { ...process.env, DB_PATH: path.join(directory, 'fixture.db'), TOPIC
 const compact = process.argv.includes('--compact');
 const engine = process.argv.includes('--webkit') ? webkit : chromium;
 let backend, browser, page;
+const topResponses = [];
 const url = 'https://www.golem.de/news/rankings-ui-fixture.html';
 const unmatchedUrl = 'https://www.golem.de/news/unmatched-ui-fixture.html';
 const winFutureUrl = 'https://winfuture.de/news,162334.html';
@@ -165,6 +166,13 @@ try {
     }, compact);
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
+    page.on('response', async response => {
+        const requestUrl = new URL(response.url());
+        if (requestUrl.origin !== origin || requestUrl.pathname !== '/api/rankings/top') return;
+        const payload = await response.json().catch(() => null);
+        topResponses.push({ url: response.url(), status: response.status(),
+            items: payload?.items?.length, hasMore: payload?.hasMore, nextCursor: payload?.nextCursor });
+    });
     await page.route('**/*', route => {
         if (route.request().url().startsWith(origin)) return route.continue();
         return route.fulfill({ status: 200, contentType: 'text/html', body: '<html><body>Isolated ranking article viewer fixture.</body></html>' });
@@ -295,7 +303,30 @@ try {
             most_commented: [{ canonicalUrl: ${JSON.stringify(watermarkUrl)}, title: 'New watermark fixture article', rank: 1 }]
         } });
     `);
-    await page.locator('#rankings-load-more').click();
+    const loadMore = page.locator('#rankings-load-more');
+    // Realize lazy cards before the real pointer click; WebKit can move the
+    // button while an automatic scroll lays out content-visibility:auto cards.
+    await loadMore.scrollIntoViewIfNeeded();
+    await waitFor(() => page.evaluate(() => [...document.querySelectorAll('#publisher-rankings .feed-card')].filter(card => {
+        const rect = card.getBoundingClientRect();
+        return rect.top < innerHeight && rect.bottom > 0;
+    }).every(card => card.checkVisibility({ contentVisibilityAuto: true }))), 'visible card layout before pagination click');
+    await page.evaluate(async () => {
+        await document.fonts.ready;
+        await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    });
+    const [continuation] = await Promise.all([
+        page.waitForResponse(response => {
+            const requestUrl = new URL(response.url());
+            return requestUrl.origin === origin && requestUrl.pathname === '/api/rankings/top'
+                && requestUrl.searchParams.get('medium') === 'all'
+                && requestUrl.searchParams.get('cursor') === initialTop.nextCursor;
+        }, { timeout: 15_000 }),
+        loadMore.click(),
+    ]);
+    assert.equal(continuation.status(), 200, 'Load more returns the requested continuation page');
+    const continuationPage = await continuation.json();
+    assert.equal(continuationPage.items.length, 40, 'The continuation response contains forty articles');
     await waitFor(async () => await cards.count() === 80, 'second mixed page of forty Feed cards');
     assert.equal(new Set(await cards.evaluateAll(nodes => nodes.map(node => node.dataset.itemUrl))).size, 80);
     assert.ok(await page.evaluate(() => window.triggerRankingsIntersection()) > 0, 'Mixed view must register its pagination observer');
@@ -698,6 +729,12 @@ try {
         const diagnostics = await page.evaluate(() => ({
             viewport: { width: innerWidth, height: innerHeight },
             scrollWidth: document.documentElement.scrollWidth,
+            cards: document.querySelectorAll('#publisher-rankings .feed-card').length,
+            loadMore: (() => {
+                const button = document.getElementById('rankings-load-more');
+                return button && { text: button.textContent, disabled: button.disabled,
+                    hidden: button.hidden, busy: button.getAttribute('aria-busy') };
+            })(),
             overflowing: [...document.querySelectorAll('body *')].flatMap(node => {
                 const rect = node.getBoundingClientRect();
                 if (!node.getClientRects().length || rect.right <= innerWidth + 1) return [];
@@ -705,7 +742,7 @@ try {
                     left: rect.left, right: rect.right, width: rect.width }];
             }).slice(0, 20),
         })).catch(() => null);
-        if (diagnostics) console.error(`Ranking viewport diagnostics: ${JSON.stringify(diagnostics)}`);
+        if (diagnostics) console.error(`Ranking viewport diagnostics: ${JSON.stringify({ ...diagnostics, topResponses: topResponses.slice(-8) })}`);
     }
     await page?.screenshot({ path: path.join(screenshots, 'failure.png') }).catch(() => {});
     throw error;

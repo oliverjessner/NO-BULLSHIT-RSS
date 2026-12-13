@@ -1,0 +1,53 @@
+name: Quality
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: quality-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PUPPETEER_SKIP_DOWNLOAD: 'true'
+
+jobs:
+  node:
+    name: Node and browser checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - run: npm ci
+      - run: npm run check:fast
+      - name: Install both browser engines and Linux dependencies
+        run: npx playwright install --with-deps chromium webkit
+      - run: npm run test:ui
+
+  native:
+    name: macOS ARM64 native checks
+    # Standard public Apple Silicon runner; native runtime preparation requires ARM64.
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - run: npm ci
+      - name: Install the pinned Rust toolchain
+        run: rustup show
+      - name: Run macOS Node/native bridge tests
+        run: npm run test:unit
+      - run: npm run test:rust
+      - name: Compile and link the desktop app without creating installers
+        run: npm run build:check

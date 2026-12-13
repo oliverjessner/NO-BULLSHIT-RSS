@@ -212,6 +212,35 @@ Export Feed, Digest or Watchdog results as Markdown, JSON, CSV or a link list, w
 - Journalists and researchers tracking keywords across multiple sources.
 - People collecting articles for later reading and exporting selected coverage.
 
+## Development
+
+Use Node.js **26.11.1** (`.node-version`) and Rust **1.94.0** (`rust-toolchain.toml`).
+Install JavaScript dependencies with `npm ci`; rustup selects the pinned Rust toolchain automatically.
+Desktop development, Rust tests and desktop builds require macOS on Apple Silicon and Xcode command line tools.
+Backend/unit checks and browser fixtures also run on Linux. On Linux, install browser system dependencies once with `npx playwright install --with-deps chromium webkit`.
+
+| Command | Purpose |
+| --- | --- |
+| `npm run dev` | Start the Tauri desktop app. |
+| `npm run dev:web` | Start the backend/web development server (`dev:server` remains available). |
+| `npm run build` | Create the macOS ARM64 app and DMG (`dist:mac` remains available). |
+| `npm run build:check` | Prepare the runtime, then compile/link the desktop app without an installer. |
+| `npm run check:versions` | Check application version consistency. |
+| `npm run check:syntax` | Check JavaScript syntax without running the app. |
+| `npm run check:static` | Run version and syntax checks. |
+| `npm run test:unit` | Run the existing Node.js test suite. |
+| `npm run test:rust` | Prepare desktop resources and run locked Cargo tests on macOS ARM64. |
+| `npm test` | Run the Node.js and Rust suites. |
+| `npm run test:ui:install` | Install Chromium and WebKit for browser checks. |
+| `npm run test:ui` | Run all deterministic browser scenarios in both engines, including compact views, themes and About. Missing browsers fail the command. |
+| `npm run check:fast` | Run static checks and Node.js tests, without a desktop build. |
+| `npm run check` | Run static checks, Node.js/Rust tests and all browser scenarios. |
+
+The existing specialized test commands remain available. `test:desktop` aliases the Rust suite; its JavaScript tests are already included in `test:unit`.
+The optional `npm run test:article-viewer-native` scenario launches an isolated native QA app and requires a macOS graphical session; it is separate from the deterministic browser aggregate.
+
+Pull requests and pushes to `main` run Node/browser checks on Linux and native tests plus a compile/link check on macOS ARM64. These workflows do not create installers or publish releases.
+
 ## Changelog
 
 See the [changelog](docs/changelog.md) for release notes and changes.

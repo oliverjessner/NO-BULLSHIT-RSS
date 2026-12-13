@@ -262,10 +262,30 @@ try {
         assert.ok(medium.y >= heading.y + heading.height, 'Publisher controls sit below the heading row');
         assert.ok(actions.y >= heading.y && actions.y + actions.height <= heading.y + heading.height + 1, 'Export actions stay in the top heading row');
         assert.equal(await page.locator('#rankings-count').textContent(), `${(await cards.count()).toLocaleString('en-US')} shown`);
-        const typography = await page.evaluate(() => ['#view-main .feed-heading h1', '#rankings-heading'].map(selector => {
-            const style = getComputedStyle(document.querySelector(selector));
-            return { size: style.fontSize, family: style.fontFamily, spacing: style.letterSpacing };
-        }));
+        const typography = await page.evaluate(() => {
+            const feed = document.querySelector('#view-main');
+            const previous = { hidden: feed.getAttribute('hidden'), style: feed.getAttribute('style') };
+            const readTypography = node => {
+                const style = getComputedStyle(node);
+                return { size: style.fontSize, family: style.fontFamily, spacing: style.letterSpacing };
+            };
+            try {
+                // WebKit can cache viewport units for display:none descendants.
+                // Render the actual Feed hierarchy offscreen before comparing it.
+                feed.removeAttribute('hidden');
+                Object.assign(feed.style, { display: 'block', position: 'fixed', visibility: 'hidden',
+                    left: '-100000px', top: '0' });
+                const heading = feed.querySelector('.feed-heading h1');
+                heading.getBoundingClientRect();
+                if (!heading.getClientRects().length) throw new Error('Feed typography reference must be rendered');
+                return [readTypography(heading), readTypography(document.querySelector('#rankings-heading'))];
+            } finally {
+                for (const [attribute, value] of Object.entries(previous)) {
+                    if (value === null) feed.removeAttribute(attribute);
+                    else feed.setAttribute(attribute, value);
+                }
+            }
+        });
         assert.deepEqual(typography[1], typography[0], 'Most read uses the Feed heading typography');
     };
     const cardUrls = () => cards.evaluateAll(nodes => nodes.map(node => node.dataset.itemUrl));

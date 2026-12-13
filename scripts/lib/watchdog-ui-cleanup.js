@@ -12,6 +12,10 @@ async function bounded(operation, timeoutMs, label) {
     } finally { clearTimeout(timer); }
 }
 
+export async function boundedUiOperation(operation, { timeoutMs = 15_000, label = 'UI operation' } = {}) {
+    return bounded(operation, timeoutMs, label);
+}
+
 export async function stopOwnedChild(child, { timeoutMs = 3000, log = console.log } = {}) {
     if (!child || child.exitCode != null || child.signalCode != null) return;
     let onClose;
@@ -62,7 +66,7 @@ async function closeBrowser(browser, browserServer, timeoutMs, log) {
 
 export async function cleanupWatchdogUi({
     backend, fixture, browser, browserServer, directory, originalError,
-    timeoutMs = 5000, log = console.log,
+    timeoutMs = 5000, log = console.log, scenario = 'Watchdog UI',
 } = {}) {
     const errors = [];
     // Closing the SSE backend first avoids stranding it behind WebKit shutdown.
@@ -78,6 +82,9 @@ export async function cleanupWatchdogUi({
     }
     if (errors.length) {
         if (originalError) errors.unshift(originalError);
-        throw new AggregateError(errors, 'Watchdog UI cleanup failed', { cause: originalError });
+        throw new AggregateError(errors, `${scenario} cleanup failed`, { cause: originalError });
     }
 }
+
+// Both fixtures own the same backend/browser resources and teardown contract.
+export { cleanupWatchdogUi as cleanupUiFixture };

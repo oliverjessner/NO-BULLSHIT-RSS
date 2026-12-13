@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
 import { spawn } from 'node:child_process';
 import test from 'node:test';
-import { cleanupWatchdogUi, stopOwnedChild } from './lib/watchdog-ui-cleanup.js';
+import { boundedUiOperation, cleanupWatchdogUi, stopOwnedChild } from './lib/watchdog-ui-cleanup.js';
 
 const silent = () => {};
 const pending = () => new Promise(() => {});
@@ -73,4 +73,9 @@ test('a stuck HTTP close fails without preventing browser cleanup', async () => 
         browser: { async close() { browserClosed = true; } },
     }), /Watchdog UI cleanup failed/);
     assert.equal(browserClosed, true);
+});
+
+test('Node deadline rejects an unresponsive browser evaluation instead of waiting indefinitely', async () => {
+    await assert.rejects(boundedUiOperation(pending, { timeoutMs: 10, label: 'fonts and frames' }),
+        /fonts and frames did not finish within 10 ms/);
 });

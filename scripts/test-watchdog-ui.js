@@ -108,7 +108,9 @@ try {
         const downloaded = page.waitForEvent('download');
         await page.locator(`#watchdog-export-popover [data-export-format="${format}"]`).click();
         const file = await downloaded;
-        const content = await readFile(await file.path(), 'utf8');
+        const downloadPath = path.join(directory, `export-${format}`);
+        await file.saveAs(downloadPath);
+        const content = await readFile(downloadPath, 'utf8');
         assert.match(file.suggestedFilename(), /^no-bullshit-rss-watchdog-/);
         if (format === 'json') {
             const payload = JSON.parse(content);

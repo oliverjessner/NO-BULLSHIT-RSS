@@ -1,12 +1,13 @@
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
 import { once } from 'node:events';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdtemp } from 'node:fs/promises';
 import { createServer } from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium, webkit } from 'playwright';
+import { boundedUiOperation, cleanupUiFixture } from './lib/watchdog-ui-cleanup.js';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const directory = await mkdtemp(path.join(os.tmpdir(), 'rss-rankings-ui-'));
@@ -14,7 +15,9 @@ const screenshots = await mkdtemp('/tmp/rss-rankings-qa-');
 const env = { ...process.env, DB_PATH: path.join(directory, 'fixture.db'), TOPIC_RULES_FILE_PATH: path.join(directory, 'topics.json'), SERVER_LOG_PATH: path.join(directory, 'server.log'), DISABLE_SCHEDULER: '1', HOST: '127.0.0.1', DESKTOP_PARENT_WATCHDOG: '1' };
 const compact = process.argv.includes('--compact');
 const engine = process.argv.includes('--webkit') ? webkit : chromium;
-let backend, browser, page;
+let backend, browser, browserServer, page, originalError, summary;
+let currentPhase = 'initialization';
+const topResponses = [];
 const url = 'https://www.golem.de/news/rankings-ui-fixture.html';
 const unmatchedUrl = 'https://www.golem.de/news/unmatched-ui-fixture.html';
 const winFutureUrl = 'https://winfuture.de/news,162334.html';
@@ -42,25 +45,67 @@ const currentUniqueCount = new Set([url, `${url}?id=second`, unmatchedUrl, winFu
 const mixedUniqueCount = currentUniqueCount + historyProviders.length * historyEntriesPerProvider;
 const watermarkUrl = 'https://www.golem.de/news/new-watermark-ui-fixture.html';
 
+function phase(label) {
+    currentPhase = label;
+    console.log(`Ranking phase: ${engine.name()}/${compact ? 'compact' : 'cards'} ${label}`);
+}
+
 async function waitFor(condition, label) {
-    const deadline = Date.now() + 15_000;
-    while (Date.now() < deadline) {
-        if (await condition()) return;
-        await new Promise(resolve => setTimeout(resolve, 50));
-    }
-    throw new Error(`Timed out: ${label}`);
+    phase(label);
+    await boundedUiOperation(async () => {
+        const deadline = Date.now() + 15_000;
+        while (Date.now() < deadline) {
+            if (await condition()) return;
+            await new Promise(resolve => setTimeout(resolve, 50));
+        }
+        throw new Error(`Timed out: ${label}`);
+    }, { label });
+}
+
+async function settleFrames(label) {
+    phase(label);
+    await boundedUiOperation(() => page.evaluate(async () => {
+        await document.fonts.ready;
+        await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    }), { label });
+}
+
+async function setViewportReady(viewport) {
+    const label = `publisher layout ${viewport.width}x${viewport.height}`;
+    phase(label);
+    await boundedUiOperation(() => page.setViewportSize(viewport), { label });
+    // OJ AppHeader recalculates responsive navigation in the next animation frame.
+    await settleFrames(label);
+}
+
+async function prepareLoadMoreClick(label) {
+    const button = page.locator('#rankings-load-more');
+    // Realize lazy cards before either real pointer click; WebKit can move the
+    // button while an automatic scroll lays out content-visibility:auto cards.
+    phase(`${label} lazy-card scroll`);
+    await boundedUiOperation(() => button.scrollIntoViewIfNeeded(), { label: currentPhase });
+    await waitFor(() => page.evaluate(() => [...document.querySelectorAll('#publisher-rankings .feed-card')].filter(card => {
+        const rect = card.getBoundingClientRect();
+        return rect.top < innerHeight && rect.bottom > 0;
+    }).every(card => card.checkVisibility({ contentVisibilityAuto: true }))), `${label} visible card layout`);
+    await settleFrames(`${label} fonts and animation frames`);
+    return button;
 }
 
 function mutateFixture(code) {
+    phase('mutate fixture start');
     const result = spawnSync(process.execPath, ['--input-type=module', '-e', `
         const db = await import('./backend/database/datenbank.js');
         ${code}
         await db.closeDatabase();
-    `], { cwd: root, env, encoding: 'utf8' });
+    `], { cwd: root, env, encoding: 'utf8', timeout: 30_000, killSignal: 'SIGKILL' });
+    assert.ifError(result.error);
     assert.equal(result.status, 0, result.stderr);
+    phase('mutate fixture complete');
 }
 
 try {
+    phase('seed fixture start');
     const fixture = spawnSync(process.execPath, ['--input-type=module', '-e', `
         const db = await import('./backend/database/datenbank.js');
         const { DEFAULT_FEEDS_MARKER } = await import('./scripts/default-feeds.js');
@@ -136,8 +181,10 @@ try {
         }
         console.log(JSON.stringify({ articleId: article.lastID, secondArticleId: second.lastID, topicSlug: topic.slug }));
         await db.closeDatabase();
-    `], { cwd: root, env, encoding: 'utf8' });
+    `], { cwd: root, env, encoding: 'utf8', timeout: 30_000, killSignal: 'SIGKILL' });
+    assert.ifError(fixture.error);
     assert.equal(fixture.status, 0, fixture.stderr);
+    phase('seed fixture complete');
     const { articleId, secondArticleId, topicSlug } = JSON.parse(fixture.stdout.trim().split('\n').at(-1));
     const socket = createServer(); socket.listen(0, '127.0.0.1'); await once(socket, 'listening');
     env.PORT = String(socket.address().port); await new Promise(resolve => socket.close(resolve));
@@ -148,13 +195,23 @@ try {
     await waitFor(() => output.includes('NBS_DESKTOP_READY') || backend.exitCode !== null, 'fixture readiness');
     assert.equal(backend.exitCode, null, output);
     const origin = `http://127.0.0.1:${env.PORT}`;
-    browser = await engine.launch({ headless: true });
+    phase('browser launch');
+    browserServer = await engine.launchServer({ headless: true, host: '127.0.0.1', timeout: 15_000 });
+    browser = await engine.connect(browserServer.wsEndpoint(), { timeout: 15_000 });
+    phase('browser ready');
     page = await browser.newPage({ viewport: { width: 1440, height: 1000 }, reducedMotion: 'reduce' });
     await page.addInitScript(compact => {
         if (!localStorage.getItem('fnnd.rankingsLayout')) localStorage.setItem('fnnd.rankingsLayout', compact ? 'list' : 'cards');
     }, compact);
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
+    page.on('response', async response => {
+        const requestUrl = new URL(response.url());
+        if (requestUrl.origin !== origin || requestUrl.pathname !== '/api/rankings/top') return;
+        const payload = await response.json().catch(() => null);
+        topResponses.push({ url: response.url(), status: response.status(),
+            items: payload?.items?.length, hasMore: payload?.hasMore, nextCursor: payload?.nextCursor });
+    });
     await page.route('**/*', route => {
         if (route.request().url().startsWith(origin)) return route.continue();
         return route.fulfill({ status: 200, contentType: 'text/html', body: '<html><body>Isolated ranking article viewer fixture.</body></html>' });
@@ -205,10 +262,30 @@ try {
         assert.ok(medium.y >= heading.y + heading.height, 'Publisher controls sit below the heading row');
         assert.ok(actions.y >= heading.y && actions.y + actions.height <= heading.y + heading.height + 1, 'Export actions stay in the top heading row');
         assert.equal(await page.locator('#rankings-count').textContent(), `${(await cards.count()).toLocaleString('en-US')} shown`);
-        const typography = await page.evaluate(() => ['#view-main .feed-heading h1', '#rankings-heading'].map(selector => {
-            const style = getComputedStyle(document.querySelector(selector));
-            return { size: style.fontSize, family: style.fontFamily, spacing: style.letterSpacing };
-        }));
+        const typography = await page.evaluate(() => {
+            const feed = document.querySelector('#view-main');
+            const previous = { hidden: feed.getAttribute('hidden'), style: feed.getAttribute('style') };
+            const readTypography = node => {
+                const style = getComputedStyle(node);
+                return { size: style.fontSize, family: style.fontFamily, spacing: style.letterSpacing };
+            };
+            try {
+                // WebKit can cache viewport units for display:none descendants.
+                // Render the actual Feed hierarchy offscreen before comparing it.
+                feed.removeAttribute('hidden');
+                Object.assign(feed.style, { display: 'block', position: 'fixed', visibility: 'hidden',
+                    left: '-100000px', top: '0' });
+                const heading = feed.querySelector('.feed-heading h1');
+                heading.getBoundingClientRect();
+                if (!heading.getClientRects().length) throw new Error('Feed typography reference must be rendered');
+                return [readTypography(heading), readTypography(document.querySelector('#rankings-heading'))];
+            } finally {
+                for (const [attribute, value] of Object.entries(previous)) {
+                    if (value === null) feed.removeAttribute(attribute);
+                    else feed.setAttribute(attribute, value);
+                }
+            }
+        });
         assert.deepEqual(typography[1], typography[0], 'Most read uses the Feed heading typography');
     };
     const cardUrls = () => cards.evaluateAll(nodes => nodes.map(node => node.dataset.itemUrl));
@@ -285,10 +362,25 @@ try {
             most_commented: [{ canonicalUrl: ${JSON.stringify(watermarkUrl)}, title: 'New watermark fixture article', rank: 1 }]
         } });
     `);
-    await page.locator('#rankings-load-more').click();
+    const loadMore = await prepareLoadMoreClick('initial pagination');
+    phase('pagination continuation click and response');
+    const [continuation] = await boundedUiOperation(() => Promise.all([
+        page.waitForResponse(response => {
+            const requestUrl = new URL(response.url());
+            return requestUrl.origin === origin && requestUrl.pathname === '/api/rankings/top'
+                && requestUrl.searchParams.get('medium') === 'all'
+                && requestUrl.searchParams.get('cursor') === initialTop.nextCursor;
+        }, { timeout: 15_000 }),
+        loadMore.click(),
+    ]), { label: currentPhase });
+    assert.equal(continuation.status(), 200, 'Load more returns the requested continuation page');
+    phase('pagination continuation response body');
+    const continuationPage = await boundedUiOperation(() => continuation.json(), { label: currentPhase });
+    assert.equal(continuationPage.items.length, 40, 'The continuation response contains forty articles');
     await waitFor(async () => await cards.count() === 80, 'second mixed page of forty Feed cards');
     assert.equal(new Set(await cards.evaluateAll(nodes => nodes.map(node => node.dataset.itemUrl))).size, 80);
-    assert.ok(await page.evaluate(() => window.triggerRankingsIntersection()) > 0, 'Mixed view must register its pagination observer');
+    phase('pagination observer request');
+    assert.ok(await boundedUiOperation(() => page.evaluate(() => window.triggerRankingsIntersection()), { label: currentPhase }) > 0, 'Mixed view must register its pagination observer');
     await waitFor(async () => await cards.count() === mixedUniqueCount, 'observer loads the remaining unique historical articles');
     assert.equal(new Set(await cards.evaluateAll(nodes => nodes.map(node => node.dataset.itemUrl))).size, mixedUniqueCount);
     assert.equal(await page.locator('#rankings-load-more').isVisible(), false);
@@ -332,17 +424,17 @@ try {
     await page.locator('.oj-toast-dismiss').evaluateAll(buttons => buttons.forEach(button => button.click()));
 
     for (const [name, viewport] of [['desktop', { width: 1440, height: 1000 }], ['narrow', { width: 390, height: 844 }]]) {
-        await page.setViewportSize(viewport);
+        await setViewportReady(viewport);
         await page.evaluate(() => window.scrollTo(0, 0));
         await page.waitForFunction(() => [...document.querySelectorAll('.publisher-top-list .feed-card')].filter(card => {
             const bounds = card.getBoundingClientRect(); return bounds.top < innerHeight && bounds.bottom > 0;
         }).every(card => card.checkVisibility({ contentVisibilityAuto: true })));
-        await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+        await settleFrames('all-media rendered card layout');
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), true, `All media ${name} horizontal overflow`);
         await checkHeaderLayout();
         await page.screenshot({ path: path.join(screenshots, `rankings-all-${name}.png`), fullPage: false });
     }
-    await page.setViewportSize({ width: 1440, height: 1000 });
+    await setViewportReady({ width: 1440, height: 1000 });
     await page.locator('#rankings-medium-trigger').click();
     await page.getByRole('menuitemradio', { name: 'Ars Technica', exact: true }).click();
     await waitFor(async () => await cards.count() === 1 && (await cards.first().textContent()).includes('Ars Technica RSS fixture headline'), 'Ars Technica most-read RSS card');
@@ -367,11 +459,11 @@ try {
     assert.equal(await page.locator('#rankings-article-viewer-frame').getAttribute('data-loaded-url'), arsTechnicaUrl);
     await page.locator('#rankings-article-viewer-hide').click();
     for (const [name, viewport] of [['desktop', { width: 1440, height: 1000 }], ['narrow', { width: 390, height: 844 }]]) {
-        await page.setViewportSize(viewport);
+        await setViewportReady(viewport);
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), true, `Ars Technica ${name} horizontal overflow`);
         await page.screenshot({ path: path.join(screenshots, `rankings-arstechnica-${name}.png`), fullPage: true });
     }
-    await page.setViewportSize({ width: 1440, height: 1000 });
+    await setViewportReady({ width: 1440, height: 1000 });
     await page.locator('#rankings-medium-trigger').click();
     await page.getByRole('menuitemradio', { name: 'WIRED', exact: true }).click();
     await waitFor(async () => await cards.count() === 1 && (await cards.first().textContent()).includes('WIRED RSS fixture headline'), 'WIRED Most Popular RSS card');
@@ -397,11 +489,11 @@ try {
     assert.equal(await page.locator('#rankings-article-viewer-frame').getAttribute('data-loaded-url'), wiredUrl);
     await page.locator('#rankings-article-viewer-hide').click();
     for (const [name, viewport] of [['desktop', { width: 1440, height: 1000 }], ['narrow', { width: 390, height: 844 }]]) {
-        await page.setViewportSize(viewport);
+        await setViewportReady(viewport);
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), true, `WIRED ${name} horizontal overflow`);
         await page.screenshot({ path: path.join(screenshots, `rankings-wired-${name}.png`), fullPage: true });
     }
-    await page.setViewportSize({ width: 1440, height: 1000 });
+    await setViewportReady({ width: 1440, height: 1000 });
     await page.locator('#rankings-medium-trigger').click();
     await page.getByRole('menuitemradio', { name: 'The Verge', exact: true }).click();
     await waitFor(async () => await cards.count() === 1 && (await cards.first().textContent()).includes('The Verge RSS fixture headline'), 'The Verge Top Stories RSS card');
@@ -427,11 +519,11 @@ try {
     assert.equal(await page.locator('#rankings-article-viewer-frame').getAttribute('data-loaded-url'), theVergeUrl);
     await page.locator('#rankings-article-viewer-hide').click();
     for (const [name, viewport] of [['desktop', { width: 1440, height: 1000 }], ['narrow', { width: 390, height: 844 }]]) {
-        await page.setViewportSize(viewport);
+        await setViewportReady(viewport);
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), true, `The Verge ${name} horizontal overflow`);
         await page.screenshot({ path: path.join(screenshots, `rankings-theverge-${name}.png`), fullPage: true });
     }
-    await page.setViewportSize({ width: 1440, height: 1000 });
+    await setViewportReady({ width: 1440, height: 1000 });
     await page.locator('#rankings-medium-trigger').click();
     await page.getByRole('menuitemradio', { name: 'Golem', exact: true }).click();
     await waitFor(async () => await cards.count() === 4, 'source selector filters back to current Golem groups');
@@ -454,13 +546,17 @@ try {
             catch (error) { if (!route.request().failure()?.errorText?.includes('ABORTED')) throw error; }
         } finally { paginationCompleted(); }
     });
-    await page.locator('#rankings-load-more').click();
-    await paginationRequestStarted;
+    const sourceSwitchLoadMore = await prepareLoadMoreClick('source-switch pagination');
+    phase('source-switch pagination click');
+    await sourceSwitchLoadMore.click();
+    phase('source-switch pagination request start');
+    await boundedUiOperation(() => paginationRequestStarted, { label: currentPhase });
     await page.locator('#rankings-medium-trigger').click();
     await page.getByRole('menuitemradio', { name: 'Golem', exact: true }).click();
     await waitFor(async () => await cards.count() === 4, 'source switch completes while a mixed page is pending');
     releasePagination();
-    await paginationRequestCompleted;
+    phase('source-switch pagination request completion');
+    await boundedUiOperation(() => paginationRequestCompleted, { label: currentPhase });
     await page.unroute(paginationRoute);
     assert.equal(await page.locator('#rankings-medium').inputValue(), 'golem');
     await waitFor(async () => await cards.count() === 4, 'ranked Feed cards');
@@ -503,11 +599,11 @@ try {
     assert.equal(await page.locator('#rankings-article-viewer-frame').getAttribute('data-loaded-url'), computerBaseUrl);
     await page.locator('#rankings-article-viewer-hide').click();
     for (const [name, viewport] of [['desktop', { width: 1440, height: 1000 }], ['narrow', { width: 390, height: 844 }]]) {
-        await page.setViewportSize(viewport);
+        await setViewportReady(viewport);
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), true, `ComputerBase ${name} horizontal overflow`);
         await page.screenshot({ path: path.join(screenshots, `rankings-computerbase-${name}.png`), fullPage: true });
     }
-    await page.setViewportSize({ width: 1440, height: 1000 });
+    await setViewportReady({ width: 1440, height: 1000 });
     await page.locator('#rankings-medium-trigger').click();
     await page.getByRole('menuitemradio', { name: 'heise iX', exact: true }).click();
     await waitFor(async () => await cards.count() === 1 && (await cards.first().textContent()).includes('heise iX RSS fixture headline'), 'heise iX editorial Top-News RSS card');
@@ -530,11 +626,11 @@ try {
     assert.equal(await page.locator('#rankings-article-viewer-frame').getAttribute('data-loaded-url'), heiseIxUrl);
     await page.locator('#rankings-article-viewer-hide').click();
     for (const [name, viewport] of [['desktop', { width: 1440, height: 1000 }], ['narrow', { width: 390, height: 844 }]]) {
-        await page.setViewportSize(viewport);
+        await setViewportReady(viewport);
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), true, `heise iX ${name} horizontal overflow`);
         await page.screenshot({ path: path.join(screenshots, `rankings-heise-ix-${name}.png`), fullPage: true });
     }
-    await page.setViewportSize({ width: 1440, height: 1000 });
+    await setViewportReady({ width: 1440, height: 1000 });
     await page.locator('#rankings-medium-trigger').click();
     await page.getByRole('menuitemradio', { name: 't3n', exact: true }).click();
     await waitFor(async () => await cards.count() === 1 && (await cards.first().textContent()).includes('t3n RSS fixture headline'), 't3n most-read RSS card');
@@ -557,11 +653,11 @@ try {
     assert.equal(await page.locator('#rankings-article-viewer-frame').getAttribute('data-loaded-url'), t3nUrl);
     await page.locator('#rankings-article-viewer-hide').click();
     for (const [name, viewport] of [['desktop', { width: 1440, height: 1000 }], ['narrow', { width: 390, height: 844 }]]) {
-        await page.setViewportSize(viewport);
+        await setViewportReady(viewport);
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), true, `t3n ${name} horizontal overflow`);
         await page.screenshot({ path: path.join(screenshots, `rankings-t3n-${name}.png`), fullPage: true });
     }
-    await page.setViewportSize({ width: 1440, height: 1000 });
+    await setViewportReady({ width: 1440, height: 1000 });
     await page.locator('#rankings-medium-trigger').click();
     await page.getByRole('menuitemradio', { name: 'TechCrunch', exact: true }).click();
     await waitFor(async () => await cards.count() === 5 && (await cards.first().textContent()).includes('TechCrunch RSS fixture headline'), 'TechCrunch Top Headlines RSS card and editorial selection');
@@ -587,11 +683,11 @@ try {
     assert.equal(await page.locator('#rankings-article-viewer-frame').getAttribute('data-loaded-url'), techCrunchUrl);
     await page.locator('#rankings-article-viewer-hide').click();
     for (const [name, viewport] of [['desktop', { width: 1440, height: 1000 }], ['narrow', { width: 390, height: 844 }]]) {
-        await page.setViewportSize(viewport);
+        await setViewportReady(viewport);
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), true, `TechCrunch ${name} horizontal overflow`);
         await page.screenshot({ path: path.join(screenshots, `rankings-techcrunch-${name}.png`), fullPage: true });
     }
-    await page.setViewportSize({ width: 1440, height: 1000 });
+    await setViewportReady({ width: 1440, height: 1000 });
     await page.locator('#rankings-medium-trigger').click();
     await page.getByRole('menuitemradio', { name: 'Golem', exact: true }).click();
     await waitFor(async () => await cards.count() === 4 && await matched().count() === 2, 'return to Golem rankings');
@@ -665,7 +761,7 @@ try {
     assert.equal(await cards.count(), 4);
 
     for (const [name, viewport] of [['desktop', { width: 1440, height: 1000 }], ['narrow', { width: 390, height: 844 }]]) {
-        await page.setViewportSize(viewport);
+        await setViewportReady(viewport);
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), true, `${name} horizontal overflow`);
         const medium = await page.locator('#rankings-medium-trigger').boundingBox();
         const refresh = await page.locator('#rankings-refresh').boundingBox();
@@ -681,17 +777,36 @@ try {
         await region.evaluate(node => { node.scrollLeft = 0; });
     }
     assert.deepEqual(errors, []);
-    console.log(`Ranking browser fixture passed (${engine.name()}, ${compact ? 'Compact' : 'Cards'}): independent persistent layout, switching with loaded pages/viewer, All media 40/80/${mixedUniqueCount} pagination, canonical dedup, snapshot watermark, source-switch race, loaded-depth save/dismiss/Undo and scroll; all nine grouped media, RSS viewers/actions, unmatched links, quiet errors and responsive layout. Screenshots: ${screenshots}`);
+    summary = `Ranking browser fixture passed (${engine.name()}, ${compact ? 'Compact' : 'Cards'}): independent persistent layout, switching with loaded pages/viewer, All media 40/80/${mixedUniqueCount} pagination, canonical dedup, snapshot watermark, source-switch race, loaded-depth save/dismiss/Undo and scroll; all nine grouped media, RSS viewers/actions, unmatched links, quiet errors and responsive layout. Screenshots: ${screenshots}`;
 } catch (error) {
+    originalError = error;
+    console.error(`Ranking phase failed: ${currentPhase}: ${error.message}`);
     console.error(`Ranking browser screenshots: ${screenshots}`);
-    await page?.screenshot({ path: path.join(screenshots, 'failure.png') }).catch(() => {});
+    if (page) {
+        const diagnostics = await boundedUiOperation(() => page.evaluate(() => ({
+            viewport: { width: innerWidth, height: innerHeight },
+            scrollWidth: document.documentElement.scrollWidth,
+            cards: document.querySelectorAll('#publisher-rankings .feed-card').length,
+            loadMore: (() => {
+                const button = document.getElementById('rankings-load-more');
+                return button && { text: button.textContent, disabled: button.disabled,
+                    hidden: button.hidden, busy: button.getAttribute('aria-busy') };
+            })(),
+            overflowing: [...document.querySelectorAll('body *')].flatMap(node => {
+                const rect = node.getBoundingClientRect();
+                if (!node.getClientRects().length || rect.right <= innerWidth + 1) return [];
+                return [{ tag: node.tagName, id: node.id, class: String(node.className).slice(0, 120),
+                    left: rect.left, right: rect.right, width: rect.width }];
+            }).slice(0, 20),
+        })), { timeoutMs: 5000, label: 'ranking failure diagnostics' }).catch(error => {
+            console.error(`Ranking diagnostics failed: ${error.message}`); return null;
+        });
+        if (diagnostics) console.error(`Ranking viewport diagnostics: ${JSON.stringify({ ...diagnostics, topResponses: topResponses.slice(-8) })}`);
+    }
+    if (page) await boundedUiOperation(() => page.screenshot({ path: path.join(screenshots, 'failure.png'), timeout: 5000 }),
+        { timeoutMs: 5000, label: 'ranking failure screenshot' }).catch(error => console.error(error.message));
     throw error;
 } finally {
-    await browser?.close();
-    if (backend && backend.exitCode === null) {
-        const exited = once(backend, 'exit'); backend.stdin.end();
-        await Promise.race([exited, new Promise(resolve => setTimeout(resolve, 3000))]);
-        if (backend.exitCode === null) backend.kill();
-    }
-    await rm(directory, { recursive: true, force: true });
+    await cleanupUiFixture({ backend, browser, browserServer, directory, originalError, scenario: 'Ranking UI' });
 }
+console.log(summary);

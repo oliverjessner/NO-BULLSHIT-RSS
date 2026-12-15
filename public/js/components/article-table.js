@@ -1,4 +1,5 @@
-export function createArticleTable({ template = document.getElementById('article-table-template'), label = 'Feed articles', caption = 'Feed articles, newest first' } = {}) {
+import { t } from '../i18n.js';
+export function createArticleTable({ template = document.getElementById('article-table-template'), label = t('Feed articles'), caption = t('Feed articles, newest first') } = {}) {
     const region = template.content.firstElementChild.cloneNode(true);
     region.setAttribute('aria-label', label);
     region.querySelector('caption').textContent = caption;

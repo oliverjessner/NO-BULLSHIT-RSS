@@ -1,8 +1,9 @@
+import { t } from '../i18n.js';
 import { toast as ojToast } from './design-system.js';
 
 export function showToast(message, { type = 'info', actionLabel = '', onAction = null } = {}) {
     const dialog = document.querySelector('dialog[open]');
-    const notification = ojToast(message, { type, duration: 6000, root: dialog || document });
+    const notification = ojToast(message, { type, dismissLabel: t('Dismiss notification'), duration: 6000, root: dialog || document });
     if (dialog) {
         dialog.addEventListener('close', notification.dismiss, { once: true });
         notification.element.addEventListener('oj:close', () => dialog.removeEventListener('close', notification.dismiss), { once: true });
@@ -17,7 +18,7 @@ export function showToast(message, { type = 'info', actionLabel = '', onAction =
             try { await onAction(); notification.dismiss(); }
             catch (error) {
                 action.disabled = false;
-                showToast(`Undo failed: ${error.message}`, { type: 'error' });
+                showToast(t('Undo failed: {{error}}', { error: error.message }), { type: 'error' });
             }
         });
         notification.element.insertBefore(action, notification.element.querySelector('.oj-toast-dismiss'));

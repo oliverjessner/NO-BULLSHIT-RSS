@@ -1,3 +1,4 @@
+import { locale, t } from '../i18n.js';
 import { api } from '../api/client.js';
 import { normalizeTopArticles, publisherRankingsFingerprint, renderPublisherRankings, renderTopArticles } from '../components/publisher-rankings.js';
 import { handleArticleTableKeydown } from '../components/article-table.js';
@@ -36,11 +37,11 @@ async function exportRankings(format) {
         const payload = medium === 'all'
             ? await fetchAllTopArticles(options => api.topArticles(options))
             : await api.rankings(medium);
-        if (payload?.medium !== medium) throw new Error('Invalid publisher rankings response');
+        if (payload?.medium !== medium) throw new Error(t('Invalid publisher rankings response'));
         if (!await downloadExport(createRankingsExport(format, { payload }))) return;
-        toast.success('Most read exported.');
+        toast.success(t('Most read exported.'));
     } catch (error) {
-        toast.error(`Export failed: ${error.message}`);
+        toast.error(t('Export failed: {{error}}', { error: error.message }));
     }
 }
 
@@ -60,7 +61,7 @@ function schedulePoll(status = store.rankings.payload?.rankingStatus) {
 
 function updateControls(status = store.rankings.displayStatus || store.rankings.payload?.rankingStatus) {
     const shown = dom.rankings.content.querySelectorAll('.publisher-ranking-card').length;
-    dom.rankings.count.textContent = store.rankings.payload ? `${shown.toLocaleString('en-US')} shown` : 'Loading…';
+    dom.rankings.count.textContent = store.rankings.payload ? t('{{total}} shown', { total: shown.toLocaleString(locale()) }) : t('Loading…');
     const refreshing = Boolean(refreshPromise) || status?.state === 'refreshing';
     dom.rankings.medium.disabled = refreshing;
     setSelectValue(dom.rankings.medium, selectedMedium());
@@ -69,16 +70,16 @@ function updateControls(status = store.rankings.displayStatus || store.rankings.
     const icon = document.createElement('i');
     icon.className = 'fa-solid fa-arrows-rotate';
     icon.setAttribute('aria-hidden', 'true');
-    const label = refreshing ? 'Refreshing…' : status?.state === 'error' ? 'Retry refresh' : 'Refresh';
+    const label = refreshing ? t('Refreshing…') : status?.state === 'error' ? t('Retry refresh') : t('Refresh');
     dom.rankings.refresh.replaceChildren(icon, document.createTextNode(` ${label}`));
-    const errorMessage = status?.errorCode === 'GOLEM_CONSENT_REQUIRED' ? 'Automatic Golem consent could not be completed.' : 'Refresh failed.';
-    dom.rankings.refresh.title = status?.state === 'error' ? `${errorMessage} Retry refresh.` : `Refresh ${publisherName()} rankings`;
+    const errorMessage = status?.errorCode === 'GOLEM_CONSENT_REQUIRED' ? t('Automatic Golem consent could not be completed.') : t('Refresh failed.');
+    dom.rankings.refresh.title = status?.state === 'error' ? t('{{error}} Retry refresh.', { error: errorMessage }) : t('Refresh {{publisher}} rankings', { publisher: publisherName() });
     dom.rankings.refresh.setAttribute('aria-label', status?.state === 'error' ? `${label}: ${errorMessage}` : label);
     dom.rankings.loadMore.hidden = selectedMedium() !== 'all' || !store.rankings.payload?.hasMore;
     dom.rankings.loadMore.disabled = refreshing || Boolean(store.rankings.requestController);
-    dom.rankings.loadMore.textContent = store.rankings.loadingMore ? 'Loading more…' : store.rankings.pageError ? 'Retry load more' : 'Load more';
+    dom.rankings.loadMore.textContent = store.rankings.loadingMore ? t('Loading more…') : store.rankings.pageError ? t('Retry load more') : t('Load more');
     dom.rankings.loadMore.setAttribute('aria-busy', String(store.rankings.loadingMore));
-    dom.rankings.loadMore.title = store.rankings.pageError ? 'Could not load more articles. Retry or refresh.' : 'Load the next 40 articles';
+    dom.rankings.loadMore.title = store.rankings.pageError ? t('Could not load more articles. Retry or refresh.') : t('Load the next 40 articles');
 }
 
 function render(payload, { status = payload?.rankingStatus } = {}) {
@@ -109,7 +110,7 @@ function render(payload, { status = payload?.rankingStatus } = {}) {
 }
 
 function applyPayload(payload, medium = selectedMedium()) {
-    if (payload?.medium !== medium || !Array.isArray(medium === 'all' ? payload.items : payload.rankings)) throw new Error('Invalid publisher rankings response');
+    if (payload?.medium !== medium || !Array.isArray(medium === 'all' ? payload.items : payload.rankings)) throw new Error(t('Invalid publisher rankings response'));
     store.rankings.payload = payload;
     store.rankings.needsRefresh = false;
     render(payload);
@@ -117,7 +118,7 @@ function applyPayload(payload, medium = selectedMedium()) {
 
 function validateTopPage(payload) {
     if (payload?.medium !== 'all' || !Array.isArray(payload.items) || typeof payload.hasMore !== 'boolean'
-        || (payload.hasMore && (typeof payload.nextCursor !== 'string' || !payload.nextCursor))) throw new Error('Invalid top articles response');
+        || (payload.hasMore && (typeof payload.nextCursor !== 'string' || !payload.nextCursor))) throw new Error(t('Invalid top articles response'));
     return payload;
 }
 
@@ -128,7 +129,7 @@ async function readTopPages(signal, count, firstPage) {
     while (pages < count && payload.hasMore) {
         const cursor = payload.nextCursor;
         payload = validateTopPage(await api.topArticles({ limit: PAGE_SIZE, cursor, signal }));
-        if (payload.hasMore && payload.nextCursor === cursor) throw new Error('Invalid top articles cursor');
+        if (payload.hasMore && payload.nextCursor === cursor) throw new Error(t('Invalid top articles cursor'));
         items = normalizeTopArticles([...items, ...payload.items]);
         pages += 1;
     }
@@ -177,7 +178,7 @@ export async function loadMoreRankings() {
     try {
         const page = validateTopPage(await api.topArticles({ limit: PAGE_SIZE, cursor: current.nextCursor, signal: controller.signal }));
         if (requestId !== store.rankings.requestId || selectedMedium() !== 'all' || store.ui.activeView !== 'rankings') return;
-        if (page.hasMore && page.nextCursor === current.nextCursor) throw new Error('Invalid top articles cursor');
+        if (page.hasMore && page.nextCursor === current.nextCursor) throw new Error(t('Invalid top articles cursor'));
         store.rankings.loadedPages += 1;
         applyPayload({ ...page, items: normalizeTopArticles([...current.items, ...page.items]) });
     } catch (error) {
@@ -281,7 +282,7 @@ async function dismissArticle(id) {
         await api.dismissArticle(articleId, true);
         store.feed.needsRefresh = true;
         const { toast } = await import('../ui/toast.js');
-        toast.success('Article dismissed', { actionLabel: 'Undo', onAction: async () => {
+        toast.success(t('Article dismissed'), { actionLabel: t('Undo'), onAction: async () => {
             await api.dismissArticle(articleId, false);
             store.feed.needsRefresh = true;
             await loadRankings({ force: true, silent: true });
@@ -292,7 +293,7 @@ async function dismissArticle(id) {
         } });
     } catch (error) {
         const { toast } = await import('../ui/toast.js');
-        toast.error(`Dismiss failed: ${error.message}`);
+        toast.error(t('Dismiss failed: {{error}}', { error: error.message }));
     } finally {
         pendingDismissals.delete(articleId);
         await loadRankings({ force: true, silent: true });
@@ -382,6 +383,13 @@ function bindEvents() {
         if (event.defaultPrevented || store.ui.activeView !== 'rankings' || document.querySelector('dialog[open], [data-oj-dropdown-trigger][aria-expanded="true"]')) return;
         if (event.key === 'Escape' && isViewerOpen()) { event.preventDefault(); closeViewer(); }
     });
+}
+
+export function translateRankings() {
+    store.rankings.fingerprint = null;
+    dom.rankings.content.replaceChildren();
+    if (store.rankings.payload) render(store.rankings.payload, { status: store.rankings.displayStatus });
+    else updateControls();
 }
 
 export async function activateRankings() {

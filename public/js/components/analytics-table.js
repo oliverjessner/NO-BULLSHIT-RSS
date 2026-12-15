@@ -1,7 +1,8 @@
+import { t } from '../i18n.js';
 import { sortAnalyticsRows } from '../utils/analytics.js';
 import { analyticsElement, createAnalyticsEmpty } from './analytics-metric.js';
 
-export function createAnalyticsTable({ title, columns, rows = [], empty = 'Collect articles or choose a wider period to see results.', initialSort, onSort, pageSize = 20, total, truncated = false }) {
+export function createAnalyticsTable({ title, columns, rows = [], empty = t('Collect articles or choose a wider period to see results.'), initialSort, onSort, pageSize = 20, total, truncated = false }) {
     const container = analyticsElement('div', 'analytics-table-block');
     if (!rows.length) { container.append(createAnalyticsEmpty(empty)); return container; }
     const region = analyticsElement('div', 'oj-table-container');
@@ -32,8 +33,8 @@ export function createAnalyticsTable({ title, columns, rows = [], empty = 'Colle
     head.append(headerRow); table.append(caption, head, body); region.append(table);
     const footer = analyticsElement('div', 'analytics-table-footer');
     const status = analyticsElement('span', 'oj-helper'); status.setAttribute('aria-live', 'polite');
-    const previous = analyticsElement('button', 'oj-button oj-button-ghost oj-button-compact', 'Previous'); previous.type = 'button'; previous.setAttribute('aria-label', `Previous page of ${title}`);
-    const next = analyticsElement('button', 'oj-button oj-button-ghost oj-button-compact', 'Next'); next.type = 'button'; next.setAttribute('aria-label', `Next page of ${title}`);
+    const previous = analyticsElement('button', 'oj-button oj-button-ghost oj-button-compact', t('Previous')); previous.type = 'button'; previous.setAttribute('aria-label', t('Previous page of {{title}}', { title }));
+    const next = analyticsElement('button', 'oj-button oj-button-ghost oj-button-compact', t('Next')); next.type = 'button'; next.setAttribute('aria-label', t('Next page of {{title}}', { title }));
     previous.addEventListener('click', () => { page -= 1; render(); }); next.addEventListener('click', () => { page += 1; render(); });
     footer.append(status, previous, next); container.append(region, footer);
     function render() {
@@ -60,7 +61,7 @@ export function createAnalyticsTable({ title, columns, rows = [], empty = 'Colle
         previous.disabled = page === 0; next.disabled = offset + pageSize >= rows.length;
         previous.hidden = next.hidden = rows.length <= pageSize;
         const universe = Number.isFinite(Number(total)) && total !== null ? Number(total) : rows.length;
-        status.textContent = `${offset + 1}–${Math.min(offset + pageSize, rows.length)} of ${rows.length} loaded${truncated || universe > rows.length ? ` (${universe} available; loaded rows only)` : ''}`;
+        status.textContent = t('{{first}}–{{last}} of {{total}} loaded{{more}}', { first: offset + 1, last: Math.min(offset + pageSize, rows.length), total: rows.length, more: truncated || universe > rows.length ? t(' ({{total}} available; loaded rows only)', { total: universe }) : '' });
     }
     render();
     return container;

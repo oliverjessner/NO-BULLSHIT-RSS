@@ -107,7 +107,7 @@
     .analytics-layout.is-viewer-open { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 40rem) {
-    .analytics-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .analytics-filters { grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); }
     .analytics-header, .analytics-panel { padding: var(--oj-space-3); }
     .analytics-tabs { gap: var(--oj-space-1); }
     .analytics-metrics, .analytics-metrics[data-count], #analytics-overview .analytics-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }

@@ -139,6 +139,7 @@ app.use(
 app.use(express.json({ limit: '1mb' }));
 // Serve the distribution together so stylesheet font/icon URLs stay local.
 app.use('/vendor/oj-designsystem', express.static(designSystemDir));
+app.get('/vendor/i18next.js', (_req, res) => res.sendFile(path.join(__dirname, '..', 'node_modules', 'i18next', 'dist', 'esm', 'i18next.js')));
 app.use(express.static(publicDir));
 app.use('/api', requireLocalApiClient, apiLimiter, writeLimiter);
 app.get('/api/app-info', (_req, res) => res.json({ appName: 'NO BULLSHIT RSS', version: packageInfo.version }));

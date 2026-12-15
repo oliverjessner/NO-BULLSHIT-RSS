@@ -7,6 +7,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium, webkit } from 'playwright';
+import { clickAppNav } from './lib/app-shell-browser.js';
 import { boundedUiOperation, cleanupUiFixture } from './lib/watchdog-ui-cleanup.js';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
@@ -246,7 +247,7 @@ try {
     });
     const list = await (await page.request.post(`${origin}/api/lists`, { data: { name: 'Ranking reading list' } })).json();
     await page.goto(origin);
-    await page.locator('[data-view="rankings"]').click();
+    await clickAppNav(page, 'rankings');
     const cards = page.locator('#publisher-rankings .feed-card');
     const matched = () => page.locator(`#publisher-rankings .feed-card[data-article-id="${articleId}"]`);
     const unmatched = page.locator('#publisher-rankings .feed-card:not([data-article-id])');
@@ -309,7 +310,7 @@ try {
     assert.equal(topRequests, 0, 'Layout switching uses the already loaded articles');
     assert.equal(await page.locator('#feed-layout-switch').isChecked(), true, 'Most read layout does not change Feed layout');
     await page.reload();
-    await page.locator('[data-view="rankings"]').click();
+    await clickAppNav(page, 'rankings');
     await waitFor(async () => await cards.count() === 40, 'persisted Most read layout');
     assert.equal(await layoutSwitch.isChecked(), !compact);
     assert.equal(await cards.first().evaluate(node => node.tagName), compact ? 'TR' : 'ARTICLE');

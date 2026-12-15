@@ -1,6 +1,6 @@
+import { t } from '../i18n.js';
 import { api } from '../api/client.js';
 
-const EMPTY_MESSAGE = 'No fetch errors in this app session.';
 
 function formatEntry(entry) {
     const field = value => String(value ?? '').replace(/[\r\n\u0000-\u001f\u007f]+/g, ' ').slice(0, 2048);
@@ -16,8 +16,8 @@ export function createFetcharyErrorConsole({ output, count, status, refresh, rea
         const errors = Array.isArray(payload?.errors) ? payload.errors.slice(-100) : [];
         const nearEnd = output.scrollHeight - output.scrollTop - output.clientHeight < 32;
         const previousTop = output.scrollTop;
-        output.textContent = errors.length ? errors.map(formatEntry).join('\n\n') : EMPTY_MESSAGE;
-        count.textContent = `${errors.length} / 100 errors`;
+        output.textContent = errors.length ? errors.map(formatEntry).join('\n\n') : t('No fetch errors in this app session.');
+        count.textContent = t('{{total}} / 100 errors', { total: errors.length });
         output.scrollTop = nearEnd ? output.scrollHeight : previousTop;
     }
 
@@ -27,7 +27,7 @@ export function createFetcharyErrorConsole({ output, count, status, refresh, rea
         controller = new AbortController();
         const request = controller;
         refresh.disabled = true;
-        status.textContent = 'Loading…';
+        status.textContent = t('Loading…');
         pending = (async () => {
             try {
                 const payload = await Promise.resolve().then(() => read(request.signal));
@@ -36,7 +36,7 @@ export function createFetcharyErrorConsole({ output, count, status, refresh, rea
                 status.textContent = '';
             } catch (error) {
                 if (!active || disposed || request.signal.aborted) return;
-                status.textContent = `Could not load logs: ${error.message}`;
+                status.textContent = t('Could not load logs: {{error}}', { error: error.message });
             } finally {
                 pending = null;
                 if (controller === request) controller = null;

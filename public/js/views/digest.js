@@ -1,3 +1,4 @@
+import { countText, language, locale, t } from '../i18n.js';
 import { api } from '../api/client.js';
 import { createDigestCluster } from '../components/digest-cluster.js';
 import { CONFIG, STORAGE_KEYS } from '../config.js';
@@ -17,8 +18,8 @@ let renderQueue = [];
 let sentinel = null;
 let observer = null;
 
-const rangeLabel = range => range === 'month' ? 'Month' : range === 'week' ? 'Week' : 'Day';
-const emptyLabel = range => range === 'month' ? 'No articles have been saved for this month yet.' : range === 'week' ? 'No articles have been saved for this week yet.' : 'No articles have been saved for today yet.';
+const rangeLabel = range => range === 'month' ? t('Month') : range === 'week' ? t('Week') : t('Day');
+const emptyLabel = range => range === 'month' ? t('No articles have been saved for this month yet.') : range === 'week' ? t('No articles have been saved for this week yet.') : t('No articles have been saved for today yet.');
 const clusterTime = cluster => { const value = new Date(cluster?.representative?.publishedAt || cluster?.items?.[0]?.publishedAt).getTime(); return Number.isFinite(value) ? value : 0; };
 
 function sortedClusters(payload) {
@@ -35,7 +36,7 @@ function updateControls() {
     setPressed(dom.digest.sortOptions, item => item.dataset.digestSort === store.ui.digestSort);
     const ids = normalizeIds((store.digest.payload?.clusters || []).flatMap(cluster => (cluster.items || []).map(item => item.id)));
     dom.digest.markAll.disabled = ids.length === 0;
-    text(dom.digest.markAll, ids.length ? `Mark visible as digested (${ids.length})` : 'Mark visible as digested');
+    text(dom.digest.markAll, ids.length ? t('Mark visible as digested ({{total}})', { total: ids.length }) : t('Mark visible as digested'));
 }
 
 function setRangeLoading(loading) {
@@ -47,8 +48,8 @@ function setRangeLoading(loading) {
 }
 
 function renderSubtitle(payload) {
-    const status = payload?.status === 'building' || payload?.stale ? ' · Rebuilding' : payload?.status === 'closed' ? ' · Closed' : '';
-    text(dom.digest.subtitle, `${rangeLabel(payload?.variant || store.ui.digestRange)} · ${Number(payload?.totalClusters || 0).toLocaleString('en-US')} stories · ${Number(payload?.totalArticles || 0).toLocaleString('en-US')} sources${status}`);
+    const status = payload?.status === 'building' || payload?.stale ? t(' · Rebuilding') : payload?.status === 'closed' ? t(' · Closed') : '';
+    text(dom.digest.subtitle, t('{{range}} · {{stories}} stories · {{sources}} sources{{status}}', { range: rangeLabel(payload?.variant || store.ui.digestRange), stories: Number(payload?.totalClusters || 0).toLocaleString(locale()), sources: Number(payload?.totalArticles || 0).toLocaleString(locale()), status }));
 }
 
 function ensureSentinel() {
@@ -92,8 +93,8 @@ export async function loadDigest({ force = false, silent = false } = {}) {
     const isRangeSwitch = store.digest.payload && store.digest.payload.variant !== requestedRange;
     if (!silent && (!store.digest.payload || isRangeSwitch)) {
         clear(dom.digest.list);
-        text(dom.digest.state, `Loading ${rangeLabel(requestedRange).toLowerCase()}…`);
-        text(dom.digest.subtitle, `${rangeLabel(requestedRange)} · Loading…`);
+        text(dom.digest.state, t('Loading {{range}}…', { range: language() === 'de' ? rangeLabel(requestedRange) : rangeLabel(requestedRange).toLowerCase() }));
+        text(dom.digest.subtitle, t('{{range}} · Loading…', { range: rangeLabel(requestedRange) }));
         show(dom.digest.state);
     }
     if (isRangeSwitch) setRangeLoading(true);
@@ -106,7 +107,7 @@ export async function loadDigest({ force = false, silent = false } = {}) {
         store.digest.needsRefresh = false; render(store.digest.payload, { force });
     } catch (error) {
         if (isAbortError(error) || requestId !== store.digest.requestId) return;
-        text(dom.digest.state, `Error: ${error.message}`); show(dom.digest.state); text(dom.digest.subtitle, 'Failed to load digest.');
+        text(dom.digest.state, t('Error: {{error}}', { error: error.message })); show(dom.digest.state); text(dom.digest.subtitle, t('Failed to load digest.'));
     } finally {
         if (store.digest.requestController === controller) store.digest.requestController = null;
         if (requestId === store.digest.requestId) setRangeLoading(false);
@@ -117,7 +118,7 @@ async function markDigested(ids, button, { removeCluster = false } = {}) {
     const normalized = normalizeIds(ids); if (!normalized.length) return;
     const mutationRange = store.ui.digestRange;
     const previous = button ? [...button.childNodes].map(node => node.cloneNode(true)) : [];
-    if (button) { button.disabled = true; button.setAttribute('aria-busy', 'true'); button.textContent = 'Marking…'; }
+    if (button) { button.disabled = true; button.setAttribute('aria-busy', 'true'); button.textContent = t('Marking…'); }
     try {
         store.digest.pendingMutationEvents += 1;
         await api.markDigested(normalized, mutationRange);
@@ -128,11 +129,11 @@ async function markDigested(ids, button, { removeCluster = false } = {}) {
             store.digest.payload.totalArticles = store.digest.payload.clusters.reduce((sum, cluster) => sum + (cluster.items || []).length, 0);
             render(store.digest.payload, { force: true });
         } else { store.digest.needsRefresh = true; await loadDigest({ force: true }); }
-        toast.success(`${normalized.length === 1 ? 'Story' : `${normalized.length} sources`} marked as digested`, { actionLabel: 'Undo', onAction: async () => { await api.restoreDigested(normalized, mutationRange); store.digest.needsRefresh = true; await loadDigest({ force: true }); } });
+        toast.success(normalized.length === 1 ? t('Story marked as digested') : t('{{total}} sources marked as digested', { total: normalized.length }), { actionLabel: t('Undo'), onAction: async () => { await api.restoreDigested(normalized, mutationRange); store.digest.needsRefresh = true; await loadDigest({ force: true }); } });
     } catch (error) {
         store.digest.pendingMutationEvents = Math.max(0, store.digest.pendingMutationEvents - 1);
         if (button) { button.disabled = false; button.replaceChildren(...previous); }
-        toast.error(`Digested failed: ${error.message}`);
+        toast.error(t('Digested failed: {{error}}', { error: error.message }));
     } finally {
         button?.removeAttribute('aria-busy');
     }
@@ -144,13 +145,13 @@ async function exportDigest(format) {
             await loadDigest({ force: true });
         }
         const payload = store.digest.payload;
-        if (!payload || payload.variant !== store.ui.digestRange) throw new Error('The selected digest is not available.');
+        if (!payload || payload.variant !== store.ui.digestRange) throw new Error(t('The selected digest is not available.'));
         const clusters = sortedClusters(payload);
         const artifact = createDigestExport(format, { variant: payload.variant, clusters });
         if (!await downloadExport(artifact)) return;
-        toast.success(`Exported ${clusters.length.toLocaleString('en-US')} ${clusters.length === 1 ? 'story' : 'stories'}.`);
+        toast.success(countText('storiesExported', clusters.length));
     } catch (error) {
-        toast.error(`Export failed: ${error.message}`);
+        toast.error(t('Export failed: {{error}}', { error: error.message }));
     }
 }
 
@@ -203,6 +204,11 @@ export async function initDigest() {
     if (initialized) return;
     initialized = true; store.digest.initialized = true; bindEvents(); updateControls(); await loadDigest({ force: true });
 }
+export function translateDigest() {
+    if (store.digest.payload) render(store.digest.payload, { force: true });
+    else updateControls();
+}
+
 export async function activateDigest() { if (!initialized) await initDigest(); else if (store.digest.needsRefresh) await loadDigest({ silent: true }); }
 export function deactivateDigest() { store.digest.requestController?.abort(); }
 export function markDigestDirty() { store.digest.needsRefresh = true; }

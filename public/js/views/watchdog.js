@@ -1,3 +1,4 @@
+import { countText, t } from '../i18n.js';
 import { api } from '../api/client.js';
 import { store } from '../state/store.js';
 import { navigate } from '../ui/navigation.js';
@@ -23,7 +24,7 @@ const node = (tag, className, text) => {
 };
 const state = { rules: [], matches: [], request: 0, hasMore: false, loading: false, editing: null, active: false, initialized: false, rulesRequest: 0, asOf: Date.now(), pages: 1, cursor: null, matchVersion: 0, updates: new Map() };
 const filteredId = () => byId('watchdog-filter').value;
-const report = error => toast.error(error.message || 'Watchdog request failed.');
+const report = error => toast.error(error.message || t('Watchdog request failed.'));
 const interactive = 'button, a, input, select, textarea, [contenteditable="true"]';
 function matchParams(asOf = state.asOf) {
     const params = new URLSearchParams({ status: byId('watchdog-status-filter').value,
@@ -40,14 +41,19 @@ async function exportMatches(format) {
     try {
         const articles = await fetchAllFeedArticles(page => api.watchdogExport(page), params);
         if (!await downloadExport(createFeedExport(format, { articles, filters }))) return;
-        toast.success(`Exported ${articles.length.toLocaleString('en-US')} ${articles.length === 1 ? 'article' : 'articles'}.`);
-    } catch (error) { toast.error(`Export failed: ${error.message}`); }
+        toast.success(countText('articlesExported', articles.length));
+    } catch (error) { toast.error(t('Export failed: {{error}}', { error: error.message })); }
 }
 const button = (text, action, id, className = 'oj-button oj-button-ghost') => {
     const result = node('button', className, text);
     result.type = 'button'; result.dataset.action = action; result.dataset.id = id;
     return result;
 };
+
+export function translateWatchdog() {
+    renderRules();
+    renderMatches();
+}
 
 function renderRules() {
     const list = byId('watchdog-rules');
@@ -56,7 +62,7 @@ function renderRules() {
         ? { card: active.dataset.watchdogId } : { action: active.dataset.action, id: active.dataset.id } : null;
     const filter = byId('watchdog-filter');
     const selected = filter.value;
-    filter.replaceChildren(new Option('Watchdog: All', ''));
+    filter.replaceChildren(new Option(t('Watchdog: All'), ''));
     state.rules.forEach(rule => filter.add(new Option(rule.name, String(rule.id))));
     filter.value = state.rules.some(rule => String(rule.id) === selected) ? selected : '';
     syncSelectDropdown(filter);
@@ -64,28 +70,28 @@ function renderRules() {
     const badge = byId('watchdog-nav-badge');
     badge.textContent = total > 99 ? '99+' : String(total);
     badge.hidden = total === 0;
-    badge.parentElement.setAttribute('aria-label', total ? `Watchdog, ${total} unread matches` : 'Watchdog');
-    const all = button('All watchdogs', 'select', '', 'watchdog-all oj-button oj-button-ghost');
+    badge.parentElement.setAttribute('aria-label', total ? t('Watchdog, {{total}} unread matches', { total }) : 'Watchdog');
+    const all = button(t('All watchdogs'), 'select', '', 'watchdog-all oj-button oj-button-ghost');
     all.setAttribute('aria-pressed', String(!filter.value));
     list.replaceChildren(all);
-    if (!state.rules.length) list.append(node('p', 'oj-muted', 'Create a watchdog to follow the stories that matter to you.'));
+    if (!state.rules.length) list.append(node('p', 'oj-muted', t('Create a watchdog to follow the stories that matter to you.')));
     for (const rule of state.rules) {
         const card = node('article', 'watchdog-rule oj-panel');
         card.dataset.watchdogId = rule.id; card.tabIndex = 0;
-        card.setAttribute('aria-label', `Show matches for ${rule.name}`);
+        card.setAttribute('aria-label', t('Show matches for {{name}}', { name: rule.name }));
         card.classList.toggle('is-selected', filter.value === String(rule.id));
         const select = button(rule.name, 'select', rule.id, 'watchdog-rule-name');
         select.setAttribute('aria-pressed', String(filter.value === String(rule.id)));
         const status = node('div', 'watchdog-rule-meta');
-        status.append(node('span', `oj-tag ${rule.enabled ? 'watchdog-enabled' : ''}`, rule.enabled ? 'Active' : 'Paused'),
-            node('span', 'oj-muted', `${rule.unreadCount} unread`));
+        status.append(node('span', `oj-tag ${rule.enabled ? 'watchdog-enabled' : ''}`, rule.enabled ? t('Active') : t('Paused')),
+            node('span', 'oj-muted', t('{{total}} unread', { total: rule.unreadCount })));
         const actions = node('div', 'watchdog-actions');
-        const edit = button('Edit', 'edit', rule.id);
-        edit.setAttribute('aria-label', `Edit ${rule.name}`);
-        const toggle = button(rule.enabled ? 'Pause' : 'Activate', 'toggle', rule.id);
-        toggle.setAttribute('aria-label', `${rule.enabled ? 'Pause' : 'Activate'} ${rule.name}`);
-        const remove = button('Delete', 'delete', rule.id, 'oj-button oj-button-danger');
-        remove.setAttribute('aria-label', `Delete ${rule.name}`);
+        const edit = button(t('Edit'), 'edit', rule.id);
+        edit.setAttribute('aria-label', t('Edit {{name}}', { name: rule.name }));
+        const toggle = button(rule.enabled ? t('Pause') : t('Activate'), 'toggle', rule.id);
+        toggle.setAttribute('aria-label', `${rule.enabled ? t('Pause') : t('Activate')} ${rule.name}`);
+        const remove = button(t('Delete'), 'delete', rule.id, 'oj-button oj-button-danger');
+        remove.setAttribute('aria-label', t('Delete {{name}}', { name: rule.name }));
         actions.append(edit, toggle, remove);
         card.append(select, status, actions); list.append(card);
     }
@@ -130,7 +136,7 @@ function renderMatches() {
     const active = document.activeElement;
     const focus = active && list.contains(active) ? active.dataset.matchId
         ? { card: active.dataset.matchId } : { action: active.dataset.action, id: active.dataset.id } : null;
-    byId('watchdog-state').textContent = state.matches.length ? '' : 'No matches for these filters.';
+    byId('watchdog-state').textContent = state.matches.length ? '' : t('No matches for these filters.');
     renderWatchdogMatches(list, state.matches, { compact: store.ui.watchdogListLayout });
     byId('watchdog-more').hidden = !state.hasMore;
     if (focus) (list.querySelector(focus.card ? `[data-match-id="${focus.card}"]` : `[data-action="${focus.action}"][data-id="${focus.id}"]`) || inbox).focus({ preventScroll: true });
@@ -173,7 +179,7 @@ async function loadMatches({ append = false, preserve = false, refreshTime = fal
     } catch (error) {
         if (request === state.request) {
             state.pages = previousPages;
-            byId('watchdog-state').textContent = `Could not load matches: ${error.message}`;
+            byId('watchdog-state').textContent = t('Could not load matches: {{error}}', { error: error.message });
         }
     }
     finally {
@@ -186,7 +192,7 @@ async function loadMatches({ append = false, preserve = false, refreshTime = fal
 
 function editRule(rule = null) {
     state.editing = rule?.id || null;
-    byId('watchdog-dialog-title').textContent = rule ? 'Edit watchdog' : 'New watchdog';
+    byId('watchdog-dialog-title').textContent = rule ? t('Edit watchdog') : t('New watchdog');
     byId('watchdog-form').reset();
     byId('watchdog-name').value = rule?.name || '';
     byId('watchdog-enabled').checked = rule?.enabled ?? true;
@@ -198,13 +204,13 @@ function editRule(rule = null) {
     byId('watchdog-form-status').textContent = '';
     const feeds = byId('watchdog-feeds'); feeds.replaceChildren();
     const references = new Map(store.reference.feeds.map(feed => [Number(feed.id), feed.name]));
-    for (const id of rule?.feedIds || []) if (!references.has(id)) references.set(id, `Unavailable feed (${id}) — deselect to remove`);
+    for (const id of rule?.feedIds || []) if (!references.has(id)) references.set(id, t('Unavailable feed ({{id}}) — deselect to remove', { id }));
     for (const [id, name] of references) {
         const label = node('label', 'watchdog-checkbox');
         const checkbox = document.createElement('input'); checkbox.type = 'checkbox'; checkbox.value = id;
         checkbox.checked = Boolean(rule?.feedIds.includes(id)); label.append(checkbox, document.createTextNode(name)); feeds.append(label);
     }
-    if (!references.size) feeds.append(node('p', 'oj-helper', 'Add RSS feeds in Settings. This watchdog will follow all feeds.'));
+    if (!references.size) feeds.append(node('p', 'oj-helper', t('Add RSS feeds in Settings. This watchdog will follow all feeds.')));
     openDialog(byId('watchdog-dialog'), { trigger: document.activeElement });
 }
 
@@ -221,7 +227,7 @@ async function saveRule(event) {
         closeDialog(byId('watchdog-dialog'));
         await refreshWatchdogs();
         byId('watchdog-rules').querySelector(`[data-action="edit"][data-id="${result.watchdog.id}"]`)?.focus({ preventScroll: true });
-        toast.success(result.historicalCount ? `Watchdog saved. ${result.historicalCount} historical matches added without notifications.` : 'Watchdog saved.');
+        toast.success(result.historicalCount ? t('Watchdog saved. {{total}} historical matches added without notifications.', { total: result.historicalCount }) : t('Watchdog saved.'));
     } catch (error) { byId('watchdog-form-status').textContent = error.message; }
     finally { byId('watchdog-save').disabled = false; }
 }
@@ -240,7 +246,7 @@ async function ruleAction(event) {
         } else if (target.dataset.action === 'edit' && rule) editRule(rule);
         else if (target.dataset.action === 'toggle' && rule) { await api.updateWatchdog(rule.id, { enabled: !rule.enabled }); await refreshWatchdogs(); }
         else if (target.dataset.action === 'delete' && rule) {
-            if (!await confirmDialog({ title: 'Delete watchdog?', message: `Delete “${rule.name}” and its matches? Articles remain in your library.`, confirmLabel: 'Delete', cancelLabel: 'Cancel', variant: 'danger' })) return;
+            if (!await confirmDialog({ title: t('Delete watchdog?'), message: t('Delete “{{name}}” and its matches? Articles remain in your library.', { name: rule.name }), confirmLabel: t('Delete'), cancelLabel: t('Cancel'), variant: 'danger' })) return;
             await api.deleteWatchdog(rule.id); await refreshWatchdogs(); byId('watchdog-new').focus();
         }
     } catch (error) { report(error); }
@@ -249,9 +255,9 @@ async function ruleAction(event) {
 async function openMatch(id) {
     const match = await api.watchdogMatch(id);
     updateVisibleMatch(await api.updateWatchdogMatch(id, { read: true }));
-    byId('watchdog-article-title').textContent = match.title || 'Untitled article';
+    byId('watchdog-article-title').textContent = match.title || t('Untitled article');
     byId('watchdog-article-meta').textContent = `${match.watchdogName} · ${match.feedName}`;
-    byId('watchdog-article-content').textContent = match.content || match.teaser || 'No article text stored. Open the original article to read more.';
+    byId('watchdog-article-content').textContent = match.content || match.teaser || t('No article text stored. Open the original article to read more.');
     const original = byId('watchdog-article-original');
     const url = normalizeArticleUrl(match.url);
     original.disabled = !url;

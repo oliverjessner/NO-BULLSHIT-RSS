@@ -1,10 +1,12 @@
+import { localizeMessage } from '../i18n.js';
+
 export async function apiFetch(path, options = {}) {
     const headers = new Headers(options.headers || {});
     if (options.body && !headers.has('Content-Type')) headers.set('Content-Type', 'application/json');
     const response = await fetch(path, { ...options, headers });
     if (!response.ok) {
         const body = await response.json().catch(() => ({}));
-        const error = new Error(body.error || `HTTP ${response.status}`);
+        const error = new Error(localizeMessage(body.error || `HTTP ${response.status}`));
         error.status = response.status;
         error.data = body;
         throw error;

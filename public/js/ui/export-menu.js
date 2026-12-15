@@ -1,3 +1,4 @@
+import { t } from '../i18n.js';
 // OJ owns opening, focus, keyboard navigation and dismissal. The app owns exports.
 export function bindExportMenu({ root, trigger, popover, onSelect }) {
     let loading = false;
@@ -14,7 +15,7 @@ export function bindExportMenu({ root, trigger, popover, onSelect }) {
         trigger.disabled = loading;
         trigger.setAttribute('aria-disabled', String(loading));
         formatButtons.forEach(button => { button.disabled = loading; });
-        if (label) label.textContent = loading ? 'Exporting…' : 'Export';
+        if (label) label.textContent = loading ? t('Exporting…') : t('Export');
     }
 
     root?.addEventListener('oj:select', async event => {

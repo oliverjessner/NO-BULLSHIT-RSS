@@ -7,7 +7,12 @@ mod dock_menu;
 #[cfg(all(feature = "native-viewer-qa", debug_assertions, target_os = "macos"))]
 mod native_viewer_qa;
 mod watchdog;
-use std::sync::Mutex;
+use std::sync::{
+    atomic::{AtomicBool, Ordering},
+    Mutex,
+};
+
+static GERMAN: AtomicBool = AtomicBool::new(false);
 use tauri::{
     menu::{Menu, MenuItem, PredefinedMenuItem, Submenu},
     webview::{NewWindowResponse, WebviewBuilder},
@@ -188,12 +193,17 @@ fn selection_menu(app: tauri::AppHandle, text: String) -> Result<(), String> {
     let search = MenuItem::with_id(
         &app,
         "search-selection",
-        "search for selected text",
+        if GERMAN.load(Ordering::Relaxed) {
+            "Nach markiertem Text suchen"
+        } else {
+            "search for selected text"
+        },
         true,
         None::<&str>,
     )
     .map_err(|e| e.to_string())?;
-    let copy = PredefinedMenuItem::copy(&app, None).map_err(|e| e.to_string())?;
+    let copy = PredefinedMenuItem::copy(&app, GERMAN.load(Ordering::Relaxed).then_some("Kopieren"))
+        .map_err(|e| e.to_string())?;
     let menu = Menu::with_items(&app, &[&search, &copy]).map_err(|e| e.to_string())?;
     let main = app.get_window("main").ok_or("Main window is closed")?;
     main.popup_menu(&menu).map_err(|e| e.to_string())
@@ -296,8 +306,34 @@ fn create_main(app: &tauri::AppHandle) -> tauri::Result<()> {
     Ok(())
 }
 
-fn install_menu(app: &tauri::AppHandle) -> tauri::Result<()> {
-    let about = MenuItem::with_id(app, "about", "About NO BULLSHIT RSS", true, None::<&str>)?;
+#[tauri::command]
+fn set_app_language(app: tauri::AppHandle, language: &str) -> Result<(), String> {
+    let german = match language {
+        "de" => true,
+        "en" => false,
+        _ => return Err("Unsupported language".into()),
+    };
+    if GERMAN.load(Ordering::Relaxed) != german {
+        build_menu(&app, german).map_err(|error| error.to_string())?;
+        #[cfg(target_os = "macos")]
+        dock_menu::set_language(&app, german)?;
+        GERMAN.store(german, Ordering::Relaxed);
+    }
+    Ok(())
+}
+
+fn build_menu(app: &tauri::AppHandle, german: bool) -> tauri::Result<()> {
+    let about = MenuItem::with_id(
+        app,
+        "about",
+        if german {
+            "Über NO BULLSHIT RSS"
+        } else {
+            "About NO BULLSHIT RSS"
+        },
+        true,
+        None::<&str>,
+    )?;
     let application = Submenu::with_items(
         app,
         "NO BULLSHIT RSS",
@@ -305,47 +341,79 @@ fn install_menu(app: &tauri::AppHandle) -> tauri::Result<()> {
         &[
             &about,
             &PredefinedMenuItem::separator(app)?,
-            &PredefinedMenuItem::hide(app, None)?,
-            &PredefinedMenuItem::hide_others(app, None)?,
-            &PredefinedMenuItem::show_all(app, None)?,
+            &PredefinedMenuItem::hide(app, german.then_some("NO BULLSHIT RSS ausblenden"))?,
+            &PredefinedMenuItem::hide_others(app, german.then_some("Andere ausblenden"))?,
+            &PredefinedMenuItem::show_all(app, german.then_some("Alle einblenden"))?,
             &PredefinedMenuItem::separator(app)?,
-            &PredefinedMenuItem::quit(app, None)?,
+            &PredefinedMenuItem::quit(app, german.then_some("NO BULLSHIT RSS beenden"))?,
         ],
     )?;
     let edit = Submenu::with_items(
         app,
-        "Edit",
+        if german { "Bearbeiten" } else { "Edit" },
         true,
         &[
-            &PredefinedMenuItem::undo(app, None)?,
-            &PredefinedMenuItem::redo(app, None)?,
+            &PredefinedMenuItem::undo(app, german.then_some("Widerrufen"))?,
+            &PredefinedMenuItem::redo(app, german.then_some("Wiederholen"))?,
             &PredefinedMenuItem::separator(app)?,
-            &PredefinedMenuItem::cut(app, None)?,
-            &PredefinedMenuItem::copy(app, None)?,
-            &PredefinedMenuItem::paste(app, None)?,
-            &PredefinedMenuItem::select_all(app, None)?,
+            &PredefinedMenuItem::cut(app, german.then_some("Ausschneiden"))?,
+            &PredefinedMenuItem::copy(app, german.then_some("Kopieren"))?,
+            &PredefinedMenuItem::paste(app, german.then_some("Einsetzen"))?,
+            &PredefinedMenuItem::select_all(app, german.then_some("Alles auswählen"))?,
         ],
     )?;
     let file = Submenu::with_items(
         app,
-        "File",
+        if german { "Ablage" } else { "File" },
         true,
-        &[&PredefinedMenuItem::close_window(app, None)?],
+        &[&PredefinedMenuItem::close_window(
+            app,
+            german.then_some("Fenster schließen"),
+        )?],
     )?;
     let devtools = MenuItem::with_id(
         app,
         "devtools",
-        "Toggle Developer Tools",
+        if german {
+            "Entwicklerwerkzeuge ein-/ausblenden"
+        } else {
+            "Toggle Developer Tools"
+        },
         true,
         Some("Alt+CmdOrCtrl+I"),
     )?;
-    let view = Submenu::with_items(app, "View", true, &[&devtools])?;
-    let support = MenuItem::with_id(app, "support", "Support development", true, None::<&str>)?;
-    let help = Submenu::with_items(app, "Help", true, &[&support])?;
+    let view = Submenu::with_items(
+        app,
+        if german { "Darstellung" } else { "View" },
+        true,
+        &[&devtools],
+    )?;
+    let support = MenuItem::with_id(
+        app,
+        "support",
+        if german {
+            "Entwicklung unterstützen"
+        } else {
+            "Support development"
+        },
+        true,
+        None::<&str>,
+    )?;
+    let help = Submenu::with_items(
+        app,
+        if german { "Hilfe" } else { "Help" },
+        true,
+        &[&support],
+    )?;
     app.set_menu(Menu::with_items(
         app,
         &[&application, &file, &edit, &view, &help],
     )?)?;
+    Ok(())
+}
+
+fn install_menu(app: &tauri::AppHandle) -> tauri::Result<()> {
+    build_menu(app, false)?;
     app.on_menu_event(|app, event| match event.id().as_ref() {
         "about" => about::show(app),
         "search-selection" => {
@@ -388,6 +456,7 @@ fn main() {
             sync_article_viewer,
             toggle_devtools,
             selection_menu,
+            set_app_language,
             save_export,
             about::about_take_request,
             dock_menu::dock_take_request,

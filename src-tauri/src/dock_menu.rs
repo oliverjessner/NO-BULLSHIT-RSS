@@ -49,6 +49,7 @@ pub fn dock_take_request<R: tauri::Runtime>(app: tauri::AppHandle<R>) -> Option<
 static APP: OnceLock<AppHandle> = OnceLock::new();
 #[cfg(target_os = "macos")]
 unsafe extern "C" {
+    fn nbs_dock_menu_set_language(german: bool);
     fn nbs_dock_menu_install(
         entries: *const c_char,
         request: extern "C" fn(i32),
@@ -84,6 +85,12 @@ fn open(app: &AppHandle, destination: Destination) -> Result<(), String> {
             .map_err(|error| error.to_string())?;
     }
     Ok(())
+}
+
+#[cfg(target_os = "macos")]
+pub fn set_language(app: &AppHandle, german: bool) -> Result<(), String> {
+    app.run_on_main_thread(move || unsafe { nbs_dock_menu_set_language(german) })
+        .map_err(|error| error.to_string())
 }
 
 pub fn install(app: &AppHandle) -> Result<(), String> {

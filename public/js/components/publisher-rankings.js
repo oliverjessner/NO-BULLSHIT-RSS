@@ -1,3 +1,4 @@
+import { t } from '../i18n.js';
 import { formatDate } from '../utils/format.js';
 import { createArticleCard } from './article-card.js';
 import { createArticleTable } from './article-table.js';
@@ -21,6 +22,11 @@ function rankingLabel(group) {
     const providerLabel = ['top_news', 'most_read'].includes(group.rankingKey) && typeof group.label === 'string'
         ? group.label.replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]/gu, ' ').trim().slice(0, 80) : '';
     return providerLabel || rankingLabels[group.rankingKey];
+}
+
+// Keep original labels in exported data and localize only the standard UI labels.
+function displayLabel(group) {
+    return group.label === rankingLabels[group.rankingKey] ? t(group.label) : group.label;
 }
 
 export function normalizePublisherRankings(rankings) {
@@ -75,7 +81,7 @@ export function renderTopArticles(container, items, articleMap, { status, config
     let list = container.querySelector('.publisher-top-list');
     if (!list || (list.tagName === 'TBODY') !== compact) {
         container.replaceChildren();
-        const collection = compact ? createArticleTable({ label: 'Most read articles', caption: 'Most read articles, newest first' }) : document.createElement('ul');
+        const collection = compact ? createArticleTable({ label: t('Most read articles'), caption: t('Most read articles, newest first') }) : document.createElement('ul');
         list = compact ? collection.querySelector('tbody') : collection;
         list.className = compact ? 'publisher-top-list' : 'publisher-top-list cards';
         const state = document.createElement('p');
@@ -88,9 +94,9 @@ export function renderTopArticles(container, items, articleMap, { status, config
     if (compact) list.closest('.feed-table-container').hidden = !articles.length;
     const state = container.querySelector('.publisher-rankings-status');
     state.classList.toggle('is-error', status?.state === 'error');
-    state.textContent = articles.length ? '' : configured === false ? 'Add a supported RSS feed in Settings.'
-        : status?.state === 'loading' ? 'Loading…' : status?.state === 'refreshing' ? 'Refreshing…'
-            : status?.state === 'error' ? 'Could not load articles. Retry refresh.' : 'No articles yet. Select Refresh.';
+    state.textContent = articles.length ? '' : configured === false ? t('Add a supported RSS feed in Settings.')
+        : status?.state === 'loading' ? t('Loading…') : status?.state === 'refreshing' ? t('Refreshing…')
+            : status?.state === 'error' ? t('Could not load articles. Retry refresh.') : t('No articles yet. Select Refresh.');
     state.hidden = !state.textContent;
     const existing = new Map([...list.children].map(row => [row.dataset.itemUrl, row]));
     const retained = new Set();
@@ -116,7 +122,7 @@ export function renderTopArticles(container, items, articleMap, { status, config
                 const separator = card.querySelector('.meta-separator');
                 if (separator) separator.hidden = !article.publishedAt;
                 card.querySelector('.btn-open-external').disabled = false;
-                for (const action of card.querySelectorAll('.article-save-btn, .article-dismiss-btn')) action.title = 'Available when this article is in your RSS feeds';
+                for (const action of card.querySelectorAll('.article-save-btn, .article-dismiss-btn')) action.title = t('Available when this article is in your RSS feeds');
             }
             const provenance = document.createElement('div');
             provenance.className = 'publisher-ranking-provenances';
@@ -124,8 +130,8 @@ export function renderTopArticles(container, items, articleMap, { status, config
                 const chip = document.createElement('span');
                 chip.className = 'publisher-ranking-provenance oj-badge';
                 const publisher = media.find(item => item.id === ranking.medium)?.name || ranking.medium || article.sourceName;
-                chip.textContent = `${publisher} · ${ranking.label} #${ranking.rank}`;
-                if (ranking.capturedAt) chip.title = `Captured ${ranking.capturedAt}`;
+                chip.textContent = `${publisher} · ${displayLabel(ranking)} #${ranking.rank}`;
+                if (ranking.capturedAt) chip.title = t('Captured {{date}}', { date: ranking.capturedAt });
                 provenance.appendChild(chip);
             }
             card.querySelector('.content').appendChild(provenance);
@@ -154,18 +160,18 @@ export function renderPublisherRankings(container, rankings, articleMap, { statu
     state.className = 'publisher-rankings-status oj-muted';
     state.setAttribute('role', 'status');
     state.setAttribute('aria-live', 'polite');
-    if (configured === false) state.textContent = `Add a ${publisherName} RSS feed in Settings.`;
-    else if (status?.state === 'loading' && !groups.length) state.textContent = 'Loading…';
-    else if (status?.state === 'refreshing' && !groups.length) state.textContent = 'Refreshing…';
+    if (configured === false) state.textContent = t('Add a {{publisher}} RSS feed in Settings.', { publisher: publisherName });
+    else if (status?.state === 'loading' && !groups.length) state.textContent = t('Loading…');
+    else if (status?.state === 'refreshing' && !groups.length) state.textContent = t('Refreshing…');
     else if (status?.state === 'error') {
         state.classList.add('is-error');
         state.textContent = groups.length ? ''
-            : status.errorCode === 'GOLEM_CONSENT_REQUIRED' ? 'Consent could not be completed. Retry refresh.' : 'Could not load rankings. Retry refresh.';
-        if (status.errorCode === 'GOLEM_CONSENT_REQUIRED') state.title = "Golem's cookie consent could not be completed automatically.";
+            : status.errorCode === 'GOLEM_CONSENT_REQUIRED' ? t('Consent could not be completed. Retry refresh.') : t('Could not load rankings. Retry refresh.');
+        if (status.errorCode === 'GOLEM_CONSENT_REQUIRED') state.title = t("Golem's cookie consent could not be completed automatically.");
     }
     else if (!groups.length) state.textContent = status?.state === 'ready' || (Array.isArray(rankings) && rankings.length)
-        ? 'No articles available.'
-        : 'No rankings yet. Select Refresh.';
+        ? t('No articles available.')
+        : t('No rankings yet. Select Refresh.');
     state.hidden = !state.textContent;
     container.appendChild(state);
     if (!groups.length) return;
@@ -180,17 +186,17 @@ export function renderPublisherRankings(container, rankings, articleMap, { statu
         header.className = 'publisher-ranking-header';
         const title = document.createElement('h2');
         title.className = 'publisher-ranking-title oj-heading-3';
-        title.textContent = group.label;
+        title.textContent = displayLabel(group);
         const captured = document.createElement('time');
         captured.className = 'publisher-ranking-captured oj-muted';
         if (group.capturedAt) {
             captured.dateTime = group.capturedAt;
-            captured.title = `Captured ${group.capturedAt}`;
+            captured.title = t('Captured {{date}}', { date: group.capturedAt });
             captured.textContent = formatDate(group.capturedAt);
         } else {
-            captured.textContent = 'Capture time unavailable';
+            captured.textContent = t('Capture time unavailable');
         }
-        const collection = compact ? createArticleTable({ label: `${publisherName} ${group.label}`, caption: `${publisherName} · ${group.label}, by publisher rank` }) : document.createElement('ol');
+        const collection = compact ? createArticleTable({ label: `${publisherName} ${title.textContent}`, caption: t('{{publisher}} · {{label}}, by publisher rank', { publisher: publisherName, label: title.textContent }) }) : document.createElement('ol');
         const list = compact ? collection.querySelector('tbody') : collection;
         list.className = compact ? 'publisher-ranking-list' : 'publisher-ranking-list cards';
         for (const item of group.items) {
@@ -204,7 +210,7 @@ export function renderPublisherRankings(container, rankings, articleMap, { statu
             const rank = document.createElement('span');
             rank.className = 'publisher-ranking-rank oj-mono';
             rank.textContent = `#${item.rank}`;
-            rank.title = `Rank ${item.rank}`;
+            rank.title = t('Rank {{rank}}', { rank: item.rank });
             card.querySelector('.meta').prepend(rank);
             const teaser = card.querySelector('.teaser');
             if (teaser && !article.teaser) teaser.hidden = true;
@@ -222,7 +228,7 @@ export function renderPublisherRankings(container, rankings, articleMap, { statu
                 external.disabled = false;
                 external.dataset.itemUrl = item.canonicalUrl;
                 for (const action of card.querySelectorAll('.article-save-btn, .article-dismiss-btn')) {
-                    action.title = 'Available when this article is in your RSS feeds';
+                    action.title = t('Available when this article is in your RSS feeds');
                 }
             }
             if (!compact) row.appendChild(fragment);

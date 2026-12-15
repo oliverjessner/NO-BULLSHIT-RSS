@@ -1,3 +1,4 @@
+import { countText, locale, t } from '../i18n.js';
 import { api } from '../api/client.js';
 import { dom } from '../ui/dom.js';
 import { closeDialog, openDialog } from '../ui/design-system.js';
@@ -15,7 +16,7 @@ function setStatus(message) {
 function reset() {
     dom.feedImport.urls.value = '';
     dom.feedImport.file.value = '';
-    dom.feedImport.fileName.textContent = 'No file selected';
+    dom.feedImport.fileName.textContent = t('No file selected');
     setStatus('');
 }
 
@@ -30,22 +31,22 @@ function open() {
 }
 
 function summary(result, parsed) {
-    const parts = [`${Number(result.imported || 0).toLocaleString('en-US')} imported`];
+    const parts = [t('{{total}} imported', { total: Number(result.imported || 0).toLocaleString(locale()) })];
     const duplicates = Number(result.duplicates || 0) + parsed.duplicates;
     const invalid = Number(result.invalid || 0) + parsed.invalid;
-    if (duplicates) parts.push(`${duplicates.toLocaleString('en-US')} already existed or duplicated`);
-    if (invalid) parts.push(`${invalid.toLocaleString('en-US')} invalid`);
-    if (result.failed) parts.push(`${Number(result.failed).toLocaleString('en-US')} failed`);
+    if (duplicates) parts.push(t('{{total}} already existed or duplicated', { total: duplicates.toLocaleString(locale()) }));
+    if (invalid) parts.push(t('{{total}} invalid', { total: invalid.toLocaleString(locale()) }));
+    if (result.failed) parts.push(t('{{total}} failed', { total: Number(result.failed).toLocaleString(locale()) }));
     return parts.join(' · ');
 }
 
 async function importUrls() {
     const parsed = parseArticleImportText(dom.feedImport.urls.value);
-    if (parsed.overflow) { setStatus('Maximum 500 URLs per import. Split the list into smaller files.'); return; }
-    if (!parsed.urls.length) { setStatus(parsed.invalid ? 'No valid HTTP(S) URLs found.' : 'Paste at least one article URL.'); return; }
+    if (parsed.overflow) { setStatus(t('Maximum 500 URLs per import. Split the list into smaller files.')); return; }
+    if (!parsed.urls.length) { setStatus(parsed.invalid ? t('No valid HTTP(S) URLs found.') : t('Paste at least one article URL.')); return; }
 
     dom.feedImport.confirm.disabled = true;
-    setStatus(`Importing ${parsed.urls.length.toLocaleString('en-US')} ${parsed.urls.length === 1 ? 'article' : 'articles'}…`);
+    setStatus(countText('importing', parsed.urls.length));
     try {
         const result = await api.importArticles(parsed.urls);
         const message = summary(result, parsed);
@@ -53,7 +54,7 @@ async function importUrls() {
         await onImported(result);
         toast.success(message);
     } catch (error) {
-        setStatus(`Import failed: ${error.message}`);
+        setStatus(t('Import failed: {{error}}', { error: error.message }));
     } finally {
         dom.feedImport.confirm.disabled = false;
     }
@@ -61,16 +62,17 @@ async function importUrls() {
 
 async function loadTextFile(file) {
     if (!file) return;
-    if (file.size > MAX_IMPORT_FILE_BYTES) { setStatus('TXT file is too large. Maximum size: 512 KB.'); return; }
-    if (!file.name.toLowerCase().endsWith('.txt') && file.type !== 'text/plain') { setStatus('Choose a plain .txt file.'); return; }
+    if (file.size > MAX_IMPORT_FILE_BYTES) { setStatus(t('TXT file is too large. Maximum size: 512 KB.')); return; }
+    if (!file.name.toLowerCase().endsWith('.txt') && file.type !== 'text/plain') { setStatus(t('Choose a plain .txt file.')); return; }
     try {
         const content = await file.text();
         dom.feedImport.urls.value = content;
         dom.feedImport.fileName.textContent = file.name;
         const parsed = parseArticleImportText(content);
-        setStatus(`${parsed.urls.length.toLocaleString('en-US')} valid ${parsed.urls.length === 1 ? 'URL' : 'URLs'} loaded${parsed.invalid ? ` · ${parsed.invalid} invalid` : ''}.`);
+        const loaded = parsed.urls.length === 1 ? t('1 valid URL loaded') : t('{{total}} valid URLs loaded', { total: parsed.urls.length.toLocaleString(locale()) });
+        setStatus([loaded, parsed.invalid && t('{{total}} invalid', { total: parsed.invalid })].filter(Boolean).join(' · ') + '.');
     } catch (error) {
-        setStatus(`Could not read file: ${error.message}`);
+        setStatus(t('Could not read file: {{error}}', { error: error.message }));
     }
 }
 

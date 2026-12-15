@@ -1,12 +1,12 @@
-const countFormat = new Intl.NumberFormat('en-US', { maximumFractionDigits: 1 });
-const percentFormat = new Intl.NumberFormat('en-US', { maximumFractionDigits: 1 });
+import { locale, t } from '../i18n.js';
+const formats = new Map(['de-DE', 'en-US'].map(key => [key, new Intl.NumberFormat(key, { maximumFractionDigits: 1 })]));
 
 export function analyticsNumber(value) {
-    return value !== null && value !== undefined && Number.isFinite(Number(value)) ? countFormat.format(Number(value)) : '—';
+    return value !== null && value !== undefined && Number.isFinite(Number(value)) ? formats.get(locale()).format(Number(value)) : '—';
 }
 
 export function analyticsPercent(value, { ratio = false } = {}) {
-    return value !== null && value !== undefined && Number.isFinite(Number(value)) ? `${percentFormat.format(Number(value) * (ratio ? 100 : 1))}%` : '—';
+    return value !== null && value !== undefined && Number.isFinite(Number(value)) ? `${formats.get(locale()).format(Number(value) * (ratio ? 100 : 1))}%` : '—';
 }
 
 export function analyticsChange(value) {
@@ -15,14 +15,14 @@ export function analyticsChange(value) {
 
 export function analyticsGrowth(value, previous, current) {
     if (value !== null && value !== undefined && Number.isFinite(Number(value))) return `${Number(value) > 0 ? '+' : ''}${analyticsPercent(value)}`;
-    return Number(previous) === 0 && Number(current) > 0 ? 'New · no baseline' : Number(previous) === 0 && Number(current) === 0 ? 'No change' : 'Unavailable';
+    return Number(previous) === 0 && Number(current) > 0 ? t('New · no baseline') : Number(previous) === 0 && Number(current) === 0 ? t('No change') : t('Unavailable');
 }
 
 export function analyticsSpan(value) {
     if (!Number.isFinite(Number(value)) || value === null || Number(value) < 0) return '—';
     const hours = Number(value) / 3600000;
     if (hours < 1) return `${analyticsNumber(Number(value) / 60000)} min`;
-    return hours < 48 ? `${analyticsNumber(hours)} h` : `${analyticsNumber(hours / 24)} days`;
+    return hours < 48 ? `${analyticsNumber(hours)} h` : t('{{total}} days', { total: analyticsNumber(hours / 24) });
 }
 
 export function analyticsRequestKey(section, params) {
@@ -37,7 +37,7 @@ export function sortAnalyticsRows(rows, key, direction = 'asc', accessor = row =
         // Unknown values remain last in either direction; absence is never zero.
         if (a === null || a === undefined) return b === null || b === undefined ? 0 : 1;
         if (b === null || b === undefined) return -1;
-        return sign * (typeof a === 'number' && typeof b === 'number' ? a - b : String(a).localeCompare(String(b), undefined, { numeric: true }));
+        return sign * (typeof a === 'number' && typeof b === 'number' ? a - b : String(a).localeCompare(String(b), locale(), { numeric: true }));
     });
 }
 

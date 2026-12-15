@@ -1,10 +1,11 @@
+import { t } from '../i18n.js';
 const native = globalThis.__TAURI__?.core;
 export const isDesktop = Boolean(native);
 
-export function normalizeDesktopError(error, command = 'desktop operation') {
+export function normalizeDesktopError(error, command = t('desktop operation')) {
     if (error instanceof Error) return error;
     const message = typeof error === 'string' ? error : error?.message;
-    return new Error(typeof message === 'string' && message.trim() ? message : `Native command ${command} failed.`);
+    return new Error(typeof message === 'string' && message.trim() ? message : t('Native command {{command}} failed.', { command }));
 }
 
 export function invokeDesktop(command, args = {}) {
@@ -29,7 +30,7 @@ export async function getAppMetadata() {
         return { appName, version };
     }
     const response = await fetch('/api/app-info');
-    if (!response.ok) throw new Error('Could not load application metadata.');
+    if (!response.ok) throw new Error(t('Could not load application metadata.'));
     return response.json();
 }
 

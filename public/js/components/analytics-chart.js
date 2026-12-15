@@ -1,10 +1,10 @@
+import { locale, t } from '../i18n.js';
 import { analyticsChartGeometry, analyticsNumber } from '../utils/analytics.js';
 import { formatDate } from '../utils/format.js';
 import { analyticsElement, createAnalyticsEmpty } from './analytics-metric.js';
 
 let nextChartId = 0;
 const chartCleanups = new WeakMap();
-const compactNumber = new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 1 });
 const NS = 'http://www.w3.org/2000/svg';
 const svgElement = (tag, attributes = {}, text) => {
     const node = document.createElementNS(NS, tag);
@@ -19,7 +19,8 @@ export function disposeAnalyticsCharts(root) {
     for (const chart of charts) { chartCleanups.get(chart)?.(); chartCleanups.delete(chart); }
 }
 
-export function createAnalyticsChart({ title, series = [], rank = false, description = '', showCaption = true, empty = 'No stored observations match these filters.' }) {
+export function createAnalyticsChart({ title, series = [], rank = false, description = '', showCaption = true, empty = t('No stored observations match these filters.') }) {
+    const compactNumber = new Intl.NumberFormat(locale(), { notation: 'compact', maximumFractionDigits: 1 });
     const figure = analyticsElement('figure', 'analytics-chart');
     const document = figure.ownerDocument;
     let width = 760;
@@ -27,13 +28,13 @@ export function createAnalyticsChart({ title, series = [], rank = false, descrip
     if (!geometry.observedCount) { figure.append(createAnalyticsEmpty(empty)); return figure; }
     const id = `analytics-chart-${++nextChartId}`;
     const bucketCount = new Set(geometry.series.flatMap(item => item.points.map(point => point.time))).size;
-    const summary = `${rank ? geometry.observedCount : bucketCount} ${rank ? 'captured appearances' : 'UTC date buckets'} across ${series.length} series. ${rank ? 'Rank 1 is at the top. Gaps indicate absence from an actual captured snapshot; points are observations, not pageviews.' : 'Lines connect article counts at their actual UTC timestamps. Empty dates do not establish continuous collection.'}`;
+    const summary = t('{{total}} {{unit}} across {{series}} series. {{description}}', { total: rank ? geometry.observedCount : bucketCount, unit: rank ? t('captured appearances') : t('UTC date buckets'), series: series.length, description: rank ? t('Rank 1 is at the top. Gaps indicate absence from an actual captured snapshot; points are observations, not pageviews.') : t('Lines connect article counts at their actual UTC timestamps. Empty dates do not establish continuous collection.') });
     const svg = svgElement('svg', { role: 'group', 'aria-labelledby': `${id}-title ${id}-description` });
     const plot = analyticsElement('div', 'analytics-chart-plot oj-scroll-area');
     plot.setAttribute('role', 'region');
-    plot.setAttribute('aria-label', `${title} chart; use arrow keys to inspect values, scroll horizontally on narrow windows`);
+    plot.setAttribute('aria-label', t('{{title}} chart; use arrow keys to inspect values, scroll horizontally on narrow windows', { title }));
     plot.tabIndex = 0; plot.append(svg);
-    const legend = analyticsElement('ul', 'analytics-chart-legend'); legend.setAttribute('aria-label', 'Chart series');
+    const legend = analyticsElement('ul', 'analytics-chart-legend'); legend.setAttribute('aria-label', t('Chart series'));
     geometry.series.forEach((item, index) => {
         const entry = analyticsElement('li', `analytics-series-${index % 8}`);
         const swatch = analyticsElement('span', 'analytics-chart-swatch'); swatch.setAttribute('aria-hidden', 'true');

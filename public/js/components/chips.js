@@ -1,3 +1,4 @@
+import { t } from '../i18n.js';
 export function createTopicChip(topic, { digest = false, activeSlug = '' } = {}) {
     const slug = String(topic?.slug || '').trim().toLowerCase();
     const label = String(topic?.label || slug || 'topic');
@@ -18,7 +19,7 @@ export function createTopicChip(topic, { digest = false, activeSlug = '' } = {})
     return chip;
 }
 
-export function createSourceChip({ name = 'Unknown source', logo = '', feedId = null } = {}, { digest = true } = {}) {
+export function createSourceChip({ name = t('Unknown source'), logo = '', feedId = null } = {}, { digest = true } = {}) {
     const chip = document.createElement('button');
     chip.type = 'button';
     chip.className = digest
@@ -26,7 +27,7 @@ export function createSourceChip({ name = 'Unknown source', logo = '', feedId = 
         : 'meta-source digest-source-chip is-clickable oj-tag';
     chip.dataset.action = 'filter-source';
     chip.dataset.sourceName = name;
-    chip.setAttribute('aria-label', `Filter feed by ${name}`);
+    chip.setAttribute('aria-label', t('Filter feed by {{source}}', { source: name }));
     if (feedId) chip.dataset.feedId = String(feedId);
     if (logo) {
         const image = document.createElement('img');

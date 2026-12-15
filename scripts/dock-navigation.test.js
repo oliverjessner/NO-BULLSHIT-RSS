@@ -21,6 +21,7 @@ test('Dock navigation consumes startup requests and remains responsive after err
     const url = new URL('../public/js/services/dock-navigation.js', import.meta.url);
     const toast = `data:text/javascript,${encodeURIComponent('export const toast = { error: message => globalThis.__dockErrors.push(message) };')}`;
     const source = (await readFile(url, 'utf8'))
+        .replace("'../i18n.js'", JSON.stringify(new URL('../i18n.js', url).href))
         .replace("'./desktop.js'", JSON.stringify(new URL('./desktop.js', url).href))
         .replace("'../ui/toast.js'", JSON.stringify(toast));
     const { initDockNavigation } = await import(`data:text/javascript,${encodeURIComponent(source)}`);

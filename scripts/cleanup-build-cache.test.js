@@ -412,11 +412,12 @@ test('protected data and release directories outside the checkout are never dele
     assert.ok(external.preservedReleases.some(item => item.path === outside && /inside the checkout/.test(item.reason)));
 });
 
-test('shares the desktop resource lock and preserves its inode', { skip: process.platform !== 'darwin' }, async t => {
+test('shares the desktop resource lock and preserves its inode', { skip: !['darwin', 'linux'].includes(process.platform) }, async t => {
     const f = await fixture(t);
     const filename = path.join(f.root, '.desktop-cache/desktop-resources.lock');
     const inode = (await lstat(filename)).ino;
-    const child = spawn('/usr/bin/lockf', ['-k', filename, process.execPath, '-e',
+    const [command, ...flags] = process.platform === 'linux' ? ['/usr/bin/flock'] : ['/usr/bin/lockf', '-k'];
+    const child = spawn(command, [...flags, filename, process.execPath, '-e',
         "process.stdin.resume(); process.stdout.write('ready\\n');"], { stdio: ['pipe', 'pipe', 'pipe'] });
     const closed = new Promise(resolve => child.once('close', resolve));
     await new Promise((resolve, reject) => { child.stdout.once('data', resolve); child.once('error', reject); });
@@ -431,4 +432,22 @@ test('shares the desktop resource lock and preserves its inode', { skip: process
     const { lock, ...realLockOptions } = f.options;
     await cleanupBuildCache({ ...realLockOptions, dryRun: false });
     assert.equal((await lstat(filename)).ino, inode);
+});
+
+test('cleanup defaults to removal, previews without changes and preserves Tauri bundles', async t => {
+    const { runCleanup } = await import('./cleanup.js');
+    const f = await fixture(t);
+    const files = ['src-tauri/target/release/bundle/macos/Example.app/Contents/Info.plist',
+        'src-tauri/target/aarch64-apple-darwin/release/bundle/dmg/retry.dmg'];
+    for (const file of files) await f.put(file);
+    const cache = 'src-tauri/target/release/deps/cache';
+    await f.put(cache);
+    const clean = options => cleanupBuildCache({ ...f.options, ...options });
+    assert.match(await runCleanup(['--help'], clean), /npm run cleanup/);
+    await assert.rejects(runCleanup(['--unknown'], clean), /Unknown option/);
+    assert.match(await runCleanup(['--dry-run'], clean), /Would remove/);
+    assert.ok(await exists(path.join(f.root, cache)));
+    assert.match(await runCleanup([], clean), /Removed/);
+    assert.equal(await exists(path.join(f.root, cache)), false);
+    for (const file of files) assert.ok(await exists(path.join(f.root, file)));
 });

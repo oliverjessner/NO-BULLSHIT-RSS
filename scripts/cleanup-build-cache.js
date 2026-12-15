@@ -229,6 +229,22 @@ function activeBuildProcess(commands) {
     });
 }
 
+// Keep local Tauri bundles, including cross-compiled builds. Never follow
+// symlinks while finding which parts of target can be removed as a whole.
+async function splitTarget(root, relative, skipped) {
+    const children = await readdir(path.join(root, relative), { withFileTypes: true });
+    const before = skipped.length;
+    const paths = [];
+    for (const item of children) {
+        const child = `${relative}/${item.name}`;
+        if (item.isDirectory() && item.name === 'bundle') {
+            skipped.push({ path: child, reason: 'Local Tauri bundle' });
+        } else if (item.isDirectory()) paths.push(...await splitTarget(root, child, skipped));
+        else if (!item.isSymbolicLink()) paths.push(child);
+    }
+    return skipped.length === before ? [relative] : paths;
+}
+
 export async function planBuildCacheCleanup({ directory = projectDirectory, env = process.env, processCommands, processRecords, getRelease = githubRelease } = {}) {
     const root = await inspectProject(directory);
     const candidates = [...generatedDirectories, ...generatedFiles];
@@ -249,6 +265,8 @@ export async function planBuildCacheCleanup({ directory = projectDirectory, env 
         const absolute = path.join(root, relative);
         if (protectedDirectories.some(protectedPath => overlaps(absolute, protectedPath))) {
             skipped.push({ path: relative, reason: 'contains protected application data or release output' });
+        } else if (relative === 'src-tauri/target') {
+            targets.push(...await splitTarget(root, relative, skipped));
         } else targets.push(relative);
     }
     const releases = await planOldReleases(root, env, getRelease);
@@ -284,7 +302,10 @@ async function withDesktopResourceLock(root, operation) {
     await inspectPath(root, lockPath);
     // Keep the same inode used by prepare-desktop.js and build.rs. The holder
     // exits on stdin EOF, releasing its BSD flock after our operation finishes.
-    const child = spawn('/usr/bin/lockf', ['-t', '0', '-k', path.join(root, lockPath), process.execPath, '-e',
+    const [executable, ...flags] = process.platform === 'linux'
+        ? ['/usr/bin/flock', '--nonblock']
+        : ['/usr/bin/lockf', '-t', '0', '-k'];
+    const child = spawn(executable, [...flags, path.join(root, lockPath), process.execPath, '-e',
         "process.stdin.on('end', () => process.exit(0)); process.stdin.resume(); process.stdout.write('CACHE_LOCK_READY\\n');"],
     { stdio: ['pipe', 'pipe', 'pipe'] });
     const closed = new Promise(resolve => child.once('close', resolve));

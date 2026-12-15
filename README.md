@@ -224,6 +224,9 @@ Backend/unit checks and browser fixtures also run on Linux. On Linux, install br
 | `npm run dev` | Start the Tauri desktop app. |
 | `npm run dev:web` | Start the backend/web development server (`dev:server` remains available). |
 | `npm run build` | Create the macOS ARM64 app and DMG (`dist:mac` remains available). |
+| `npm run cleanup` | Remove generated files. [Preview and release safeguards](docs/cleanup.md) |
+| `npm run cleanup -- --dry-run` | Preview removals and file sizes. |
+| `npm run cleanup -- --help` | Show cleanup options. |
 | `npm run build:check` | Prepare the runtime, then compile/link the desktop app without an installer. |
 | `npm run check:versions` | Check application version consistency. |
 | `npm run check:syntax` | Check JavaScript syntax without running the app. |

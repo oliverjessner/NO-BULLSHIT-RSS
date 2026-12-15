@@ -5,20 +5,18 @@ After the GitHub upload and Homebrew publication both succeed, `publish.sh` runs
 Preview the removal plan, file-content sizes and reasons for retaining releases:
 
 ```sh
-npm run cleanup:build-cache
+npm run cleanup -- --dry-run
 ```
 
-The default is a dry-run. To remove the eligible files:
+Remove eligible files with `npm run cleanup`. Show options with `npm run cleanup -- --help`.
 
-```sh
-npm run cleanup:build-cache -- --apply
-```
+The existing `npm run cleanup:build-cache` command still defaults to a preview. Its explicit `-- --apply` option still removes files.
 
 The following paths are disposable. Keep personal files outside these directories:
 
 | Path | Generated contents |
 | --- | --- |
-| `src-tauri/target/` | Rust builds and intermediate app/DMG bundles |
+| `src-tauri/target/` | Rust builds outside Tauri `bundle` directories |
 | `src-tauri/resources/runtime/` | Prepared application sources, Node licenses and production dependencies |
 | `src-tauri/binaries/rss-node-aarch64-apple-darwin` and its `.tmp` file | Prepared Node sidecar |
 | `src-tauri/gen/` | Generated Tauri schemas |
@@ -43,7 +41,7 @@ Custom release output must be inside the checkout. Outside paths are retained. I
 
 ## Protection and verification
 
-Cleanup checks the package name, Cargo package and Git checkout root. Before deleting anything, it rejects Git-versioned files in its removal list and symlinks at any target or parent. Symlinks inside a disposable directory are unlinked without following their destinations. Removal plans are rebuilt under the same resource lock used by desktop preparation and `build.rs`; paths and Git state are checked again before deletion. Verified DMGs are hashed again immediately before removal.
+Cleanup checks the package name, Cargo package and Git checkout root. Before deleting anything, it rejects Git-versioned files in its removal list and symlinks at any target or parent. Symlinks inside a disposable directory are unlinked without following their destinations. Removal plans are rebuilt under the same resource lock used by desktop preparation and `build.rs`; paths and Git state are checked again before deletion. Verified DMGs are hashed again immediately before removal. Cleanup acquires the resource lock with `lockf` on macOS and `flock` on Linux.
 
 Active Rust/Tauri builds, binaries running from this checkout's `src-tauri/target/` and the checkout's Node sidecar cause cleanup to skip removal. The report identifies the blocking process by PID and executable path. Target and sidecar checks use the executable field reported by `ps`, so path mentions in search commands, editor arguments or inline source do not block cleanup. The installed app and binaries from other checkouts are outside the target/sidecar check. Databases, rules, publisher sessions, backups, `.env`, source, icons, product screenshots and the checkout's `node_modules` are retained. Configured `DB_PATH`, `TOPIC_RULES_FILE_PATH`, `NBS_RANKING_SESSION_DIR`, `RSS_DATA_DIR` and `SERVER_LOG_PATH` protect overlapping targets, even if configured inside generated output. Global Cargo, npm, Homebrew and system caches are untouched.
 

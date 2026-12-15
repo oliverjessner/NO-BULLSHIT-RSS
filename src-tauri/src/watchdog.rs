@@ -50,7 +50,18 @@ impl Notice {
         if self.count == 1 {
             self.title.clone()
         } else {
-            format!("{} (+{} more matches)", self.title, self.count - 1)
+            let suffix = if crate::GERMAN.load(std::sync::atomic::Ordering::Relaxed) {
+                if self.count == 2 {
+                    "weiterer Treffer"
+                } else {
+                    "weitere Treffer"
+                }
+            } else if self.count == 2 {
+                "more match"
+            } else {
+                "more matches"
+            };
+            format!("{} (+{} {suffix})", self.title, self.count - 1)
         }
     }
 }

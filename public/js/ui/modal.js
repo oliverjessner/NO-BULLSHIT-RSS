@@ -1,3 +1,4 @@
+import { t } from '../i18n.js';
 import { api } from '../api/client.js';
 import { dom } from './dom.js';
 import { store } from '../state/store.js';
@@ -12,7 +13,7 @@ let openRequest = 0;
 let onSaved = async () => {};
 
 function close() {
-    closeDialog(dom.modal.backdrop, 'cancel');
+    closeDialog(dom.modal.backdrop, t('cancel'));
 }
 
 async function renderExisting(lists) {
@@ -25,7 +26,7 @@ async function renderExisting(lists) {
         const label = document.createElement('span'); label.textContent = list.name;
         const remove = document.createElement('button'); remove.type = 'button'; remove.className = 'modal-chip-remove oj-icon-button';
         const icon = document.createElement('i'); icon.className = 'fa-solid fa-xmark'; icon.setAttribute('aria-hidden', 'true'); remove.appendChild(icon);
-        remove.dataset.action = 'remove-list'; remove.dataset.listId = String(list.id); remove.setAttribute('aria-label', `Remove ${list.name} from selected articles`);
+        remove.dataset.action = 'remove-list'; remove.dataset.listId = String(list.id); remove.setAttribute('aria-label', t('Remove {{name}} from selected articles', { name: list.name }));
         chip.append(dot, label, remove); fragment.appendChild(chip);
     }
     dom.modal.existing.appendChild(fragment);
@@ -37,7 +38,7 @@ export async function openListModal(ids) {
     const requestId = ++openRequest;
     const opener = document.activeElement;
     pendingIds = normalized;
-    clear(dom.modal.select); option(dom.modal.select, '', 'Choose list');
+    clear(dom.modal.select); option(dom.modal.select, '', t('Choose list'));
     let existing;
     try {
         const payload = await api.articleLists(normalized);
@@ -46,7 +47,7 @@ export async function openListModal(ids) {
     if (requestId !== openRequest) return;
     const existingIds = new Set(existing.map(list => String(list.id)));
     for (const list of store.reference.lists) {
-        const node = option(dom.modal.select, list.id, existingIds.has(String(list.id)) ? `${list.name} (already)` : list.name);
+        const node = option(dom.modal.select, list.id, existingIds.has(String(list.id)) ? t('{{name}} (already)', { name: list.name }) : list.name);
         node.disabled = existingIds.has(String(list.id));
     }
     await renderExisting(existing);
@@ -70,13 +71,13 @@ export function initModal(options = {}) {
         if (!remove) return;
         remove.disabled = true;
         try { await api.removeFromList(remove.dataset.listId, pendingIds); await openListModal(pendingIds); }
-        catch (error) { remove.disabled = false; toast.error(`Remove from list failed: ${error.message}`); }
+        catch (error) { remove.disabled = false; toast.error(t('Remove from list failed: {{error}}', { error: error.message })); }
     });
     dom.modal.confirm.addEventListener('click', async () => {
         const listId = dom.modal.select.value;
-        if (!listId || !pendingIds.length) { toast.info('Please choose a list.'); return; }
+        if (!listId || !pendingIds.length) { toast.info(t('Please choose a list.')); return; }
         dom.modal.confirm.disabled = true;
-        try { await api.addToList(listId, pendingIds); close(); await onSaved(); toast.success('Saved to list'); }
+        try { await api.addToList(listId, pendingIds); close(); await onSaved(); toast.success(t('Saved to list')); }
         catch (error) { toast.error(error.message); }
         finally { dom.modal.confirm.disabled = false; }
     });

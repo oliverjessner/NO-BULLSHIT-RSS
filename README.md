@@ -13,6 +13,8 @@ Your feeds, saved articles and reading lists stay on your Mac, without subscript
 ![Compact feed showing articles from multiple sources with search, filters and save controls](public/images/mockups/feed_compact.webp)
 
 Add your RSS feeds in Settings, then browse new articles or catch up through a daily, weekly or monthly digest.
+
+Under **Settings → General**, choose English or Deutsch, select System, Light or Dark, or open About. Changes apply immediately and are saved locally.
 Save useful articles to reading lists and create keyword alerts for subjects you follow closely.
 
 ## What it does

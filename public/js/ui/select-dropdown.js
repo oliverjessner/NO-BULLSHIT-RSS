@@ -1,3 +1,4 @@
+import { t } from '../i18n.js';
 // Native selects retain form/data state; OJ owns the visible menu and keyboard behavior.
 const dropdowns = new WeakMap();
 
@@ -44,8 +45,6 @@ function enhance(select) {
         label.id ||= `${select.id}-label-${index}`;
         label.htmlFor = trigger.id;
     });
-    const name = select.getAttribute('aria-label') || labels.map(label => label.textContent.trim()).join(' ') || 'Choose option';
-    menu.setAttribute('aria-label', name);
     if (labels.length) trigger.setAttribute('aria-labelledby', [...labels.map(label => label.id), valueLabel.id].join(' '));
     const hidden = select.hidden;
     const autofocus = select.autofocus;
@@ -60,6 +59,8 @@ function enhance(select) {
         if (trigger.getAttribute('aria-expanded') === 'true') trigger.click();
     }
     function sync() {
+        const name = select.getAttribute('aria-label') || labels.map(label => (label.querySelector('.oj-sr-only') || label).textContent.trim()).join(' ') || t('Choose option');
+        menu.setAttribute('aria-label', name);
         const options = [...select.options];
         const nextKey = JSON.stringify(options.map(option => [option.value, option.textContent, option.disabled || option.parentElement.disabled, option.hidden]));
         let focusAfterSync;
@@ -90,7 +91,7 @@ function enhance(select) {
                 focusAfterSync = enabled.find(item => item.dataset.ojValue === focused.dataset.ojValue) || enabled[0] || trigger;
             }
         }
-        valueLabel.textContent = select.selectedOptions[0]?.textContent || 'Choose option';
+        valueLabel.textContent = select.selectedOptions[0]?.textContent || t('Choose option');
         if (!labels.length) trigger.setAttribute('aria-label', `${name}: ${valueLabel.textContent}`);
         [...menu.children].forEach((item, index) => item.setAttribute('aria-checked', String(index === select.selectedIndex)));
         if (select.disabled) close();

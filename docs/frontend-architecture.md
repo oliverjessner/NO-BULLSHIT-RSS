@@ -8,6 +8,7 @@ The frontend uses HTML, CSS, native browser modules, and Tauri's system WebKit r
 
 ```text
 public/app.js                 bootstrap, view orchestration, live-update routing
+public/js/i18n.js, de.js      local i18next instance and German translations
 public/js/api/client.js       the only HTTP API boundary
 public/js/state/store.js      shared state and indexed reference data
 public/js/views/              Feed, Digest, and Settings lifecycles
@@ -17,7 +18,9 @@ public/js/ui/                 design system, cached DOM, navigation, and app act
 public/js/utils/              DOM, formatting, and data helpers
 ```
 
-The startup path initializes only shared services and Feed. Digest and Settings use dynamic imports and initialize on their first activation. Each view binds its events once and aborts requests that are no longer useful when appropriate.
+Startup mounts OJ's `createAppSettings` once alongside shared services, Feed and Watchdog. It owns `oj-theme` and `oj-language`. The early theme script uses the same theme key. Its `onAbout` callback and the native menu share one dialog. The initial `language()` and `oj:languagechange` drive i18next, the document language, view rendering and native menus. Static English text and accessible labels in the original markup act as translation keys. Dynamic UI copy uses `t()` at render time. Feed data and form values stay outside the translation catalog.
+
+Digest and Settings use dynamic imports and initialize on their first activation. Each view binds its events once and aborts requests that are no longer useful when appropriate.
 
 `public/app.js` changed from 3,838 lines / 132,394 bytes to 152 lines / 5,370 bytes. All non-test frontend JavaScript is 1,422 lines / 85,985 bytes, a 35.1% source-size reduction from the former monolith.
 

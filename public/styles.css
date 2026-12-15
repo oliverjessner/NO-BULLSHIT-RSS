@@ -1428,18 +1428,10 @@ html.is-desktop .dashboard-layout.is-viewer-open .article-viewer {
 
 .settings-cosmetics-content {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    min-inline-size: 0;
     gap: var(--space-24);
     max-inline-size: var(--size-settings-panel-column-max);
-}
-
-.settings-cosmetics-card {
-    gap: var(--space-18);
-}
-
-.settings-cosmetics-actions {
-    display: flex;
-    align-items: center;
-    justify-content: flex-start;
 }
 
 .settings-feeds-left .status-line {
@@ -1951,9 +1943,9 @@ body:has(.view-watchdog.is-active) > .app-header { flex-shrink: 0; }
     .watchdog-sidebar { max-block-size: min(10rem, 20dvh); }
     #watchdog-rules { grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); }
     .watchdog-all { grid-column: 1 / -1; }
-    .watchdog-header { padding: var(--oj-space-3); gap: var(--oj-space-2); }
+    .watchdog-header { padding: var(--oj-space-3); gap: var(--oj-space-2); flex-wrap: wrap; }
     .watchdog-header h1 { font-size: var(--oj-text-xl); }
-    .watchdog-header-actions { gap: var(--oj-space-2); }
+    .watchdog-header-actions { gap: var(--oj-space-2); margin-inline-start: auto; }
     .watchdog-match { padding: var(--oj-space-4); }
     .watchdog-filters { padding: var(--oj-space-3); gap: var(--oj-space-2); }
     .watchdog-filters > .select-dropdown { min-inline-size: 0; flex-basis: 7rem; }

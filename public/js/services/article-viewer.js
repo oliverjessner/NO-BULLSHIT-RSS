@@ -1,3 +1,4 @@
+import { t } from '../i18n.js';
 import { dom } from '../ui/dom.js';
 import { store } from '../state/store.js';
 import { STORAGE_KEYS } from '../config.js';
@@ -5,7 +6,7 @@ import { hide, setPressed, show, text } from '../utils/dom.js';
 import { normalizeArticleUrl } from '../utils/format.js';
 import { createViewerSync, invokeDesktop, isDesktop, openBrowser } from './desktop.js';
 
-const viewerState = { open: false, url: null, articleId: null, title: 'Article viewer', message: '' };
+const viewerState = { open: false, url: null, articleId: null, title: t('Article viewer'), message: '' };
 const viewerContexts = { main: dom.viewer.feed, digest: dom.viewer.digest, rankings: dom.viewer.rankings, analytics: dom.viewer.analytics };
 let lastNativePayload;
 let nativeViewportRevision = 0;
@@ -144,7 +145,7 @@ export function renderViewer() {
         } else {
             context.frame.removeAttribute('src'); context.frame.removeAttribute('data-loaded-url');
             context.frame.style.removeProperty('block-size');
-            hide(context.frame); text(context.message, viewerState.message || 'No article selected.'); show(context.message);
+            hide(context.frame); text(context.message, viewerState.message || t('No article selected.')); show(context.message);
         }
     }
     setPressed(dom.viewer.widthOptions, option => option.dataset.viewerWidth === store.ui.viewerWidth);
@@ -159,8 +160,8 @@ export function openArticle(id) {
     viewerState.open = true;
     viewerState.articleId = Number(article.id);
     viewerState.url = normalizeArticleUrl(article.url);
-    viewerState.title = String(article.title || 'Untitled');
-    viewerState.message = viewerState.url ? '' : 'This article has no valid URL for the in-app viewer.';
+    viewerState.title = String(article.title || t('Untitled'));
+    viewerState.message = viewerState.url ? '' : t('This article has no valid URL for the in-app viewer.');
     renderViewer();
     // Narrower split rows can move the selected article beyond its old page
     // position. Reveal it once when opening, preserving later Feed browsing.
@@ -172,12 +173,12 @@ export function openExternal(id, fallbackUrl = '') {
     const url = normalizeArticleUrl(article?.url || fallbackUrl);
     if (url) { void openBrowser(url).catch(console.error); return; }
     viewerState.open = true; viewerState.articleId = Number(article?.id) || null; viewerState.url = null;
-    viewerState.title = article?.title || 'Untitled'; viewerState.message = 'This article has no valid URL to open externally.';
+    viewerState.title = article?.title || t('Untitled'); viewerState.message = t('This article has no valid URL to open externally.');
     renderViewer();
 }
 
 export function closeViewer() {
-    Object.assign(viewerState, { open: false, url: null, articleId: null, title: 'Article viewer', message: '' });
+    Object.assign(viewerState, { open: false, url: null, articleId: null, title: t('Article viewer'), message: '' });
     renderViewer();
 }
 

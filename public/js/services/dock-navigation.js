@@ -1,3 +1,4 @@
+import { t } from '../i18n.js';
 import { invokeDesktop, isDesktop } from './desktop.js';
 import { toast } from '../ui/toast.js';
 
@@ -7,7 +8,7 @@ export function initDockNavigation(navigate) {
     if (!isDesktop) return () => {};
     let disposed = false, running = false, pending = false;
     const report = error => {
-        if (!disposed) toast.error(`Could not open Dock section: ${error.message}`);
+        if (!disposed) toast.error(t('Could not open Dock section: {{error}}', { error: error.message }));
     };
     async function consume() {
         pending = true;

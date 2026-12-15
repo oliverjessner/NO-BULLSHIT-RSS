@@ -1,3 +1,4 @@
+import { t } from '../i18n.js';
 import { normalizePublisherRankings, normalizeTopArticles } from '../components/publisher-rankings.js';
 
 const FORMATS = {
@@ -35,11 +36,11 @@ export async function fetchAllTopArticles(fetchPage) {
         const payload = await fetchPage({ limit: 100, ...(cursor ? { cursor } : {}) });
         if (payload?.medium !== 'all' || !Array.isArray(payload.items) || typeof payload.hasMore !== 'boolean'
             || (payload.hasMore && (typeof payload.nextCursor !== 'string' || !payload.nextCursor.trim()))) {
-            throw new Error('Invalid top articles export response.');
+            throw new Error(t('Invalid top articles export response.'));
         }
         items.push(...payload.items);
         if (!payload.hasMore) return { ...payload, items: mergeTopArticles(items) };
-        if (cursors.has(payload.nextCursor)) throw new Error('Top articles export pagination did not advance.');
+        if (cursors.has(payload.nextCursor)) throw new Error(t('Top articles export pagination did not advance.'));
         cursor = payload.nextCursor;
         cursors.add(cursor);
     }
@@ -124,9 +125,9 @@ function csv(articles) {
 }
 
 export function createRankingsExport(format, { payload, exportedAt = new Date() } = {}) {
-    if (!Object.hasOwn(FORMATS, format)) throw new Error(`Unsupported export format: ${format}`);
+    if (!Object.hasOwn(FORMATS, format)) throw new Error(t('Unsupported export format: {{format}}', { format }));
     if (!payload || typeof payload.medium !== 'string' || !payload.medium || !Array.isArray(payload.medium === 'all' ? payload.items : payload.rankings)) {
-        throw new Error('Invalid rankings export response.');
+        throw new Error(t('Invalid rankings export response.'));
     }
     const mediumName = payload.medium === 'all' ? 'All media' : payload.media?.find(item => item.id === payload.medium)?.name || payload.medium;
     const articles = exportArticles(payload, mediumName);

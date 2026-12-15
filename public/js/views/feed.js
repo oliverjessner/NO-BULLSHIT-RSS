@@ -1,3 +1,4 @@
+import { countText, locale, t } from '../i18n.js';
 import { api } from '../api/client.js';
 import { renderFeedArticles } from '../components/feed-articles.js';
 import { handleArticleTableKeydown } from '../components/article-table.js';
@@ -35,9 +36,9 @@ function exportSnapshot() {
     const params = new URLSearchParams(requestKey());
     for (const [name, value] of [...params]) if (!value) params.delete(name);
     const noTopic = params.get('noTopic') === 'true';
-    const topic = dom.feed.topicFilter.value && !noTopic ? filterLabel(dom.feed.topicFilter, 'Topic') : null;
-    const source = dom.feed.sourceFilter.value ? filterLabel(dom.feed.sourceFilter, 'Source') : null;
-    const list = dom.feed.listFilter.value ? filterLabel(dom.feed.listFilter, 'List') : null;
+    const topic = dom.feed.topicFilter.value && !noTopic ? filterLabel(dom.feed.topicFilter, t('Topic')) : null;
+    const source = dom.feed.sourceFilter.value ? filterLabel(dom.feed.sourceFilter, t('Source')) : null;
+    const list = dom.feed.listFilter.value ? filterLabel(dom.feed.listFilter, t('List')) : null;
     return {
         params,
         filters: {
@@ -58,9 +59,9 @@ async function exportFeed(format) {
         const articles = await fetchAllFeedArticles(params => api.articles(params.toString()), snapshot.params);
         const artifact = createFeedExport(format, { articles, filters: snapshot.filters, filterLabels: snapshot.filterLabels });
         if (!await downloadExport(artifact)) return;
-        toast.success(`Exported ${articles.length.toLocaleString('en-US')} ${articles.length === 1 ? 'article' : 'articles'}.`);
+        toast.success(countText('articlesExported', articles.length));
     } catch (error) {
-        toast.error(`Export failed: ${error.message}`);
+        toast.error(t('Export failed: {{error}}', { error: error.message }));
     }
 }
 
@@ -72,9 +73,9 @@ function renderFilterSelect(select, defaultLabel, values, label, value) {
 }
 
 export function refreshFeedReferences() {
-    renderFilterSelect(dom.feed.sourceFilter, 'Source: All', store.reference.feeds, feed => `Source: ${feed.name}`, feed => String(feed.id));
-    renderFilterSelect(dom.feed.listFilter, 'List: All', store.reference.lists, list => `List: ${list.name}`, list => String(list.id));
-    renderFilterSelect(dom.feed.topicFilter, 'Topic: All', [{ slug: NO_TOPIC_VALUE, label: 'None' }, ...store.reference.topics], topic => `Topic: ${topic.label || topic.slug}`, topic => topic.slug);
+    renderFilterSelect(dom.feed.sourceFilter, t('Source: All'), store.reference.feeds, feed => t('Source: {{name}}', { name: feed.name }), feed => String(feed.id));
+    renderFilterSelect(dom.feed.listFilter, t('List: All'), store.reference.lists, list => t('List: {{name}}', { name: list.name }), list => String(list.id));
+    renderFilterSelect(dom.feed.topicFilter, t('Topic: All'), [{ slug: NO_TOPIC_VALUE, label: t('None') }, ...store.reference.topics], topic => t('Topic: {{name}}', { name: topic.label || topic.slug }), topic => topic.slug);
     renderFilterChips();
 }
 
@@ -86,9 +87,9 @@ function activeFilters() {
     const filters = [];
     const query = normalizeSearch(dom.feed.search.value, CONFIG.MAX_SEARCH_QUERY_LENGTH);
     if (query) filters.push(['query', `“${query}”`]);
-    if (dom.feed.topicFilter.value) filters.push(['topic', filterLabel(dom.feed.topicFilter, 'Topic')]);
-    if (dom.feed.sourceFilter.value) filters.push(['source', filterLabel(dom.feed.sourceFilter, 'Source')]);
-    if (dom.feed.listFilter.value) filters.push(['list', filterLabel(dom.feed.listFilter, 'List')]);
+    if (dom.feed.topicFilter.value) filters.push(['topic', filterLabel(dom.feed.topicFilter, t('Topic'))]);
+    if (dom.feed.sourceFilter.value) filters.push(['source', filterLabel(dom.feed.sourceFilter, t('Source'))]);
+    if (dom.feed.listFilter.value) filters.push(['list', filterLabel(dom.feed.listFilter, t('List'))]);
     if (dom.feed.bullshitFilter.value !== 'all') filters.push(['bullshit', filterLabel(dom.feed.bullshitFilter, 'Bullshit')]);
     return filters;
 }
@@ -100,7 +101,7 @@ function renderFilterChips() {
     for (const [key, label] of filters) {
         const chip = document.createElement('button'); chip.type = 'button'; chip.className = 'active-filter-chip oj-tag';
         const icon = document.createElement('i'); icon.className = 'fa-solid fa-xmark'; icon.setAttribute('aria-hidden', 'true');
-        chip.dataset.filterKey = key; chip.append(document.createTextNode(label), icon); chip.setAttribute('aria-label', `Remove ${label} filter`); fragment.appendChild(chip);
+        chip.dataset.filterKey = key; chip.append(document.createTextNode(label), icon); chip.setAttribute('aria-label', t('Remove {{label}} filter', { label })); fragment.appendChild(chip);
     }
     dom.feed.filterChips.replaceChildren(fragment);
     dom.feed.filterRow.classList.toggle('hide', filters.length === 0);
@@ -109,7 +110,7 @@ function renderFilterChips() {
 function renderPagination() {
     dom.feed.loadMore.classList.toggle('hide', !store.feed.hasMore);
     dom.feed.loadMore.disabled = store.feed.loadingMore;
-    text(dom.feed.loadMore, store.feed.loadingMore ? 'Loading more…' : 'Load more');
+    text(dom.feed.loadMore, store.feed.loadingMore ? t('Loading more…') : t('Load more'));
 }
 
 function renderArticles(articles, { append = false, key = '' } = {}) {
@@ -126,7 +127,7 @@ function renderArticles(articles, { append = false, key = '' } = {}) {
     });
     renderedLayout = store.ui.listLayout;
     store.feed.requestKey = key; store.feed.fingerprint = fingerprint;
-    if (!articles.length) { text(dom.feed.state, dom.feed.bullshitFilter.value === 'bullshit' ? 'No bullshit found.' : 'Nothing found, try other search input or delete all'); show(dom.feed.state); }
+    if (!articles.length) { text(dom.feed.state, dom.feed.bullshitFilter.value === 'bullshit' ? t('No bullshit found.') : t('Nothing found, try other search input or delete all')); show(dom.feed.state); }
     else hide(dom.feed.state);
     focusArticle(store.feed.focusedArticleId);
     renderViewer();
@@ -136,9 +137,16 @@ export function renderFeedLayout() {
     if (store.feed.initialized) renderArticles(store.feed.articles, { key: store.feed.requestKey });
 }
 
+let unreadCount;
+function renderFeedCount() {
+    if (unreadCount === undefined) return;
+    text(dom.feed.count, unreadCount === null ? t('Unread count unavailable') : t('{{total}} unread', { total: unreadCount.toLocaleString(locale()) }));
+}
+
 export async function loadFeedCount() {
-    try { const stats = await api.articleStats(); text(dom.feed.count, `${Number(stats?.unread || 0).toLocaleString('en-US')} unread`); }
-    catch { text(dom.feed.count, 'Unread count unavailable'); }
+    try { unreadCount = Number((await api.articleStats())?.unread || 0); }
+    catch { unreadCount = null; }
+    renderFeedCount();
 }
 
 export async function loadArticles({ append = false, showLoading = true, force = false } = {}) {
@@ -181,8 +189,8 @@ export async function loadArticles({ append = false, showLoading = true, force =
         await loadFeedCount();
     } catch (error) {
         if (isAbortError(error) || requestId !== store.feed.requestId) return;
-        if (append) toast.error(`Could not load more articles: ${error.message}`);
-        else { text(dom.feed.state, `Error: ${error.message}`); show(dom.feed.state); store.feed.needsRefresh = true; }
+        if (append) toast.error(t('Could not load more articles: {{error}}', { error: error.message }));
+        else { text(dom.feed.state, t('Error: {{error}}', { error: error.message })); show(dom.feed.state); store.feed.needsRefresh = true; }
     } finally {
         if (store.feed.requestController === controller) store.feed.requestController = null;
         store.feed.loadingMore = false; hide(dom.feed.loading); renderPagination();
@@ -208,8 +216,8 @@ async function dismiss(id) {
     if (!store.feed.articles.length) renderArticles([], { key: store.feed.requestKey });
     try {
         await api.dismissArticle(normalized, true); await loadFeedCount();
-        toast.success('Article dismissed', { actionLabel: 'Undo', onAction: async () => { await api.dismissArticle(normalized, false); store.feed.needsRefresh = true; await loadArticles({ showLoading: false, force: true }); } });
-    } catch (error) { store.feed.needsRefresh = true; await loadArticles({ showLoading: false, force: true }); toast.error(`Dismiss failed: ${error.message}`); }
+        toast.success(t('Article dismissed'), { actionLabel: t('Undo'), onAction: async () => { await api.dismissArticle(normalized, false); store.feed.needsRefresh = true; await loadArticles({ showLoading: false, force: true }); } });
+    } catch (error) { store.feed.needsRefresh = true; await loadArticles({ showLoading: false, force: true }); toast.error(t('Dismiss failed: {{error}}', { error: error.message })); }
 }
 
 export async function applyTopicFilter(slug, { switchView = false } = {}) {
@@ -301,6 +309,14 @@ export async function initFeed() {
     if (initialized) return;
     initialized = true; store.feed.initialized = true; bindEvents(); refreshFeedReferences();
     await loadArticles({ force: true });
+}
+
+export function translateFeed() {
+    refreshFeedReferences();
+    renderedLayout = null;
+    renderFeedLayout();
+    renderPagination();
+    renderFeedCount();
 }
 
 export async function activateFeed() { if (store.feed.needsRefresh) await loadArticles({ showLoading: false, force: true }); }

@@ -1,3 +1,7 @@
+# 2.3.0
+
+- Add shared OJ settings with System, Light and Dark themes, the About dialog and instant English/German switching across the reader and macOS menus.
+
 # 2.2.1
 
 - Open Feed, Digest, Most read, Watchdog, Analytics and Settings from the macOS Dock menu.

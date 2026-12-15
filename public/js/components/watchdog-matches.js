@@ -1,3 +1,4 @@
+import { t } from '../i18n.js';
 import { createArticleTable } from './article-table.js';
 import { formatDate, formatTriageTime } from '../utils/format.js';
 
@@ -9,11 +10,11 @@ const node = (tag, className, text) => {
 };
 
 export function createWatchdogMatch(match, { compact = false } = {}) {
-    const title = match.title || 'Untitled article';
+    const title = match.title || t('Untitled article');
     const card = node(compact ? 'tr' : 'article', compact ? 'watchdog-match watchdog-table-row feed-table-row' : 'watchdog-match oj-panel');
     card.dataset.matchId = match.id;
     card.tabIndex = 0;
-    card.setAttribute('aria-label', `Open ${title}`);
+    card.setAttribute('aria-label', t('Open {{title}}', { title }));
     card.classList.toggle('is-unread', !match.readAt);
     const button = (label, action, className = 'oj-button oj-button-ghost', icon) => {
         const element = node('button', className);
@@ -33,16 +34,16 @@ export function createWatchdogMatch(match, { compact = false } = {}) {
     const date = node('time', 'oj-muted oj-mono', compact ? formatTriageTime(timestamp) : formatDate(timestamp));
     if (Number.isFinite(Date.parse(timestamp))) { date.dateTime = timestamp; date.title = formatDate(timestamp); }
     if (!compact) meta.append(date);
-    if (match.historical) meta.append(node('span', 'oj-tag', 'Historical'));
-    if (!match.readAt) meta.append(node('span', 'watchdog-unread-label', 'Unread'));
+    if (match.historical) meta.append(node('span', 'oj-tag', t('Historical')));
+    if (!match.readAt) meta.append(node('span', 'watchdog-unread-label', t('Unread')));
     const open = button(title, 'open', compact ? 'watchdog-match-title article-title-button' : 'watchdog-match-title');
     if (compact) open.replaceChildren(node('span', 'feed-table-title-text', title));
     const actions = node('div', compact ? 'feed-table-action-group' : 'watchdog-actions');
     const actionClass = compact ? 'oj-icon-button' : 'oj-button oj-button-ghost';
     actions.append(
-        button(match.readAt ? 'Mark unread' : 'Mark read', 'read', actionClass, compact ? match.readAt ? 'fa-envelope' : 'fa-envelope-open' : null),
-        button('Add to list', 'list', actionClass, compact ? 'fa-bookmark' : null),
-        button(match.archivedAt ? 'Restore' : 'Archive', 'archive', actionClass, compact ? match.archivedAt ? 'fa-rotate-left' : 'fa-box-archive' : null),
+        button(match.readAt ? t('Mark unread') : t('Mark read'), 'read', actionClass, compact ? match.readAt ? 'fa-envelope' : 'fa-envelope-open' : null),
+        button(t('Add to list'), 'list', actionClass, compact ? 'fa-bookmark' : null),
+        button(match.archivedAt ? t('Restore') : t('Archive'), 'archive', actionClass, compact ? match.archivedAt ? 'fa-rotate-left' : 'fa-box-archive' : null),
     );
     if (compact) {
         const heading = node('td', 'feed-table-title'); heading.append(open, meta);
@@ -61,8 +62,8 @@ export function renderWatchdogMatches(container, matches, { compact = false } = 
     container.classList.toggle('is-list', compact);
     let target = container;
     if (compact && matches.length) {
-        const table = createArticleTable({ label: 'Watchdog matches', caption: 'Watchdog matches, newest match first' });
-        table.querySelector('.feed-table-published').textContent = 'Matched';
+        const table = createArticleTable({ label: t('Watchdog matches'), caption: t('Watchdog matches, newest match first') });
+        table.querySelector('.feed-table-published').textContent = t('Matched');
         container.replaceChildren(table);
         target = table.querySelector('tbody');
     }

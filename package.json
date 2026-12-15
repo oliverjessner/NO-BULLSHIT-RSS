@@ -1,6 +1,6 @@
 {
     "name": "no-bullshit-rss",
-    "version": "2.2.1",
+    "version": "2.3.0",
     "type": "module",
     "engines": {
         "node": ">=26.0.0"
@@ -112,11 +112,12 @@
         "express-rate-limit": "^8.7.6",
         "fetchary": "3.2.0",
         "helmet": "^9.0.0",
+        "i18next": "27.2.13",
         "iconv-lite": "^0.7.3",
         "json-rules-engine": "^7.3.1",
         "linkary": "0.2.0",
         "linkedom": "0.18.15",
-        "oj-designsystem": "*",
+        "oj-designsystem": "1.0.3",
         "rss-parser": "^3.13.0"
     },
     "allowScripts": {

@@ -1,3 +1,4 @@
+import { t } from '../i18n.js';
 import { api } from '../api/client.js';
 import { isDesktop, invokeDesktop } from './desktop.js';
 import { confirmDialog } from '../ui/design-system.js';
@@ -15,16 +16,21 @@ export async function refreshWatchdogNotifications({ permission: knownPermission
     if (busy && !force) return;
     const request = ++refreshId;
     const { enabled } = await api.watchdogNotifications();
-    const button = byId('watchdog-notifications');
     let permission = knownPermission || (!checkPermission ? cachedPermission : '');
     if (isDesktop && !permission) permission = await invokeDesktop('watchdog_notification_permission', { request: false });
     if (request !== refreshId) return;
     cachedPermission = permission;
     unavailable = permission === 'unavailable';
-    const status = watchdogNotificationStatus({ desktop: isDesktop, enabled, permission });
-    button.dataset.enabled = String(enabled);
+    byId('watchdog-notifications').dataset.enabled = String(enabled);
+    renderWatchdogNotifications();
+}
+
+export function renderWatchdogNotifications() {
+    const button = byId('watchdog-notifications');
+    if (!button.dataset.enabled) return;
+    const status = watchdogNotificationStatus({ desktop: isDesktop, enabled: button.dataset.enabled === 'true', permission: cachedPermission });
     button.textContent = status.label;
-    button.disabled = status.disabled;
+    button.disabled = busy || status.disabled;
     byId('watchdog-notification-status').textContent = status.message;
 }
 async function toggleNotifications() {
@@ -38,7 +44,7 @@ async function toggleNotifications() {
             await refreshWatchdogNotifications({ force: true });
             return;
         }
-        if (!await confirmDialog({ title: 'Enable Watchdog notifications?', message: 'Allow macOS notifications for new matches? You will receive at most one summary per watchdog and three notifications per fetch. Historical matches and the first feed import stay silent. Watching continues while the app process is running, even with its window closed.', confirmLabel: 'Allow notifications', cancelLabel: 'Not now' })) return;
+        if (!await confirmDialog({ title: t('Enable Watchdog notifications?'), message: t('Allow macOS notifications for new matches? You will receive at most one summary per watchdog and three notifications per fetch. Historical matches and the first feed import stay silent. Watching continues while the app process is running, even with its window closed.'), confirmLabel: t('Allow notifications'), cancelLabel: t('Not now') })) return;
         const permission = await enableWatchdogNotifications(
             () => invokeDesktop('watchdog_notification_permission', { request: true }),
             enabled => api.setWatchdogNotifications(enabled),

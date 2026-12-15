@@ -198,6 +198,10 @@
             }
         }
         await invoke('native_viewer_qa_resize', { width: 1440, height: 1000 });
+        await invoke('set_app_language', { language: 'de' });
+        const germanMenu = await invoke('native_viewer_qa_dock_menu', {});
+        require(JSON.stringify(germanMenu.titles) === JSON.stringify(['Feed', 'Überblick', 'Meistgelesen', 'Watchdog', 'Analysen', 'Einstellungen']), 'Actual Dock menu did not switch to German');
+        await invoke('set_app_language', { language: 'en' });
         await dock();
         await openFirst();
         await dock('main');

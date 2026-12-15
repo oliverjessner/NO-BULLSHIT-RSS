@@ -1,3 +1,4 @@
+import { t } from '../i18n.js';
 import { analyticsNumber } from '../utils/analytics.js';
 
 export function analyticsElement(tag, className = '', text = null) {
@@ -26,7 +27,7 @@ export function createAnalyticsPanel(title, description = '') {
     return panel;
 }
 
-export function createAnalyticsEmpty(message, title = 'No data in this selection') {
+export function createAnalyticsEmpty(message, title = t('No data in this selection')) {
     const node = analyticsElement('div', 'oj-empty-state');
     node.append(analyticsElement('h3', 'oj-empty-state-title', title), analyticsElement('p', 'oj-empty-state-description', message));
     return node;

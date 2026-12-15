@@ -1,5 +1,6 @@
+import { bindMarkup, countText, language, setLanguage, t } from './js/i18n.js';
 import { api } from './js/api/client.js';
-import { initDesktop } from './js/services/desktop.js';
+import { getAppMetadata, initDesktop, invokeDesktop } from './js/services/desktop.js';
 import { initDockNavigation } from './js/services/dock-navigation.js';
 import { initArticleViewer } from './js/services/article-viewer.js';
 import { closeEvents, initEvents } from './js/services/events.js';
@@ -8,8 +9,8 @@ import { setFeeds, setLists, setTopics, store } from './js/state/store.js';
 import { initModal } from './js/ui/modal.js';
 import { initAbout } from './js/ui/about.js';
 import { initNavigation, navigate } from './js/ui/navigation.js';
-import { initOJ, initTheme } from './js/ui/design-system.js';
-import { initSelectDropdowns } from './js/ui/select-dropdown.js';
+import { createAppSettings, initOJ } from './js/ui/design-system.js';
+import { initSelectDropdowns, syncSelectDropdown } from './js/ui/select-dropdown.js';
 import { toast } from './js/ui/toast.js';
 import {
     activateFeed,
@@ -18,15 +19,16 @@ import {
     loadArticles,
     markFeedDirty,
     refreshFeedReferences,
+    translateFeed,
     renderFeedLayout,
     searchFromSelection,
 } from './js/views/feed.js';
 import { initFeedImport } from './js/views/feed-import.js';
-import { initWatchdog, activateWatchdog, deactivateWatchdog, refreshWatchdogs, consumeWatchdogTarget } from './js/views/watchdog.js';
+import { initWatchdog, translateWatchdog, activateWatchdog, deactivateWatchdog, refreshWatchdogs, consumeWatchdogTarget } from './js/views/watchdog.js';
 
 const controllers = new Map([
-    ['main', { activate: activateFeed, deactivate: deactivateFeed }],
-    ['watchdog', { activate: activateWatchdog, deactivate: deactivateWatchdog }],
+    ['main', { translate: translateFeed, activate: activateFeed, deactivate: deactivateFeed }],
+    ['watchdog', { translate: translateWatchdog, activate: activateWatchdog, deactivate: deactivateWatchdog }],
 ]);
 let activeController = 'main';
 let settingsModule = null;
@@ -40,7 +42,7 @@ async function loadReferences() {
     setLists(results[1].status === 'fulfilled' ? results[1].value : []);
     setTopics(results[2].status === 'fulfilled' ? results[2].value?.topics : []);
     const failures = results.filter(result => result.status === 'rejected');
-    if (failures.length) toast.error(`Could not load ${failures.length} reference data source${failures.length === 1 ? '' : 's'}.`);
+    if (failures.length) toast.error(countText('loadFailure', failures.length));
 }
 
 async function refreshReferences(kind) {
@@ -56,6 +58,7 @@ async function ensureController(name) {
     if (name === 'analytics') {
         const module = await import('./js/views/analytics.js');
         const controller = {
+            translate: module.translateAnalytics,
             activate: module.activateAnalytics, deactivate: module.deactivateAnalytics,
             dirty: module.markAnalyticsDirty, refresh: module.activateAnalytics,
         };
@@ -65,6 +68,7 @@ async function ensureController(name) {
     if (name === 'digest') {
         const module = await import('./js/views/digest.js');
         const controller = {
+            translate: module.translateDigest,
             activate: module.activateDigest,
             deactivate: module.deactivateDigest,
             dirty: module.markDigestDirty,
@@ -76,6 +80,7 @@ async function ensureController(name) {
     if (name === 'rankings') {
         const module = await import('./js/views/rankings.js');
         const controller = {
+            translate: module.translateRankings,
             activate: module.activateRankings,
             deactivate: module.deactivateRankings,
             dirty: module.markRankingsDirty,
@@ -95,6 +100,7 @@ async function ensureController(name) {
             onDigestChanged: markDigestDirty,
         };
         const controller = {
+            translate: settingsModule.translateSettings,
             activate: () => settingsModule.activateSettings(options),
             deactivate: settingsModule.deactivateSettings,
         };
@@ -196,14 +202,40 @@ function setupLiveUpdates() {
 
 async function init() {
     initDesktop();
-    const cleanupTheme = initTheme();
+    const translateMarkup = bindMarkup(document.body);
+    const metadata = await getAppMetadata().catch(() => ({ appName: 'NO BULLSHIT RSS' }));
+    const identity = { ...metadata, logo: '/images/logo/logo.png' };
+    const about = initAbout(identity);
+    const settings = createAppSettings({ ...identity, onAbout: about.open });
+    document.getElementById('app-settings').append(settings.node);
+    function applyLanguage(value) {
+        setLanguage(value);
+        document.documentElement.lang = language();
+        translateMarkup();
+        void invokeDesktop('set_app_language', { language: language() }).catch(console.error);
+    }
+    applyLanguage(settings.language());
+    function changeLanguage(event) {
+        applyLanguage(event.detail.language);
+        controllers.forEach(controller => controller.translate?.());
+        document.querySelectorAll('select[data-oj-select-dropdown]').forEach(syncSelectDropdown);
+    }
+    settings.node.addEventListener('oj:languagechange', changeLanguage);
     const cleanupSelectDropdowns = initSelectDropdowns();
     const cleanupOJ = initOJ();
-    const cleanupAbout = initAbout();
-    cleanupDesignSystem = () => { cleanupAbout(); cleanupOJ(); cleanupSelectDropdowns(); cleanupTheme(); };
+    cleanupDesignSystem = () => {
+        settings.node.removeEventListener('oj:languagechange', changeLanguage);
+        about.dispose();
+        cleanupOJ();
+        cleanupSelectDropdowns();
+        settings.dispose();
+        settings.node.remove();
+    };
     initLayout({ onChange: renderFeedLayout });
     initArticleViewer();
     initNavigation(activate);
+    // Keep navigation links inactive until startup metadata and click handlers are ready.
+    document.querySelector('[data-oj-app-header]').inert = false;
     initModal({
         onSaved: async () => {
             markAnalyticsDirty();
@@ -243,5 +275,5 @@ window.addEventListener('pagehide', cleanup);
 init().catch(error => {
     console.error('Frontend initialization failed:', error);
     const state = document.getElementById('articles-state');
-    if (state) state.textContent = `Error: ${error.message}`;
+    if (state) state.textContent = t('Error: {{error}}', { error: error.message });
 });

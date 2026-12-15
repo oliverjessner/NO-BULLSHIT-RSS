@@ -81,6 +81,20 @@ bool nbs_dock_menu_install(const char *entries_json, void (*request)(int32_t), c
     }
 }
 
+void nbs_dock_menu_set_language(bool german) {
+    // Preserve each item's route, target and action across language changes.
+    NSDictionary *names = @{
+        @"digest": german ? @"Überblick" : @"Digest",
+        @"rankings": german ? @"Meistgelesen" : @"Most read",
+        @"analytics": german ? @"Analysen" : @"Analytics",
+        @"settings": german ? @"Einstellungen" : @"Settings"
+    };
+    for (NSMenuItem *item in NBSDockMenu.itemArray) {
+        NSString *title = names[item.identifier];
+        if (title) item.title = title;
+    }
+}
+
 #ifdef NBS_NATIVE_QA
 static char *NBSDockJSON(NSDictionary *report) {
     NSData *data = [NSJSONSerialization dataWithJSONObject:report options:0 error:nil];

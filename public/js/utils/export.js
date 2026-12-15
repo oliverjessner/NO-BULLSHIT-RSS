@@ -1,3 +1,4 @@
+import { t } from '../i18n.js';
 import { invokeDesktop, isDesktop } from '../services/desktop.js';
 
 const FEED_EXPORT_PAGE_SIZE = 250;
@@ -82,7 +83,7 @@ function safeFilenameSegment(value) {
 
 function exportConfig(format) {
     const config = FORMAT_CONFIG[format];
-    if (!config) throw new Error(`Unsupported export format: ${format}`);
+    if (!config) throw new Error(t('Unsupported export format: {{format}}', { format }));
     return config;
 }
 
@@ -120,10 +121,10 @@ export async function fetchAllFeedArticles(fetchPage, filterParams, { pageSize =
             id: Number(last?.id),
         };
         if (!nextCursor.publishedAt || !Number.isInteger(nextCursor.id) || nextCursor.id <= 0) {
-            throw new Error('Could not continue the feed export pagination.');
+            throw new Error(t('Could not continue the feed export pagination.'));
         }
         if (cursor && cursor.publishedAt === nextCursor.publishedAt && cursor.id === nextCursor.id) {
-            throw new Error('Feed export pagination did not advance.');
+            throw new Error(t('Feed export pagination did not advance.'));
         }
         cursor = nextCursor;
     }

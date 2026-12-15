@@ -7,8 +7,8 @@ const website = 'https://oliverjessner.at/NO-BULLSHIT-RSS';
 const source = 'https://github.com/oliverjessner/NO-BULLSHIT-RSS';
 async function aboutButton(page) {
     await clickAppNav(page, 'settings');
-    await page.getByRole('tab', { name: 'About', exact: true }).click();
-    return page.locator('[data-app-about]');
+    await page.getByRole('tab', { name: 'General', exact: true }).click();
+    return page.locator('#app-settings button');
 }
 async function shown(page) {
     await page.locator('.oj-about-modal').waitFor({ state: 'visible' });
@@ -20,9 +20,21 @@ export async function checkAbout({ page, browser, origin, screenshots }) {
     const pkg = JSON.parse(await readFile(new URL('../../package.json', import.meta.url), 'utf8'));
     const metadata = await (await page.request.get(`${origin}/api/app-info`)).json();
     assert.equal(metadata.version, pkg.version);
-    const trigger = await aboutButton(page);
+    // A slow metadata request must not leave the header accepting clicks before navigation is wired.
+    const pending = Promise.withResolvers();
+    await page.route('**/api/app-info', async route => {
+        await pending.promise;
+        await route.fulfill({ status: 503, contentType: 'application/json', body: '{}' });
+    });
+    const request = page.waitForRequest('**/api/app-info');
+    await page.reload();
+    await request;
+    const header = page.locator('[data-oj-app-header]');
+    assert.ok(await header.evaluate(node => node.inert));
+    pending.resolve();
     // A failed metadata read remains recoverable on the next opening.
-    await page.route('**/api/app-info', route => route.fulfill({ status: 503, contentType: 'application/json', body: '{}' }));
+    const trigger = await aboutButton(page);
+    assert.equal(await header.evaluate(node => node.inert), false);
     await trigger.click();
     await page.getByText('Could not open About: Could not load application metadata.', { exact: true }).waitFor();
     assert.equal(await page.locator('.oj-about-modal').isVisible(), false);

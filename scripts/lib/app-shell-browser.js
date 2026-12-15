@@ -1,4 +1,5 @@
 export async function clickAppNav(page, view) {
+    await page.locator('.oj-app-header:not([inert])').waitFor();
     await page.evaluate(async () => {
         await document.fonts.ready;
         await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));

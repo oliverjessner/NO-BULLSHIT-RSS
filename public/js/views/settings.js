@@ -1,3 +1,4 @@
+import { countText, locale, t } from '../i18n.js';
 import { api } from '../api/client.js';
 import { setBullshitRules, setDigestSettings, setFeeds, setLists, setTopics, store } from '../state/store.js';
 import { dom } from '../ui/dom.js';
@@ -6,7 +7,7 @@ import { setSelectValue } from '../ui/select-dropdown.js';
 import { toast } from '../ui/toast.js';
 import { formatDate } from '../utils/format.js';
 import { hide, show, text } from '../utils/dom.js';
-import { initWatchdogNotifications, refreshWatchdogNotifications } from '../services/watchdog-notifications.js';
+import { initWatchdogNotifications, refreshWatchdogNotifications, renderWatchdogNotifications } from '../services/watchdog-notifications.js';
 import { createFetcharyErrorConsole } from './fetchary-errors.js';
 export { refreshWatchdogNotifications } from '../services/watchdog-notifications.js';
 
@@ -38,27 +39,27 @@ function actionButton(label, action, icon, variant = 'ghost') {
 
 function resetFeedForm() {
     store.settings.feedEditingId = null;
-    dom.settings.feedForm.reset(); text(dom.settings.feedSubmit, 'Feed speichern'); text(dom.settings.feedStatus, '');
+    dom.settings.feedForm.reset(); text(dom.settings.feedSubmit, t('Save feed')); text(dom.settings.feedStatus, '');
 }
 function resetListForm() {
     store.settings.listEditingId = null;
-    dom.settings.listForm.reset(); dom.settings.listColor.value = '#1d1d1f'; text(dom.settings.listSubmit, 'Save list'); text(dom.settings.listStatus, '');
+    dom.settings.listForm.reset(); dom.settings.listColor.value = '#1d1d1f'; text(dom.settings.listSubmit, t('Save list')); text(dom.settings.listStatus, '');
 }
 function resetTopicForm() {
     store.settings.topicEditingSlug = null;
-    dom.settings.topicForm.reset(); text(dom.settings.topicSubmit, 'save topic'); text(dom.settings.topicStatus, '');
+    dom.settings.topicForm.reset(); text(dom.settings.topicSubmit, t('save topic')); text(dom.settings.topicStatus, '');
 }
 function resetBullshitRuleForm() {
     store.settings.bullshitRuleEditingId = null;
     dom.settings.bullshitForm.reset();
     dom.settings.bullshitEnabled.checked = true;
-    text(dom.settings.bullshitSubmit, '+ Add rule');
+    text(dom.settings.bullshitSubmit, t('+ Add rule'));
     text(dom.settings.bullshitFormStatus, '');
 }
 
 function renderFeeds() {
     const visibleFeeds = store.reference.feeds.filter(feed => !feed.manual);
-    text(dom.settings.feedCount, `Saved RSS feeds: ${visibleFeeds.length.toLocaleString('en-US')}`);
+    text(dom.settings.feedCount, t('Saved RSS feeds: {{total}}', { total: visibleFeeds.length.toLocaleString(locale()) }));
     const fragment = document.createDocumentFragment();
     for (const feed of visibleFeeds) {
         const node = dom.settings.feedTemplate.content.cloneNode(true);
@@ -69,7 +70,7 @@ function renderFeeds() {
         node.querySelector('.btn-edit').dataset.action = 'edit-feed'; node.querySelector('.btn-delete').dataset.action = 'delete-feed'; fragment.appendChild(node);
     }
     dom.settings.feedsList.replaceChildren(fragment);
-    text(dom.settings.feedsState, visibleFeeds.length ? '' : 'No feeds yet.');
+    text(dom.settings.feedsState, visibleFeeds.length ? '' : t('No feeds yet.'));
     dom.settings.feedsState.classList.toggle('hide', visibleFeeds.length > 0);
 }
 
@@ -83,7 +84,7 @@ function renderLists() {
         node.querySelector('.btn-edit').dataset.action = 'edit-list'; node.querySelector('.btn-delete').dataset.action = 'delete-list'; fragment.appendChild(node);
     }
     dom.settings.listsList.replaceChildren(fragment);
-    text(dom.settings.listsState, store.reference.lists.length ? '' : 'No lists yet.');
+    text(dom.settings.listsState, store.reference.lists.length ? '' : t('No lists yet.'));
     dom.settings.listsState.classList.toggle('hide', store.reference.lists.length > 0);
 }
 
@@ -95,22 +96,21 @@ function renderTopics() {
         const title = document.createElement('div'); title.className = 'settings-topic-item-title';
         const label = document.createElement('span'); label.textContent = topic.label || topic.slug;
         const slug = document.createElement('span'); slug.className = 'settings-topic-item-slug oj-badge oj-mono'; slug.textContent = topic.slug;
-        const meta = document.createElement('div'); meta.className = 'settings-topic-item-meta oj-muted oj-mono'; meta.textContent = `strong: ${(topic.strong || []).length} · medium: ${(topic.medium || []).length} · weak: ${(topic.weak || []).length}`;
+        const meta = document.createElement('div'); meta.className = 'settings-topic-item-meta oj-muted oj-mono'; meta.textContent = t('strong: {{strong}} · medium: {{medium}} · weak: {{weak}}', { strong: topic.strong?.length || 0, medium: topic.medium?.length || 0, weak: topic.weak?.length || 0 });
         title.append(label, slug); main.append(title, meta);
         const actions = document.createElement('div'); actions.className = 'list-actions';
-        const edit = actionButton('Edit', 'edit-topic', 'pen');
-        const remove = actionButton('Remove', 'delete-topic', 'trash', 'danger');
+        const edit = actionButton(t('Edit'), 'edit-topic', 'pen');
+        const remove = actionButton(t('Remove'), 'delete-topic', 'trash', 'danger');
         actions.append(edit, remove); item.append(main, actions); fragment.appendChild(item);
     }
     dom.settings.topicsList.replaceChildren(fragment);
-    text(dom.settings.topicsState, store.reference.topics.length ? '' : 'No topics configured yet.');
+    text(dom.settings.topicsState, store.reference.topics.length ? '' : t('No topics configured yet.'));
     dom.settings.topicsState.classList.toggle('hide', store.reference.topics.length > 0);
 }
 
-const bullshitFieldLabels = Object.freeze({ title: 'Title', teaser: 'Teaser', url: 'URL', source: 'Source' });
-const bullshitOperatorLabels = Object.freeze({ contains: 'Contains', not_contains: 'Does not contain', equals: 'Equals', regex: 'Regex' });
-
 function renderBullshitRules() {
+    const bullshitFieldLabels = Object.freeze({ title: t('Title'), teaser: t('Teaser'), url: 'URL', source: t('Source') });
+    const bullshitOperatorLabels = Object.freeze({ contains: t('Contains'), not_contains: t('Does not contain'), equals: t('Equals'), regex: t('Regex') });
     const fragment = document.createDocumentFragment();
     for (const rule of store.reference.bullshitRules) {
         const item = document.createElement('div'); item.className = 'list-item settings-bullshit-item oj-list-item'; item.dataset.ruleId = String(rule.id);
@@ -123,14 +123,14 @@ function renderBullshitRules() {
         const enabled = document.createElement('label'); enabled.className = 'settings-bullshit-enabled oj-switch';
         const checkbox = document.createElement('input'); checkbox.type = 'checkbox'; checkbox.role = 'switch'; checkbox.checked = Boolean(rule.enabled); checkbox.dataset.action = 'toggle-bullshit-rule';
         const track = document.createElement('span'); track.className = 'oj-switch-track'; track.setAttribute('aria-hidden', 'true');
-        const enabledText = document.createElement('span'); enabledText.textContent = 'Enabled'; enabled.append(checkbox, track, enabledText);
-        const edit = actionButton('Edit', 'edit-bullshit-rule', 'pen');
-        const remove = actionButton('Delete', 'delete-bullshit-rule', 'trash', 'danger');
+        const enabledText = document.createElement('span'); enabledText.textContent = t('Enabled'); enabled.append(checkbox, track, enabledText);
+        const edit = actionButton(t('Edit'), 'edit-bullshit-rule', 'pen');
+        const remove = actionButton(t('Delete'), 'delete-bullshit-rule', 'trash', 'danger');
         actions.append(enabled, edit, remove); item.append(main, actions); fragment.appendChild(item);
     }
     dom.settings.bullshitList.replaceChildren(fragment);
     const empty = store.reference.bullshitRules.length === 0;
-    text(dom.settings.bullshitState, empty ? 'No bullshit rules yet. Create rules to automatically identify noisy or unwanted articles.' : '');
+    text(dom.settings.bullshitState, empty ? t('No bullshit rules yet. Create rules to automatically identify noisy or unwanted articles.') : '');
     dom.settings.bullshitState.classList.toggle('hide', !empty);
 }
 
@@ -140,15 +140,15 @@ function renderDigestSettings() {
     for (const feed of store.reference.feeds) {
         const row = document.createElement('label'); row.className = 'settings-digest-feed-item oj-list-item oj-switch';
         const checkbox = document.createElement('input'); checkbox.type = 'checkbox'; checkbox.role = 'switch'; checkbox.dataset.feedId = String(feed.id); checkbox.checked = excluded.has(Number(feed.id)); checkbox.disabled = savingExcludedFeed;
-        checkbox.setAttribute('aria-label', `Exclude ${feed.name || 'Unnamed feed'} from Digest`);
+        checkbox.setAttribute('aria-label', t('Exclude {{name}} from Digest', { name: feed.name || t('Unnamed feed') }));
         const track = document.createElement('span'); track.className = 'oj-switch-track'; track.setAttribute('aria-hidden', 'true');
         const wrap = document.createElement('span'); wrap.className = 'settings-digest-feed-item-text';
-        const title = document.createElement('span'); title.className = 'settings-digest-feed-item-title'; title.textContent = feed.name || 'Unnamed feed';
-        const meta = document.createElement('span'); meta.className = 'settings-digest-feed-item-meta oj-muted oj-mono'; meta.textContent = feed.manual ? 'Imported links' : (feed.feedUrl || feed.websiteUrl || '');
+        const title = document.createElement('span'); title.className = 'settings-digest-feed-item-title'; title.textContent = feed.name || t('Unnamed feed');
+        const meta = document.createElement('span'); meta.className = 'settings-digest-feed-item-meta oj-muted oj-mono'; meta.textContent = feed.manual ? t('Imported links') : (feed.feedUrl || feed.websiteUrl || '');
         meta.title = meta.textContent;
         wrap.append(title, meta); row.append(wrap, checkbox, track); feeds.appendChild(row);
     }
-    if (!store.reference.feeds.length) { const empty = document.createElement('div'); empty.className = 'state oj-empty-state'; empty.textContent = 'No feeds yet.'; feeds.appendChild(empty); }
+    if (!store.reference.feeds.length) { const empty = document.createElement('div'); empty.className = 'state oj-empty-state'; empty.textContent = t('No feeds yet.'); feeds.appendChild(empty); }
     dom.settings.digestFeedsList.replaceChildren(feeds);
 
 }
@@ -166,16 +166,14 @@ export async function reloadBullshitRules() { setBullshitRules(await api.bullshi
 async function loadSettingsOnlyData() {
     const [digestResult, rulesResult, statusResult, statsResult, bullshitResult] = await Promise.allSettled([api.digestSettings(), api.topicRules(), api.fetchStatus(), api.articleStats(), api.bullshitRules()]);
     if (digestResult.status === 'fulfilled') { setDigestSettings(digestResult.value); renderDigestSettings(); text(dom.settings.digestFeedsState, ''); }
-    else text(dom.settings.digestFeedsState, `Error: ${digestResult.reason.message}`);
+    else text(dom.settings.digestFeedsState, t('Error: {{error}}', { error: digestResult.reason.message }));
     if (rulesResult.status === 'fulfilled') dom.settings.topicsJson.value = rulesResult.value?.raw || JSON.stringify(rulesResult.value?.rules || {}, null, 2);
-    else text(dom.settings.topicsJsonStatus, `Error: ${rulesResult.reason.message}`);
-    if (statusResult.status === 'fulfilled') {
-        const value = statusResult.value;
-        text(dom.settings.fetchStatus, value?.at ? `Last fetch: ${formatDate(value.at)}${value.error ? ` (Error: ${value.error})` : ` (${value.totalNew} new)`}` : 'Last fetch: —');
-    }
-    if (statsResult.status === 'fulfilled') text(dom.settings.articleCount, `Saved articles: ${Number(statsResult.value?.total || 0).toLocaleString('de-DE')}`);
+    else text(dom.settings.topicsJsonStatus, t('Error: {{error}}', { error: rulesResult.reason.message }));
+    if (statusResult.status === 'fulfilled') fetchStatus = statusResult.value;
+    if (statsResult.status === 'fulfilled') articleStats = statsResult.value;
+    renderSettingsMeta();
     if (bullshitResult.status === 'fulfilled') { setBullshitRules(bullshitResult.value); renderBullshitRules(); }
-    else text(dom.settings.bullshitState, `Error: ${bullshitResult.reason.message}`);
+    else text(dom.settings.bullshitState, t('Error: {{error}}', { error: bullshitResult.reason.message }));
 }
 
 export async function reloadDigestSettings() {
@@ -189,11 +187,21 @@ export async function reloadTopicRules() {
     dom.settings.topicsJson.value = rules?.raw || JSON.stringify(rules?.rules || {}, null, 2);
 }
 
+let fetchStatus, articleStats;
+
+function renderSettingsMeta() {
+    if (fetchStatus?.at) {
+        const info = fetchStatus.error ? t(' (Error: {{error}})', { error: fetchStatus.error })
+            : ` (${t('{{total}} new', { total: fetchStatus.totalNew })})`;
+        text(dom.settings.fetchStatus, t('Last fetch: {{date}}{{info}}', { date: formatDate(fetchStatus.at), info }));
+    } else text(dom.settings.fetchStatus, t('Last fetch: —'));
+    if (articleStats) text(dom.settings.articleCount, t('Saved articles: {{total}}', { total: Number(articleStats.total || 0).toLocaleString(locale()) }));
+}
+
 export async function refreshSettingsMeta() {
     if (!initialized) return;
-    const [status, stats] = await Promise.all([api.fetchStatus(), api.articleStats()]);
-    text(dom.settings.fetchStatus, status?.at ? `Last fetch: ${formatDate(status.at)}${status.error ? ` (Error: ${status.error})` : ` (${status.totalNew} new)`}` : 'Last fetch: —');
-    text(dom.settings.articleCount, `Saved articles: ${Number(stats?.total || 0).toLocaleString('de-DE')}`);
+    [fetchStatus, articleStats] = await Promise.all([api.fetchStatus(), api.articleStats()]);
+    renderSettingsMeta();
 }
 
 function topicPayload() {
@@ -215,15 +223,19 @@ function bullshitReevaluationText(result) {
     const value = result?.reEvaluation || result || {};
     const articleCount = Number(value.matchedArticles || 0);
     const ruleCount = Number(value.matchedRules || 0);
-    return `${articleCount.toLocaleString('en-US')} ${articleCount === 1 ? 'article' : 'articles'} matched ${ruleCount.toLocaleString('en-US')} bullshit ${ruleCount === 1 ? 'rule' : 'rules'}`;
+    return t('{{articles}} matched {{rules}}', {
+        articles: `${articleCount.toLocaleString(locale())} ${t(articleCount === 1 ? 'article' : 'articles')}`,
+        rules: `${ruleCount.toLocaleString(locale())} ${t(ruleCount === 1 ? 'bullshit rule' : 'bullshit rules')}`,
+    });
 }
 
-function confirmDeletion(type, label) {
+function confirmDeletion(key, label) {
+    const type = t(key);
     return confirmDialog({
-        title: `Delete ${type}?`,
-        message: `Delete ${type} "${label}"?`,
-        confirmLabel: 'Delete',
-        cancelLabel: 'Cancel',
+        title: t('Delete {{type}}?', { type }),
+        message: t('Delete {{type}} "{{label}}"?', { type, label }),
+        confirmLabel: t('Delete'),
+        cancelLabel: t('Cancel'),
         variant: 'danger',
     });
 }
@@ -246,73 +258,73 @@ function bindTabs() {
 
 function bindFeedActions() {
     dom.settings.feedForm.addEventListener('submit', async event => {
-        event.preventDefault(); dom.settings.feedSubmit.disabled = true; text(dom.settings.feedStatus, 'Saving…');
+        event.preventDefault(); dom.settings.feedSubmit.disabled = true; text(dom.settings.feedStatus, t('Saving…'));
         const payload = { name: dom.settings.feedName.value.trim(), websiteUrl: dom.settings.feedWebsite.value.trim(), feedUrl: dom.settings.feedUrl.value.trim() };
         try { if (store.settings.feedEditingId) await api.updateFeed(store.settings.feedEditingId, payload); else await api.createFeed(payload); resetFeedForm(); await reloadFeeds(); await onFeedChanged(); }
-        catch (error) { text(dom.settings.feedStatus, `Error: ${error.message}`); }
+        catch (error) { text(dom.settings.feedStatus, t('Error: {{error}}', { error: error.message })); }
         finally { dom.settings.feedSubmit.disabled = false; }
     });
     dom.settings.feedCancel.addEventListener('click', resetFeedForm);
     dom.settings.feedTest.addEventListener('click', async () => {
-        const url = dom.settings.feedUrl.value.trim(); if (!url) { text(dom.settings.feedStatus, 'Please enter a feed URL.'); return; }
-        dom.settings.feedTest.disabled = true; text(dom.settings.feedStatus, 'Testing feed…');
-        try { const result = await api.testFeed(url); if (result.url) dom.settings.feedUrl.value = result.url; text(dom.settings.feedStatus, `OK: ${result.itemCount} Items. ${result.sampleTitles?.length ? `Examples: ${result.sampleTitles.join(' · ')}` : ''}`); }
-        catch (error) { text(dom.settings.feedStatus, `Error: ${error.message}`); }
+        const url = dom.settings.feedUrl.value.trim(); if (!url) { text(dom.settings.feedStatus, t('Please enter a feed URL.')); return; }
+        dom.settings.feedTest.disabled = true; text(dom.settings.feedStatus, t('Testing feed…'));
+        try { const result = await api.testFeed(url); if (result.url) dom.settings.feedUrl.value = result.url; text(dom.settings.feedStatus, t('OK: {{total}} Items. {{examples}}', { total: result.itemCount, examples: result.sampleTitles?.length ? t('Examples: {{titles}}', { titles: result.sampleTitles.join(' · ') }) : '' })); }
+        catch (error) { text(dom.settings.feedStatus, t('Error: {{error}}', { error: error.message })); }
         finally { dom.settings.feedTest.disabled = false; }
     });
     dom.settings.feedsList.addEventListener('click', async event => {
         const action = event.target.closest('[data-action]'); const id = Number(action?.closest('[data-feed-id]')?.dataset.feedId); const feed = store.reference.feedsById.get(id); if (!action || !feed) return;
-        if (action.dataset.action === 'edit-feed') { store.settings.feedEditingId = id; dom.settings.feedName.value = feed.name; dom.settings.feedWebsite.value = feed.websiteUrl; dom.settings.feedUrl.value = feed.feedUrl; text(dom.settings.feedSubmit, 'Save changes'); text(dom.settings.feedStatus, 'Edit mode active.'); }
+        if (action.dataset.action === 'edit-feed') { store.settings.feedEditingId = id; dom.settings.feedName.value = feed.name; dom.settings.feedWebsite.value = feed.websiteUrl; dom.settings.feedUrl.value = feed.feedUrl; text(dom.settings.feedSubmit, t('Save changes')); text(dom.settings.feedStatus, t('Edit mode active.')); }
         if (action.dataset.action === 'delete-feed' && await confirmDeletion('feed', feed.name)) { try { await api.deleteFeed(id); await reloadFeeds(); await onFeedChanged(); } catch (error) { toast.error(error.message); } }
     });
 }
 
 function bindListActions() {
     dom.settings.listForm.addEventListener('submit', async event => {
-        event.preventDefault(); dom.settings.listSubmit.disabled = true; text(dom.settings.listStatus, 'Saving…');
+        event.preventDefault(); dom.settings.listSubmit.disabled = true; text(dom.settings.listStatus, t('Saving…'));
         const payload = { name: dom.settings.listName.value.trim(), description: dom.settings.listDescription.value.trim(), color: dom.settings.listColor.value || '#1d1d1f' };
         try { if (store.settings.listEditingId) await api.updateList(store.settings.listEditingId, payload); else await api.createList(payload); resetListForm(); await reloadLists(); }
-        catch (error) { text(dom.settings.listStatus, `Error: ${error.message}`); }
+        catch (error) { text(dom.settings.listStatus, t('Error: {{error}}', { error: error.message })); }
         finally { dom.settings.listSubmit.disabled = false; }
     });
     dom.settings.listCancel.addEventListener('click', resetListForm);
     dom.settings.listsList.addEventListener('click', async event => {
         const action = event.target.closest('[data-action]'); const id = Number(action?.closest('[data-list-id]')?.dataset.listId); const list = store.reference.listsById.get(id); if (!action || !list) return;
-        if (action.dataset.action === 'edit-list') { store.settings.listEditingId = id; dom.settings.listName.value = list.name; dom.settings.listDescription.value = list.description || ''; dom.settings.listColor.value = list.color || '#1d1d1f'; text(dom.settings.listSubmit, 'Save changes'); text(dom.settings.listStatus, 'Edit mode active.'); }
+        if (action.dataset.action === 'edit-list') { store.settings.listEditingId = id; dom.settings.listName.value = list.name; dom.settings.listDescription.value = list.description || ''; dom.settings.listColor.value = list.color || '#1d1d1f'; text(dom.settings.listSubmit, t('Save changes')); text(dom.settings.listStatus, t('Edit mode active.')); }
         if (action.dataset.action === 'delete-list' && await confirmDeletion('list', list.name)) { try { await api.deleteList(id); await reloadLists(); } catch (error) { toast.error(error.message); } }
     });
 }
 
 function bindTopicActions() {
     dom.settings.topicForm.addEventListener('submit', async event => {
-        event.preventDefault(); const payload = topicPayload(); if (!payload.slug || !payload.label) { text(dom.settings.topicStatus, 'Slug and label are required.'); return; }
-        dom.settings.topicSubmit.disabled = true; text(dom.settings.topicStatus, 'Saving…');
+        event.preventDefault(); const payload = topicPayload(); if (!payload.slug || !payload.label) { text(dom.settings.topicStatus, t('Slug and label are required.')); return; }
+        dom.settings.topicSubmit.disabled = true; text(dom.settings.topicStatus, t('Saving…'));
         try { if (store.settings.topicEditingSlug) await api.updateTopic(store.settings.topicEditingSlug, payload); else await api.createTopic(payload); resetTopicForm(); await reloadTopics(); const rules = await api.topicRules(); dom.settings.topicsJson.value = rules?.raw || ''; }
-        catch (error) { text(dom.settings.topicStatus, `Error: ${error.message}`); }
+        catch (error) { text(dom.settings.topicStatus, t('Error: {{error}}', { error: error.message })); }
         finally { dom.settings.topicSubmit.disabled = false; }
     });
     dom.settings.topicCancel.addEventListener('click', resetTopicForm);
     dom.settings.topicsList.addEventListener('click', async event => {
         const action = event.target.closest('[data-action]'); const slug = action?.closest('[data-topic-slug]')?.dataset.topicSlug; const topic = store.reference.topicsBySlug.get(slug); if (!action || !topic) return;
-        if (action.dataset.action === 'edit-topic') { store.settings.topicEditingSlug = slug; dom.settings.topicSlug.value = topic.slug; dom.settings.topicLabel.value = topic.label; dom.settings.topicStrong.value = (topic.strong || []).join('\n'); dom.settings.topicMedium.value = (topic.medium || []).join('\n'); dom.settings.topicWeak.value = (topic.weak || []).join('\n'); text(dom.settings.topicSubmit, 'save changes'); text(dom.settings.topicStatus, `Editing topic: ${slug}`); }
+        if (action.dataset.action === 'edit-topic') { store.settings.topicEditingSlug = slug; dom.settings.topicSlug.value = topic.slug; dom.settings.topicLabel.value = topic.label; dom.settings.topicStrong.value = (topic.strong || []).join('\n'); dom.settings.topicMedium.value = (topic.medium || []).join('\n'); dom.settings.topicWeak.value = (topic.weak || []).join('\n'); text(dom.settings.topicSubmit, t('Save changes')); text(dom.settings.topicStatus, t('Editing topic: {{slug}}', { slug })); }
         if (action.dataset.action === 'delete-topic' && await confirmDeletion('topic', topic.label || slug)) { try { await api.deleteTopic(slug); resetTopicForm(); await reloadTopics(); const rules = await api.topicRules(); dom.settings.topicsJson.value = rules?.raw || ''; } catch (error) { toast.error(error.message); } }
     });
-    dom.settings.topicsValidate.addEventListener('click', async () => { const label = dom.settings.topicsValidate.textContent; dom.settings.topicsValidate.disabled = true; try { const result = await api.validateTopics(dom.settings.topicsJson.value); text(dom.settings.topicsJsonStatus, `Valid (${result.topicCount} topic${result.topicCount === 1 ? '' : 's'})`); } catch (error) { text(dom.settings.topicsJsonStatus, `Invalid JSON: ${error.message}`); } finally { dom.settings.topicsValidate.disabled = false; text(dom.settings.topicsValidate, label); } });
-    dom.settings.topicsSave.addEventListener('click', async () => { dom.settings.topicsSave.disabled = true; try { const result = await api.saveTopicRules(dom.settings.topicsJson.value); dom.settings.topicsJson.value = result?.raw || dom.settings.topicsJson.value; await reloadTopics(); text(dom.settings.topicsJsonStatus, `Saved (${result?.topics?.length || 0} topics)`); } catch (error) { text(dom.settings.topicsJsonStatus, `Error: ${error.message}`); } finally { dom.settings.topicsSave.disabled = false; } });
-    dom.settings.topicsReprocess.addEventListener('click', async () => { dom.settings.topicsReprocess.disabled = true; text(dom.settings.topicsReprocessStatus, 'Reprocessing…'); try { const result = await api.reprocessTopics(); text(dom.settings.topicsReprocessStatus, ['Done: ', result.processed, ' processed · ', result.assignedArticles, ' with topics · ', result.topicAssignments, ' assignments'].join('')); } catch (error) { text(dom.settings.topicsReprocessStatus, `Error: ${error.message}`); } finally { dom.settings.topicsReprocess.disabled = false; } });
+    dom.settings.topicsValidate.addEventListener('click', async () => { dom.settings.topicsValidate.disabled = true; try { const result = await api.validateTopics(dom.settings.topicsJson.value); text(dom.settings.topicsJsonStatus, countText('validTopics', result.topicCount)); } catch (error) { text(dom.settings.topicsJsonStatus, t('Invalid JSON: {{error}}', { error: error.message })); } finally { dom.settings.topicsValidate.disabled = false; text(dom.settings.topicsValidate, t('validate json')); } });
+    dom.settings.topicsSave.addEventListener('click', async () => { dom.settings.topicsSave.disabled = true; try { const result = await api.saveTopicRules(dom.settings.topicsJson.value); dom.settings.topicsJson.value = result?.raw || dom.settings.topicsJson.value; await reloadTopics(); text(dom.settings.topicsJsonStatus, t('Saved ({{total}} topics)', { total: result?.topics?.length || 0 })); } catch (error) { text(dom.settings.topicsJsonStatus, t('Error: {{error}}', { error: error.message })); } finally { dom.settings.topicsSave.disabled = false; } });
+    dom.settings.topicsReprocess.addEventListener('click', async () => { dom.settings.topicsReprocess.disabled = true; text(dom.settings.topicsReprocessStatus, t('Reprocessing…')); try { const result = await api.reprocessTopics(); text(dom.settings.topicsReprocessStatus, t('Done: {{processed}} processed · {{assigned}} with topics · {{total}} assignments', { processed: result.processed, assigned: result.assignedArticles, total: result.topicAssignments })); } catch (error) { text(dom.settings.topicsReprocessStatus, t('Error: {{error}}', { error: error.message })); } finally { dom.settings.topicsReprocess.disabled = false; } });
 }
 
 function bindBullshitRuleActions() {
     dom.settings.bullshitForm.addEventListener('submit', async event => {
         event.preventDefault();
         const payload = bullshitRulePayload();
-        if (!payload.name || !payload.value) { text(dom.settings.bullshitFormStatus, 'Name and value are required.'); return; }
+        if (!payload.name || !payload.value) { text(dom.settings.bullshitFormStatus, t('Name and value are required.')); return; }
         if (payload.operator === 'regex') {
             try { new RegExp(payload.value, 'iu'); }
-            catch { text(dom.settings.bullshitFormStatus, 'Invalid regular expression.'); return; }
+            catch { text(dom.settings.bullshitFormStatus, t('Invalid regular expression.')); return; }
         }
         dom.settings.bullshitSubmit.disabled = true;
-        text(dom.settings.bullshitFormStatus, 'Re-evaluating articles…');
+        text(dom.settings.bullshitFormStatus, t('Re-evaluating articles…'));
         try {
             const result = store.settings.bullshitRuleEditingId
                 ? await api.updateBullshitRule(store.settings.bullshitRuleEditingId, payload)
@@ -323,7 +335,7 @@ function bindBullshitRuleActions() {
             onDigestChanged();
             await onFeedChanged();
         } catch (error) {
-            text(dom.settings.bullshitFormStatus, `Error: ${error.message}`);
+            text(dom.settings.bullshitFormStatus, t('Error: {{error}}', { error: error.message }));
         } finally {
             dom.settings.bullshitSubmit.disabled = false;
         }
@@ -341,11 +353,11 @@ function bindBullshitRuleActions() {
             setSelectValue(dom.settings.bullshitOperator, rule.operator);
             dom.settings.bullshitValue.value = rule.value;
             dom.settings.bullshitEnabled.checked = Boolean(rule.enabled);
-            text(dom.settings.bullshitSubmit, 'Save changes');
-            text(dom.settings.bullshitFormStatus, `Editing rule: ${rule.name}`);
+            text(dom.settings.bullshitSubmit, t('Save changes'));
+            text(dom.settings.bullshitFormStatus, t('Editing rule: {{name}}', { name: rule.name }));
         }
         if (action.dataset.action === 'delete-bullshit-rule' && await confirmDeletion('rule', rule.name)) {
-            action.disabled = true; text(dom.settings.bullshitReevaluateStatus, 'Re-evaluating articles…');
+            action.disabled = true; text(dom.settings.bullshitReevaluateStatus, t('Re-evaluating articles…'));
             try {
                 const result = await api.deleteBullshitRule(id);
                 if (store.settings.bullshitRuleEditingId === id) resetBullshitRuleForm();
@@ -360,7 +372,7 @@ function bindBullshitRuleActions() {
         const checkbox = event.target.closest('[data-action="toggle-bullshit-rule"]');
         const id = Number(checkbox?.closest('[data-rule-id]')?.dataset.ruleId);
         if (!checkbox || !id) return;
-        checkbox.disabled = true; text(dom.settings.bullshitReevaluateStatus, 'Re-evaluating articles…');
+        checkbox.disabled = true; text(dom.settings.bullshitReevaluateStatus, t('Re-evaluating articles…'));
         try {
             const result = await api.updateBullshitRule(id, { enabled: checkbox.checked });
             await reloadBullshitRules();
@@ -372,13 +384,13 @@ function bindBullshitRuleActions() {
         }
     });
     dom.settings.bullshitReevaluate.addEventListener('click', async () => {
-        dom.settings.bullshitReevaluate.disabled = true; text(dom.settings.bullshitReevaluateStatus, 'Re-evaluating articles…');
+        dom.settings.bullshitReevaluate.disabled = true; text(dom.settings.bullshitReevaluateStatus, t('Re-evaluating articles…'));
         try {
             const result = await api.reevaluateBullshitRules();
             text(dom.settings.bullshitReevaluateStatus, bullshitReevaluationText(result));
             onDigestChanged();
             await onFeedChanged();
-        } catch (error) { text(dom.settings.bullshitReevaluateStatus, `Error: ${error.message}`); }
+        } catch (error) { text(dom.settings.bullshitReevaluateStatus, t('Error: {{error}}', { error: error.message })); }
         finally { dom.settings.bullshitReevaluate.disabled = false; }
     });
 }
@@ -391,13 +403,13 @@ function bindDigestSettings() {
         const restoreFocus = document.activeElement === checkbox;
         savingExcludedFeed = true;
         dom.settings.digestFeedsList.querySelectorAll('input').forEach(input => { input.disabled = true; });
-        text(dom.settings.digestFeedsState, 'Saving…');
+        text(dom.settings.digestFeedsState, t('Saving…'));
         try {
             setDigestSettings(await api.setFeedExcluded(feedId, checkbox.checked));
             onDigestChanged();
-            text(dom.settings.digestFeedsState, 'Saved.');
+            text(dom.settings.digestFeedsState, t('Saved.'));
         } catch (error) {
-            text(dom.settings.digestFeedsState, `Error: ${error.message}`);
+            text(dom.settings.digestFeedsState, t('Error: {{error}}', { error: error.message }));
         } finally {
             savingExcludedFeed = false;
             renderDigestSettings();
@@ -407,7 +419,7 @@ function bindDigestSettings() {
 }
 
 function bindFetch() {
-    dom.settings.fetchNow.addEventListener('click', async () => { const label = dom.settings.fetchNow.textContent; dom.settings.fetchNow.disabled = true; text(dom.settings.fetchNow, 'fetching…'); try { await api.runFetch(); await onFeedChanged(); onDigestChanged(); await loadSettingsOnlyData(); } catch (error) { toast.error(`Fetch failed: ${error.message}`); } finally { dom.settings.fetchNow.disabled = false; text(dom.settings.fetchNow, label); } });
+    dom.settings.fetchNow.addEventListener('click', async () => { dom.settings.fetchNow.disabled = true; text(dom.settings.fetchNow, t('fetching…')); try { await api.runFetch(); await onFeedChanged(); onDigestChanged(); await loadSettingsOnlyData(); } catch (error) { toast.error(t('Fetch failed: {{error}}', { error: error.message })); } finally { dom.settings.fetchNow.disabled = false; text(dom.settings.fetchNow, t('fetch now')); } });
 }
 
 export async function initSettings(options = {}) {
@@ -423,6 +435,19 @@ export async function initSettings(options = {}) {
     bindTabs(); bindFeedActions(); bindListActions(); bindTopicActions(); bindBullshitRuleActions(); bindDigestSettings(); bindFetch();
     initWatchdogNotifications();
     refreshSettingsReferences(); await loadSettingsOnlyData();
+}
+
+export function translateSettings() {
+    if (!initialized) return;
+    refreshSettingsReferences();
+    text(dom.settings.feedSubmit, store.settings.feedEditingId ? t('Save changes') : t('Save feed'));
+    text(dom.settings.listSubmit, store.settings.listEditingId ? t('Save changes') : t('Save list'));
+    text(dom.settings.topicSubmit, store.settings.topicEditingSlug ? t('Save changes') : t('save topic'));
+    text(dom.settings.bullshitSubmit, store.settings.bullshitRuleEditingId ? t('Save changes') : t('+ Add rule'));
+    text(dom.settings.fetchNow, dom.settings.fetchNow.disabled ? t('fetching…') : t('fetch now'));
+    text(dom.settings.topicsValidate, t('validate json'));
+    renderSettingsMeta();
+    renderWatchdogNotifications();
 }
 
 export async function activateSettings(options) {

@@ -46,7 +46,7 @@ test('uses a clean h4 title before the title attribute, with attribute fallback 
 test('does not mistake an absent or empty injection target, template or unrelated list for rankings', () => {
     for (const fragments of [[], ['<div id="upscore-mostread-target"></div>'], [widget('')],
         [`<template id="upscore-mostread">${rows[0]}</template>`], [widget().replace('id="upscore-mostread-target"', 'id="other"')],
-        [widget(row(['\${url}', '\${title}', 'placeholder']))]]) {
+        [widget(row(['${url}', '${title}', 'placeholder']))]]) {
         assert.throws(() => parseT3nRankings(fragments), missing);
     }
 });
@@ -76,7 +76,7 @@ test('deduplicates identical responsive rows and widgets but rejects conflicts i
 
 test('preserves the original CSS-counter position after unusable or advertising wrappers', () => {
     const wrongUrl = rows[0].replace('https://t3n.de/news/', 'https://evil.test/news/');
-    const placeholder = rows[0].replaceAll(supplied[0][1], '\${title}');
+    const placeholder = rows[0].replaceAll(supplied[0][1], '${title}');
     const advert = rows[0].replace('<div class="most-read-item-wrapper"', '<div data-ad class="most-read-item-wrapper"');
     for (const first of [wrongUrl, placeholder, advert]) {
         const items = parseT3nRankings([widget(first + rows[1])]).most_read;

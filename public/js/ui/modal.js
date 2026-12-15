@@ -38,7 +38,7 @@ export async function openListModal(ids) {
     const opener = document.activeElement;
     pendingIds = normalized;
     clear(dom.modal.select); option(dom.modal.select, '', 'Choose list');
-    let existing = [];
+    let existing;
     try {
         const payload = await api.articleLists(normalized);
         existing = normalized.length === 1 ? (payload?.listsByArticleId?.[String(normalized[0])] || []) : (payload?.commonLists || []);

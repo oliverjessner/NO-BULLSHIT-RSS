@@ -256,13 +256,13 @@ export function refreshRankings() {
             if (medium !== selectedMedium()) {
                 store.rankings.needsRefresh = true;
                 if (store.ui.activeView === 'rankings') void loadRankings({ force: true });
-                return;
+            } else {
+                // A 409 may omit a payload; keep checking the running refresh rather
+                // than turning its button into a second refresh request.
+                updateControls(finalStatus);
+                schedulePoll(finalStatus);
+                if (readAgain && store.ui.activeView === 'rankings') void loadRankings({ force: true, silent: true });
             }
-            // A 409 may omit a payload; keep checking the running refresh rather
-            // than turning its button into a second refresh request.
-            updateControls(finalStatus);
-            schedulePoll(finalStatus);
-            if (readAgain && store.ui.activeView === 'rankings') void loadRankings({ force: true, silent: true });
         }
     })();
     updateControls({ state: 'refreshing' });

@@ -5,7 +5,7 @@ import { confirmDialog } from '../ui/design-system.js';
 import { setSelectValue } from '../ui/select-dropdown.js';
 import { toast } from '../ui/toast.js';
 import { formatDate } from '../utils/format.js';
-import { clear, hide, show, text } from '../utils/dom.js';
+import { hide, show, text } from '../utils/dom.js';
 import { initWatchdogNotifications, refreshWatchdogNotifications } from '../services/watchdog-notifications.js';
 import { createFetcharyErrorConsole } from './fetchary-errors.js';
 export { refreshWatchdogNotifications } from '../services/watchdog-notifications.js';

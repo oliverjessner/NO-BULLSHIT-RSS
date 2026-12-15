@@ -252,7 +252,7 @@ try {
     const unmatched = page.locator('#publisher-rankings .feed-card:not([data-article-id])');
     const layoutSwitch = page.getByRole('switch', { name: 'Most read cards', exact: true });
     const checkHeaderLayout = async () => {
-        const [layout, heading, medium, refresh, actions] = await Promise.all([
+        const [layout, heading, medium, , actions] = await Promise.all([
             page.locator('#rankings-toggle-layout').boundingBox(), page.locator('.rankings-heading-row').boundingBox(),
             page.locator('.rankings-medium').boundingBox(), page.locator('#rankings-refresh').boundingBox(),
             page.locator('#rankings-export-trigger').boundingBox(),

@@ -5,7 +5,7 @@ import { readTopArticles } from '../../backend/services/top-articles-reader.js';
 const RANDOM_ARTICLE_WINDOW = 50;
 
 function parseTopic(row) {
-    let config = {};
+    let config;
     try {
         config = JSON.parse(row.configJson || '{}');
     } catch {

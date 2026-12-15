@@ -207,6 +207,7 @@ async function generateMockups(url, { only } = {}) {
 }
 
 async function main() {
+    if (process.argv.includes('--list')) return import('./list-screenshots.mjs');
     const { values } = parseArgs({
         options: { url: { type: 'string' }, only: { type: 'string' }, help: { type: 'boolean', short: 'h' } },
     });

@@ -256,14 +256,8 @@ async function readTopicRulesFile() {
     };
 }
 
-async function writeTopicRulesFile(definitions) {
-    const nextRaw = toStableJson(definitionsToRulesObject(definitions));
-    await writeFile(TOPIC_RULES_FILE_PATH, [nextRaw, '\n'].join(''), 'utf-8');
-    return nextRaw;
-}
-
 function parseTopicRow(row) {
-    let config = {};
+    let config;
     try {
         config = JSON.parse(row.configJson || '{}');
     } catch {
@@ -823,7 +817,7 @@ export async function getArticleTopics(articleId) {
     );
 
     return rows.map(row => {
-        let matchedTerms = {};
+        let matchedTerms;
         try {
             matchedTerms = JSON.parse(row.matchedTermsJson || '{}');
         } catch {

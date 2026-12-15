@@ -230,7 +230,7 @@ Backend/unit checks and browser fixtures also run on Linux. On Linux, install br
 | `npm run build:check` | Prepare the runtime, then compile/link the desktop app without an installer. |
 | `npm run check:versions` | Check application version consistency. |
 | `npm run check:syntax` | Check JavaScript syntax without running the app. |
-| `npm run check:static` | Run version and syntax checks. |
+| `npm run check:static` | Check versions, syntax, lint and formatting for JavaScript and Rust. |
 | `npm run test:unit` | Run the existing Node.js test suite. |
 | `npm run test:rust` | Prepare desktop resources and run locked Cargo tests on macOS ARM64. |
 | `npm test` | Run the Node.js and Rust suites. |
@@ -238,6 +238,17 @@ Backend/unit checks and browser fixtures also run on Linux. On Linux, install br
 | `npm run test:ui` | Run all deterministic browser scenarios in both engines, including compact views, themes and About. Missing browsers fail the command. |
 | `npm run check:fast` | Run static checks and Node.js tests, without a desktop build. |
 | `npm run check` | Run static checks, Node.js/Rust tests and all browser scenarios. |
+
+The shared template commands include these maintenance tasks.
+
+- `npm run lint` and `npm run format:check` check JavaScript and Rust. Use `npm run format` to apply formatting.
+- `npm run sync:version`, `npm run sync:design-system` and `npm run sync:icons` synchronize project resources.
+- `npm run screenshots:install` prepares the browser. `npm run screenshots:list` lists the planned captures without changing images.
+- `npm run cleanup:dry-run` previews removals. `npm run clean` is an alias for `npm run cleanup`.
+- `npm run test:publish` runs release regression tests. `npm run publish:dry-run` shows the local release plan without building or uploading.
+- `npm run publish:resume` and `npm run publish:brew` only retry the Homebrew step for an existing GitHub release. Both can push to the tap.
+
+Use `npm run --silent mcp` for stdio and `npm run cli -- --help` for CLI commands. The web server serves the installed design system directly, so `sync:design-system` verifies its version. Prettier covers the npm manifest, ESLint config, command tests and scripts with the `.mjs` extension.
 
 The existing specialized test commands remain available. `test:desktop` aliases the Rust suite; its JavaScript tests are already included in `test:unit`.
 The optional `npm run test:article-viewer-native` scenario launches an isolated native QA app and requires a macOS graphical session; it is separate from the deterministic browser aggregate.

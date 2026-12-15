@@ -23,6 +23,6 @@ export async function checkUrlReachable(url, { timeoutMs = 7000 } = {}) {
     } catch {
         return false;
     } finally {
-        return clearTimeout(timeout);
+        clearTimeout(timeout);
     }
 }

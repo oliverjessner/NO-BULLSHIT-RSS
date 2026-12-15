@@ -23,7 +23,9 @@ for (const engine of [chromium, webkit]) {
         const browser = await engine.launch();
         await browser.close();
     } catch (error) {
-        console.error(`${engine.name()} is required. Run npm run test:ui:install (on Linux: npx playwright install --with-deps chromium webkit).`);
+        console.error(
+            `${engine.name()} is required. Run npm run test:ui:install (on Linux: npx playwright install --with-deps chromium webkit).`
+        );
         console.error(error.message);
         process.exit(1);
     }
@@ -33,9 +35,11 @@ for (const engine of [chromium, webkit]) {
 for (const engine of ['chromium', 'webkit']) {
     for (const [name, script, ...args] of scenarios) {
         console.log(`\nUI: ${engine}/${name}`);
-        const result = spawnSync(process.execPath, [
-            `scripts/${script}`, ...args, ...(engine === 'webkit' ? ['--webkit'] : []),
-        ], { cwd: root, stdio: 'inherit' });
+        const result = spawnSync(
+            process.execPath,
+            [`scripts/${script}`, ...args, ...(engine === 'webkit' ? ['--webkit'] : [])],
+            { cwd: root, stdio: 'inherit' }
+        );
         if (result.error) throw result.error;
         if (result.status !== 0) {
             console.error(`UI failed: ${engine}/${name}${result.signal ? ` (${result.signal})` : ''}`);

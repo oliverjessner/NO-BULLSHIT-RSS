@@ -165,7 +165,8 @@ async function checkLanguage(page, settings, screenshots) {
     await clickAppNav(page, 'analytics');
     await page.getByText('Artikel im Zeitraum', { exact: true }).first().waitFor();
     await clickAppNav(page, 'settings');
-    await page.locator('#settings-cosmetics-tab').click();
+    assert.equal(await page.locator('.settings-tabs').getByRole('tab').first().innerText(), 'Allgemein');
+    assert.ok(await settings.isVisible());
     await settings.getByText('English', { exact: true }).click();
     await page.locator('html[lang="en"]').waitFor();
     assert.equal(await page.evaluate(() => localStorage.getItem('oj-language')), 'en');

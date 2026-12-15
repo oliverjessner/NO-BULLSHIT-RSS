@@ -413,10 +413,10 @@
             <section id="view-settings" class="view view-settings oj-tabs" data-oj-tabs hidden>
                 <div class="settings-tabs-wrap">
                     <div class="settings-tabs oj-tab-list" role="tablist" aria-label="Settings sections">
-                        <button class="settings-tab oj-tab is-active" id="settings-feeds-tab" data-settings="feeds" type="button" role="tab" aria-selected="true" aria-controls="settings-feeds">
+                        <button class="settings-tab oj-tab is-active" id="settings-cosmetics-tab" data-settings="cosmetics" type="button" role="tab" aria-selected="true" aria-controls="settings-cosmetics">General</button>
+                        <button class="settings-tab oj-tab" id="settings-feeds-tab" data-settings="feeds" type="button" role="tab" aria-selected="false" aria-controls="settings-feeds">
                             RSS Feeds
                         </button>
-                        <button class="settings-tab oj-tab" id="settings-cosmetics-tab" data-settings="cosmetics" type="button" role="tab" aria-selected="false" aria-controls="settings-cosmetics">General</button>
                         <button class="settings-tab oj-tab" id="settings-topics-tab" data-settings="topics" type="button" role="tab" aria-selected="false" aria-controls="settings-topics">Topics</button>
                         <button class="settings-tab oj-tab" id="settings-bullshit-tab" data-settings="bullshit" type="button" role="tab" aria-selected="false" aria-controls="settings-bullshit">Bullshit Rules</button>
                         <button class="settings-tab oj-tab" id="settings-lists-tab" data-settings="lists" type="button" role="tab" aria-selected="false" aria-controls="settings-lists">Lists</button>
@@ -425,7 +425,7 @@
                     </div>
                 </div>
 
-                <div id="settings-feeds" class="settings-panel is-active oj-tab-panel" role="tabpanel" aria-labelledby="settings-feeds-tab">
+                <div id="settings-feeds" class="settings-panel oj-tab-panel" role="tabpanel" aria-labelledby="settings-feeds-tab" hidden>
                     <div class="settings-feeds-left">
                         <form id="feed-form" class="card form oj-panel">
                             <div class="form-row oj-field">
@@ -656,7 +656,7 @@
                     </section>
                 </div>
 
-                <div id="settings-cosmetics" class="settings-panel settings-panel-single oj-tab-panel" role="tabpanel" aria-labelledby="settings-cosmetics-tab" hidden>
+                <div id="settings-cosmetics" class="settings-panel settings-panel-single is-active oj-tab-panel" role="tabpanel" aria-labelledby="settings-cosmetics-tab">
                     <div class="settings-cosmetics-content">
                         <div id="app-settings"></div>
                         <section class="card oj-panel">

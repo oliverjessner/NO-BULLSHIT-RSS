@@ -1431,7 +1431,7 @@ html.is-desktop .dashboard-layout.is-viewer-open .article-viewer {
     grid-template-columns: minmax(0, 1fr);
     min-inline-size: 0;
     gap: var(--space-24);
-    max-inline-size: var(--size-settings-panel-column-max);
+    max-inline-size: 44.5rem; /* Match the width of OJ AppSettings and keep the web version card aligned. */
 }
 
 .settings-feeds-left .status-line {

@@ -7,7 +7,9 @@ const website = 'https://oliverjessner.at/NO-BULLSHIT-RSS';
 const source = 'https://github.com/oliverjessner/NO-BULLSHIT-RSS';
 async function aboutButton(page) {
     await clickAppNav(page, 'settings');
-    await page.getByRole('tab', { name: 'General', exact: true }).click();
+    const first = page.locator('.settings-tabs').getByRole('tab').first();
+    assert.equal(await first.innerText(), 'General');
+    assert.equal(await first.getAttribute('aria-selected'), 'true');
     return page.locator('#app-settings button');
 }
 async function shown(page) {

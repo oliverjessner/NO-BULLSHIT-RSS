@@ -12,20 +12,22 @@ Your feeds, saved articles and reading lists stay on your Mac, without subscript
 
 ![Compact feed showing articles from multiple sources with search, filters and save controls](public/images/mockups/feed_compact.webp)
 
-Add your RSS feeds in Settings, then browse new articles or catch up through a daily, weekly or monthly digest.
+Start with 40 feeds and 13 active bullshit rules. Add your own sources in Settings or jump straight into a daily, weekly or monthly digest.
 
 Under **Settings → General**, choose English or Deutsch, select System, Light or Dark, or open About. Changes apply immediately and are saved locally.
-Save useful articles to reading lists and create keyword alerts for subjects you follow closely.
+Choose **Web Version** there to open the local reader in your default browser.
 
 ## What it does
 
-- Follow RSS feeds in compact or card layouts.
+- Follow RSS and Atom feeds in compact or card layouts.
+- Read articles in the built-in browser alongside your feed.
 - Search articles and filter by source, topic or reading list.
 - Group related coverage into daily, weekly and monthly digests.
 - Explore publisher rankings in Most read, mixing all supported media or choosing Golem, WinFuture, ComputerBase, heise iX, t3n, TechCrunch, Ars Technica, WIRED or The Verge.
 - Automatically tag articles with your own topic keywords and filter unwanted coverage with bullshit rules.
 - Track keyword matches in Watchdog, with optional macOS notifications.
 - Save articles to reading lists and dismiss finished articles or stories.
+- Open any of the six main views from the macOS Dock menu, even with the window closed.
 - Import article links and export results as Markdown, JSON, CSV or link lists.
 - Explore your library, coverage trends and observed publisher ranking history in Analytics, or query stored articles, feeds and digests through the CLI.
 
@@ -45,7 +47,7 @@ Homebrew installs the app and the `no-bullshit-rss` command.
 
 1. Download the `.dmg` from the [latest release](https://github.com/oliverjessner/NO-BULLSHIT-RSS/releases/latest).
 2. Open it and drag **NO BULLSHIT RSS** into **Applications**.
-3. Launch the app and add your feeds under **Settings → RSS Feeds**.
+3. Launch the app and customize your sources under **Settings → RSS Feeds**.
 
 ## CLI
 
@@ -55,8 +57,8 @@ Query stored articles, feeds, topics, reading lists, digests and library statist
 no-bullshit-rss articles last 10 --url --title
 ```
 
-After installing the app and adding feeds, this prints the URLs and titles of up to ten of the newest stored articles.
-Query saved publisher rankings with the same command for most-read, most-commented and editorial selections:
+This prints the URLs and titles of up to ten of the newest stored articles.
+Use `articles top` to query saved most-read, most-commented and editorial selections.
 
 ```sh
 no-bullshit-rss articles top
@@ -69,44 +71,57 @@ no-bullshit-rss articles top 100 --choose --url
 
 `articles top` returns up to 40 unique articles from all supported media by default, newest first. Supply a count for more results and `--medium` to choose a publisher. Choose one output format: `--list` for readable text, `--json` for JSON or `--url` for one URL per line. Add `--choose` to select an article interactively; `--choose --url` prints only the selected URL to stdout, with the chooser on stderr. These commands read saved rankings without fetching new data.
 
-Homebrew makes the command available automatically; DMG users can follow the launcher setup in the guide below.
+Use `articles search` to find titles or URLs, or `articles random` to pick a story from Feed, today's digest or Most read.
+With the app running, `watchdog` lets you manage rules, mark matches as read, archive them and toggle notifications.
 
-See the [CLI documentation](docs/cli.md) for all commands and options.
+See the [CLI documentation](docs/cli.md) for all commands, options and launcher setup for DMG users.
 
-Use `no-bullshit-rss mcp` to read saved articles, digests and Watchdog matches
-from an MCP client. See the [MCP setup](docs/mcp.md) for configuration and tools.
+Run `no-bullshit-rss mcp` for read-only access to articles, feeds, digests, rankings, topics, reading lists, statistics and Watchdog matches.
+See the [MCP setup](docs/mcp.md) for configuration and tools.
 
 ## Manage your sources
 
-Add, test, edit and remove RSS feeds under **Settings → RSS Feeds**.
-Fetch updates immediately with **fetch now**, or let the app refresh your feeds automatically while it runs.
+Add, test, edit and remove RSS or Atom feeds under **Settings → RSS Feeds**.
+Choose **fetch now** or let the app refresh feeds every five minutes while it runs.
+**Settings → Logs** shows the last 100 feed icon and ranking errors from this session.
 
 ![RSS feed settings with the add-feed form, test button and list of saved sources](public/images/mockups/settings_rss_feeds.webp)
 
 ## Browse and save articles
 
-Switch between a compact headline list and cards with article previews, then narrow the feed with search and filters.
-Save articles to reading lists for later and dismiss those you have finished.
+Choose **Compact** or **Cards** separately for Feed, Most read and Watchdog.
+Search titles, teasers and stored article text, or right-click selected text in the app to search the feed.
+
+The native article viewer remembers your preferred width (35% or 50%) across Feed, Digest, Most read and Analytics.
+Save articles to reading lists or dismiss them. **Undo** restores dismissed articles in Feed and Most read.
 
 ![Card layout showing article previews, topic labels and Save and Dismiss controls](public/images/mockups/feed_cards.webp)
 
+In Feed, press `J` or `K` to move between articles, `Enter` to open, `S` to choose a reading list and `D` to dismiss.
+Press `Esc` to close the viewer or clear active filters.
+
 ## Set your own topics and filters
 
-Define topic keywords to tag matching articles automatically, and apply updated topics to articles already in your library.
-Bullshit rules exclude matching articles from Digest; choose **Bullshit: Clean** in Feed to hide them there too.
+Group keywords by strength (strong, medium or weak) to tag articles automatically. Edit and validate topic rules as JSON, then reclassify your library.
+Find untagged articles with **Topic: None**.
+
+Bullshit rules match text or regular expressions against titles, teasers, URLs or sources. Changing a rule automatically rechecks existing articles.
+Digest excludes matches. In Feed, choose **Bullshit: Clean** to hide them or **Bullshit: Bullshit** to see only matches.
 
 ![Topic settings with keyword fields, saved topics and a control to reclassify existing articles](public/images/mockups/settings_topics.webp)
 
 ## Catch up with digests
 
-Choose Day, Week or Month to see related articles grouped into stories across your sources.
-Save a story to a reading list or mark it as digested when you are done.
+Choose Day, Week or Month to group related articles into stories, sorted newest or oldest first.
+Exclude individual feeds under **Settings → Bullshit Rules → Excluded RSS** without unsubscribing.
+
+Save a story to a reading list or mark it as digested. Use **Mark visible as digested** for the whole view and **Undo** to bring stories back.
 
 ![Monthly digest grouping related articles into stories with source links and save controls](public/images/mockups/digest_month.webp)
 
 ## Explore publisher rankings
 
-Open **Most read** and choose **All media** for a combined feed of unique articles from saved publisher rankings, ordered by publication date. The view starts with 40 articles; scroll down or choose **Load more** to continue. Save articles to reading lists or dismiss them using the same cards as Feed.
+Open **Most read** and choose **All media** for a combined feed of unique articles from saved publisher rankings, ordered by publication date. Scroll past the first 40 articles or choose **Load more** to continue. Once an entry matches an RSS article, you can save or dismiss it.
 
 Choose **Golem**, **WinFuture**, **ComputerBase**, **heise iX**, **t3n**, **TechCrunch**, **Ars Technica**, **WIRED** or **The Verge** to see one publisher's current selection. Available lists include most-read, most-commented and editorial picks, depending on the publisher. See the [Most read compatibility guide](docs/most-read-compatibility.md) for supported media, selection types and access requirements.
 
@@ -116,8 +131,10 @@ Rankings refresh automatically every eight hours while the app runs, with the la
 
 ## Follow keyword alerts with Watchdog
 
-Collect keyword matches in a dedicated inbox, with exclusions, feed restrictions and filters for reading state and publication time.
-Enable optional macOS alerts under **Settings → Notifications**; watching continues while the app runs, including with its window closed.
+Combine **Include any** and **Include all**, exclude terms or limit a rule to selected feeds. New rules can search past articles without sending alerts.
+Pause rules, filter matches by read status or publication time, and archive finished items.
+
+Enable macOS alerts under **Settings → Notifications**. [Watchdog](docs/watchdog.md) stays active after you close the window until you quit the app.
 
 ![Watchdog inbox with saved keyword rules, article matches, filters and archive controls](public/images/mockups/watchdog.webp)
 
@@ -205,57 +222,17 @@ See the [Analytics guide](docs/analytics.md) for metric definitions, comparison 
 
 ## Import links and export results
 
-Paste article URLs or load a plain text link list to add articles outside your RSS feeds.
-Export Feed, Digest or Watchdog results as Markdown, JSON, CSV or a link list, with active Feed and Watchdog filters preserved.
+Import up to 500 article URLs at a time by pasting links or loading a text file. The app skips duplicates. Linkary strips tracking parameters from feed and article URLs.
+Local tools can send articles to an existing feed via `POST /api/webhook/articles`.
+
+Export Feed, Digest, Most read or Watchdog results as Markdown, JSON, CSV or a link list.
+Exports preserve active Feed and Watchdog filters. In Most read, export one publisher or **All media**.
 
 ## Who it is for
 
 - Readers following news sites and blogs through RSS.
 - Journalists and researchers tracking keywords across multiple sources.
 - People collecting articles for later reading and exporting selected coverage.
-
-## Development
-
-Use Node.js **26.11.1** (`.node-version`) and Rust **1.94.0** (`rust-toolchain.toml`).
-Install JavaScript dependencies with `npm ci`; rustup selects the pinned Rust toolchain automatically.
-Desktop development, Rust tests and desktop builds require macOS on Apple Silicon and Xcode command line tools.
-Backend/unit checks and browser fixtures also run on Linux. On Linux, install browser system dependencies once with `npx playwright install --with-deps chromium webkit`.
-
-| Command | Purpose |
-| --- | --- |
-| `npm run dev` | Start the Tauri desktop app. |
-| `npm run dev:web` | Start the backend/web development server (`dev:server` remains available). |
-| `npm run build` | Create the macOS ARM64 app and DMG (`dist:mac` remains available). |
-| `npm run cleanup` | Remove generated files. [Preview and release safeguards](docs/cleanup.md) |
-| `npm run cleanup -- --dry-run` | Preview removals and file sizes. |
-| `npm run cleanup -- --help` | Show cleanup options. |
-| `npm run build:check` | Prepare the runtime, then compile/link the desktop app without an installer. |
-| `npm run check:versions` | Check application version consistency. |
-| `npm run check:syntax` | Check JavaScript syntax without running the app. |
-| `npm run check:static` | Check versions, syntax, lint and formatting for JavaScript and Rust. |
-| `npm run test:unit` | Run the existing Node.js test suite. |
-| `npm run test:rust` | Prepare desktop resources and run locked Cargo tests on macOS ARM64. |
-| `npm test` | Run the Node.js and Rust suites. |
-| `npm run test:ui:install` | Install Chromium and WebKit for browser checks. |
-| `npm run test:ui` | Run all deterministic browser scenarios in both engines, including compact views, themes and About. Missing browsers fail the command. |
-| `npm run check:fast` | Run static checks and Node.js tests, without a desktop build. |
-| `npm run check` | Run static checks, Node.js/Rust tests and all browser scenarios. |
-
-The shared template commands include these maintenance tasks.
-
-- `npm run lint` and `npm run format:check` check JavaScript and Rust. Use `npm run format` to apply formatting.
-- `npm run sync:version`, `npm run sync:design-system` and `npm run sync:icons` synchronize project resources.
-- `npm run screenshots:install` prepares the browser. `npm run screenshots:list` lists the planned captures without changing images.
-- `npm run cleanup:dry-run` previews removals. `npm run clean` is an alias for `npm run cleanup`.
-- `npm run test:publish` runs release regression tests. `npm run publish:dry-run` shows the local release plan without building or uploading.
-- `npm run publish:resume` and `npm run publish:brew` only retry the Homebrew step for an existing GitHub release. Both can push to the tap.
-
-Use `npm run --silent mcp` for stdio and `npm run cli -- --help` for CLI commands. The web server serves the installed design system directly, so `sync:design-system` verifies its version. Prettier covers the npm manifest, ESLint config, command tests and scripts with the `.mjs` extension.
-
-The existing specialized test commands remain available. `test:desktop` aliases the Rust suite; its JavaScript tests are already included in `test:unit`.
-The optional `npm run test:article-viewer-native` scenario launches an isolated native QA app and requires a macOS graphical session; it is separate from the deterministic browser aggregate.
-
-Pull requests and pushes to `main` run Node/browser checks on Linux and native tests plus a compile/link check on macOS ARM64. These workflows do not create installers or publish releases.
 
 ## Changelog
 

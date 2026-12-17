@@ -8,6 +8,7 @@
 #include <string.h>
 
 static NSMenu *NBSDockMenu;
+static uint64_t NBSWatchdogCount;
 static NSMutableArray *NBSDockTargets;
 static __weak id NBSOriginalDelegate;
 static void (*NBSDockRequest)(int32_t);
@@ -33,6 +34,20 @@ static NSMenu *NBSApplicationDockMenu(id delegate, SEL selector, NSApplication *
 static bool NBSDockError(char *error, size_t size, NSString *message) {
     if (error && size) snprintf(error, size, "%s", message.UTF8String);
     return false;
+}
+
+void nbs_dock_menu_set_watchdog_count(uint64_t count) {
+    // The initial sidecar update can arrive before the Dock menu is installed.
+    NBSWatchdogCount = count;
+    if (!NBSDockMenu) return;
+    NSString *number = count ? @(count).stringValue : nil;
+    NSApp.dockTile.badgeLabel = count > 99 ? @"99+" : number;
+    for (NSMenuItem *item in NBSDockMenu.itemArray) {
+        if ([item.identifier isEqualToString:@"watchdog"]) {
+            item.title = number ? [NSString stringWithFormat:@"Watchdog (%@)", number] : @"Watchdog";
+            break;
+        }
+    }
 }
 
 bool nbs_dock_menu_install(const char *entries_json, void (*request)(int32_t), char *error, size_t error_size) {
@@ -71,6 +86,7 @@ bool nbs_dock_menu_install(const char *entries_json, void (*request)(int32_t), c
             NBSDockRequest = request;
             NBSDockTargets = targets;
             NBSDockMenu = menu;
+            nbs_dock_menu_set_watchdog_count(NBSWatchdogCount);
             NBSOriginalDelegate = delegate;
             // Refresh AppKit's optional delegate-method cache with the same instance.
             NSApp.delegate = delegate;
@@ -127,6 +143,7 @@ void nbs_dock_menu_qa(const char *view_pointer, void *context, void (*complete)(
                 }
                 BOOL performed = selected ? [NSApp sendAction:selected.action to:selected.target from:nil] : NO;
                 complete(context, NBSDockJSON(@{ @"titles": titles, @"items": items,
+                    @"badge": NSApp.dockTile.badgeLabel ?: @"",
                     @"delegatePreserved": @(delegate == NBSOriginalDelegate), @"selected": view ?: (id)NSNull.null,
                     @"performed": @(performed), @"appHidden": @(NSApp.isHidden) }));
             } @catch (NSException *exception) {

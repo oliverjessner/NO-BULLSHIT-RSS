@@ -22,7 +22,7 @@ const node = (tag, className, text) => {
     if (text !== undefined) element.textContent = text;
     return element;
 };
-const state = { rules: [], matches: [], request: 0, hasMore: false, loading: false, editing: null, active: false, initialized: false, rulesRequest: 0, asOf: Date.now(), pages: 1, cursor: null, matchVersion: 0, updates: new Map() };
+const state = { rules: [], unreadCount: 0, matches: [], request: 0, hasMore: false, loading: false, editing: null, active: false, initialized: false, rulesRequest: 0, asOf: Date.now(), pages: 1, cursor: null, matchVersion: 0, updates: new Map() };
 const filteredId = () => byId('watchdog-filter').value;
 const report = error => toast.error(error.message || t('Watchdog request failed.'));
 const interactive = 'button, a, input, select, textarea, [contenteditable="true"]';
@@ -66,7 +66,7 @@ function renderRules() {
     state.rules.forEach(rule => filter.add(new Option(rule.name, String(rule.id))));
     filter.value = state.rules.some(rule => String(rule.id) === selected) ? selected : '';
     syncSelectDropdown(filter);
-    const total = state.rules.reduce((sum, rule) => sum + rule.unreadCount, 0);
+    const total = state.unreadCount;
     const badge = byId('watchdog-nav-badge');
     badge.textContent = total > 99 ? '99+' : String(total);
     badge.hidden = total === 0;
@@ -124,6 +124,7 @@ export async function refreshWatchdogs({ action, id } = {}) {
         const payload = await api.watchdogs();
         if (request !== state.rulesRequest) return;
         state.rules = payload.watchdogs;
+        state.unreadCount = payload.unreadCount;
         renderRules();
         if (state.active && !['match-state', 'counts', 'notifications'].includes(action)) await loadMatches({ preserve: true, refreshTime: true });
     } catch (error) { report(error); }

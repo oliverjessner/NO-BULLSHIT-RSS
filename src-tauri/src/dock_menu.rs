@@ -50,6 +50,7 @@ static APP: OnceLock<AppHandle> = OnceLock::new();
 #[cfg(target_os = "macos")]
 unsafe extern "C" {
     fn nbs_dock_menu_set_language(german: bool);
+    fn nbs_dock_menu_set_watchdog_count(count: u64);
     fn nbs_dock_menu_install(
         entries: *const c_char,
         request: extern "C" fn(i32),
@@ -91,6 +92,15 @@ fn open(app: &AppHandle, destination: Destination) -> Result<(), String> {
 pub fn set_language(app: &AppHandle, german: bool) -> Result<(), String> {
     app.run_on_main_thread(move || unsafe { nbs_dock_menu_set_language(german) })
         .map_err(|error| error.to_string())
+}
+
+pub fn set_watchdog_count(app: &AppHandle, count: u64) -> Result<(), String> {
+    #[cfg(target_os = "macos")]
+    app.run_on_main_thread(move || unsafe { nbs_dock_menu_set_watchdog_count(count) })
+        .map_err(|error| error.to_string())?;
+    #[cfg(not(target_os = "macos"))]
+    let _ = (app, count);
+    Ok(())
 }
 
 pub fn install(app: &AppHandle) -> Result<(), String> {

@@ -5,7 +5,8 @@ import { spawnSync } from 'node:child_process';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
-import { Writable } from 'node:stream';
+import { createInterface } from 'node:readline';
+import { PassThrough, Writable } from 'node:stream';
 
 const directory = await mkdtemp(path.join(os.tmpdir(), 'rss-watchdogs-'));
 process.env.DB_PATH = path.join(directory, 'test.db');
@@ -13,7 +14,7 @@ process.env.TOPIC_RULES_FILE_PATH = path.join(directory, 'topics.json');
 const db = await import('../database/datenbank.js');
 const service = await import('./watchdogs.js');
 const { updateAllFeeds } = await import('./fetcher.js');
-const { sendDesktopNotification } = await import('./desktop-events.js');
+const { sendDesktopNotification, startWatchdogBadge } = await import('./desktop-events.js');
 await db.initSchema();
 const rule = { name: 'AI news', enabled: true, includeAny: ['openai'], includeAll: [], exclude: [], feedIds: [] };
 async function article(title = 'OpenAI update', extra = {}) {
@@ -188,6 +189,34 @@ test('the existing RSS fetch evaluates new articles and native failures cannot i
     assert.equal(sent, 1);
     await updateAllFeeds(options);
     assert.equal(sent, 1);
+});
+
+test('Dock badge starts with persisted unread matches and follows changes without banners', { timeout: 5000 }, async t => {
+    await article();
+    const { watchdog } = await service.createWatchdog({ ...rule, includeHistory: true });
+    const stream = new PassThrough();
+    const frames = createInterface({ input: stream })[Symbol.asyncIterator]();
+    const stop = startWatchdogBadge(stream);
+    t.after(() => { stop(); stream.end(); });
+    async function expectBadge(count) {
+        const { value } = await frames.next();
+        assert.equal(value, `NBS_DESKTOP_EVENT ${JSON.stringify({ type: 'watchdog.badge', count })}`);
+        assert.equal((await service.watchdogSummary()).unreadCount, count);
+    }
+
+    await expectBadge(1);
+    await article();
+    await service.processWatchdogArticles();
+    await expectBadge(2);
+    const [first, second] = (await service.listMatches()).matches;
+    await service.updateMatch(first.id, { read: true });
+    await expectBadge(1);
+    await service.updateMatch(second.id, { archived: true });
+    await expectBadge(0);
+    await service.updateMatch(first.id, { read: false });
+    await expectBadge(1);
+    await service.deleteWatchdog(watchdog.id);
+    await expectBadge(0);
 });
 
 test('native frames are opt-in, valid JSON and errors are propagated to the isolated dispatcher', async () => {

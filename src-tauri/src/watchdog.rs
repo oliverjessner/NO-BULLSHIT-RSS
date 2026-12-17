@@ -16,10 +16,17 @@ pub struct State {
 }
 
 #[derive(Debug, Deserialize)]
+#[serde(tag = "type", deny_unknown_fields)]
+enum DesktopEvent {
+    #[serde(rename = "watchdog.notification")]
+    Notification(Notice),
+    #[serde(rename = "watchdog.badge")]
+    Badge { count: u64 },
+}
+
+#[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub struct Notice {
-    #[serde(rename = "type")]
-    kind: String,
+struct Notice {
     id: i64,
     match_id: i64,
     watchdog_id: i64,
@@ -27,24 +34,31 @@ pub struct Notice {
     title: String,
     count: usize,
 }
-impl Notice {
-    pub fn parse(line: &str) -> Option<Self> {
+
+impl DesktopEvent {
+    fn parse(line: &str) -> Option<Self> {
         let json = line.strip_prefix("NBS_DESKTOP_EVENT ")?;
         if json.len() > 8192 {
             return None;
         }
-        let notice: Self = serde_json::from_str(json).ok()?;
-        (notice.kind == "watchdog.notification"
-            && notice.id > 0
-            && notice.match_id > 0
-            && notice.watchdog_id > 0
-            && !notice.name.trim().is_empty()
-            && notice.name.len() <= 800
-            && !notice.name.contains('\0')
-            && notice.title.len() <= 4000
-            && !notice.title.contains('\0')
-            && notice.count > 0)
-            .then_some(notice)
+        match serde_json::from_str(json).ok()? {
+            Self::Notification(notice) if !notice.valid() => None,
+            event => Some(event),
+        }
+    }
+}
+
+impl Notice {
+    fn valid(&self) -> bool {
+        self.id > 0
+            && self.match_id > 0
+            && self.watchdog_id > 0
+            && !self.name.trim().is_empty()
+            && self.name.len() <= 800
+            && !self.name.contains('\0')
+            && self.title.len() <= 4000
+            && !self.title.contains('\0')
+            && self.count > 0
     }
     fn body(&self) -> String {
         if self.count == 1 {
@@ -204,8 +218,15 @@ fn show_notice(app: &AppHandle, notice: &Notice) -> Result<(), String> {
 }
 
 pub fn dispatch(app: &AppHandle, line: &str) {
-    let Some(notice) = Notice::parse(line) else {
-        return;
+    let notice = match DesktopEvent::parse(line) {
+        Some(DesktopEvent::Badge { count }) => {
+            if let Err(error) = crate::dock_menu::set_watchdog_count(app, count) {
+                eprintln!("Could not update Watchdog Dock badge: {error}");
+            }
+            return;
+        }
+        Some(DesktopEvent::Notification(notice)) => notice,
+        None => return,
     };
     let permission = permission(false);
     if permission != "granted" {
@@ -262,11 +283,13 @@ mod tests {
     }
     #[test]
     fn validates_sidecar_frames_and_batches() {
-        assert_eq!(Notice::parse(&line(1, 1)).unwrap().body(), "Article");
-        assert_eq!(
-            Notice::parse(&line(1, 4)).unwrap().body(),
-            "Article (+3 more matches)"
-        );
+        for (count, body) in [(1, "Article"), (4, "Article (+3 more matches)")] {
+            let event = DesktopEvent::parse(&line(1, count));
+            let Some(DesktopEvent::Notification(notice)) = event else {
+                panic!("Missing notification");
+            };
+            assert_eq!(notice.body(), body);
+        }
         for invalid in [
             line(0, 1),
             line(1, 0),
@@ -276,7 +299,22 @@ mod tests {
             line(1, 1).replace("News", "News\\u0000"),
             line(1, 1).replace("Article", "Article\\u0000"),
         ] {
-            assert!(Notice::parse(&invalid).is_none());
+            assert!(DesktopEvent::parse(&invalid).is_none());
+        }
+    }
+    #[test]
+    fn dock_badge_accepts_zero_and_full_counts_without_notification_payloads() {
+        fn badge(value: &str) -> String {
+            format!(r#"NBS_DESKTOP_EVENT {{"type":"watchdog.badge","count":{value}}}"#)
+        }
+        for count in [0, 1, 123] {
+            assert!(matches!(
+                DesktopEvent::parse(&badge(&count.to_string())),
+                Some(DesktopEvent::Badge { count: actual }) if actual == count
+            ));
+        }
+        for invalid in ["-1", "1.5", "null", r#""1""#, r#"1,"title":"extra""#] {
+            assert!(DesktopEvent::parse(&badge(invalid)).is_none());
         }
     }
     #[test]

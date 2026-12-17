@@ -111,6 +111,16 @@
         await click(`.nav-link[data-view="${view}"]`);
         await active(view);
     }
+    async function expectWatchdogCount(count) {
+        const label = count > 99 ? '99+' : String(count);
+        const title = count ? `Watchdog (${count})` : 'Watchdog';
+        await waitFor(async () => {
+            const menu = await invoke('native_viewer_qa_dock_menu');
+            const badge = document.getElementById('watchdog-nav-badge');
+            return menu.badge === (count ? label : '') && menu.items.find(item => item.view === 'watchdog')?.title === title
+                && badge.hidden === (count === 0) && badge.textContent === label;
+        }, `Watchdog header, Dock badge and menu for ${count} unread matches`);
+    }
     async function dock(view, windowAction) {
         const args = { ...(view ? { view } : {}), ...(windowAction ? { windowAction } : {}) };
         const menu = await invoke('native_viewer_qa_dock_menu', args);
@@ -198,10 +208,21 @@
             }
         }
         await invoke('native_viewer_qa_resize', { width: 1440, height: 1000 });
+        const { api } = await import('/js/api/client.js');
+        const one = await api.createWatchdog({ name: 'Dock single', includeAny: ['accessible, private and repairable'], includeHistory: true });
+        await expectWatchdogCount(1);
         await invoke('set_app_language', { language: 'de' });
+        await expectWatchdogCount(1);
         const germanMenu = await invoke('native_viewer_qa_dock_menu', {});
-        require(JSON.stringify(germanMenu.titles) === JSON.stringify(['Feed', 'Überblick', 'Meistgelesen', 'Watchdog', 'Analysen', 'Einstellungen']), 'Actual Dock menu did not switch to German');
+        require(JSON.stringify(germanMenu.titles) === JSON.stringify(['Feed', 'Überblick', 'Meistgelesen', 'Watchdog (1)', 'Analysen', 'Einstellungen']), 'Actual Dock menu did not switch to German');
         await invoke('set_app_language', { language: 'en' });
+        const many = await api.createWatchdog({ name: 'Dock many', includeAny: ['Isolated Feed browser fixture'], includeHistory: true });
+        require(many.historicalCount > 99, 'Dock fixture needs more than 99 matches');
+        await expectWatchdogCount(many.historicalCount + 1);
+        await api.deleteWatchdog(many.watchdog.id);
+        await expectWatchdogCount(1);
+        await api.deleteWatchdog(one.watchdog.id);
+        await expectWatchdogCount(0);
         await dock();
         await openFirst();
         await dock('main');

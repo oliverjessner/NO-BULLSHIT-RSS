@@ -24,10 +24,7 @@ const matchFilters = {
 };
 
 router.use(auth);
-router.get('/', async (_req, res) => {
-    const rules = await watchdogs.listWatchdogs();
-    res.json({ watchdogs: rules, unreadCount: rules.reduce((sum, rule) => sum + rule.unreadCount, 0) });
-});
+router.get('/', async (_req, res) => res.json(await watchdogs.watchdogSummary()));
 router.get('/notifications', async (_req, res) => res.json(await watchdogs.notificationSettings()));
 router.patch('/notifications', schema.validate({ body: { type: 'object', required: ['enabled'], properties: { enabled: { type: 'boolean' } }, additionalProperties: false } }),
     async ({ body }, res) => res.json(await watchdogs.setNotificationSettings(body.enabled)));

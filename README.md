@@ -2,7 +2,7 @@
   <img src="public/images/logo/logo.png" alt="NO BULLSHIT RSS logo" width="120" height="120">
 </p>
 
-# NO BULLSHIT RSS 💩
+# NO BULLSHIT RSS
 
 [![Dependabot Updates](https://github.com/oliverjessner/NO-BULLSHIT-RSS/actions/workflows/dependabot/dependabot-updates/badge.svg)](https://github.com/oliverjessner/NO-BULLSHIT-RSS/actions/workflows/dependabot/dependabot-updates)
 

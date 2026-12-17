@@ -44,6 +44,10 @@ async function checkFeeds(ids) {
 export async function listWatchdogs() {
     return readStoredWatchdogs({ all });
 }
+export async function watchdogSummary() {
+    const watchdogs = await listWatchdogs();
+    return { watchdogs, unreadCount: watchdogs.reduce((sum, rule) => sum + rule.unreadCount, 0) };
+}
 export async function getWatchdog(id) { return readStoredWatchdog({ get }, id); }
 
 export async function createWatchdog(input) {

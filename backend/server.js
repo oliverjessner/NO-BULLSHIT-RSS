@@ -18,6 +18,7 @@ import { auth, requireLocalApiClient } from './middleware/auth.js';
 import { startScheduler } from './services/scheduler.js';
 import { getLastFetchStatus, updateAllFeeds } from './services/fetcher.js';
 import { subscribe } from './services/events.js';
+import { startWatchdogBadge } from './services/desktop-events.js';
 import { logLine } from './utils/logger.js';
 import { initDatabase } from '../scripts/init-db.js';
 import packageInfo from '../package.json' with { type: 'json' };
@@ -101,7 +102,11 @@ async function start() {
     server.once('listening', () => {
         console.log(msg);
         logLine(msg);
-        if (process.env.DESKTOP_PARENT_WATCHDOG === '1') console.log('NBS_DESKTOP_READY');
+        if (process.env.DESKTOP_PARENT_WATCHDOG === '1') {
+            console.log('NBS_DESKTOP_READY');
+            const stopWatchdogBadge = startWatchdogBadge();
+            server.once('close', stopWatchdogBadge);
+        }
         if (process.env.DISABLE_SCHEDULER !== '1') return startScheduler();
     });
     server.on('error', error => {

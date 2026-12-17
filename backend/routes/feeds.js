@@ -196,6 +196,8 @@ export function createFeedsRouter({ fetchLogo = fetchSiteLogo } = {}) {
         }
 
         publish('feeds.updated', { id });
+        // Deleting a feed also removes its articles and their Watchdog matches.
+        publish('watchdogs.updated', { action: 'counts' });
         return res.status(204).end();
     });
 

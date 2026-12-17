@@ -1,3 +1,8 @@
+# 2.3.1
+
+- new logo
+- badge for watch dog
+
 # 2.3.0
 
 - Add shared OJ settings with System, Light and Dark themes, the About dialog and instant English/German switching across the reader and macOS menus.

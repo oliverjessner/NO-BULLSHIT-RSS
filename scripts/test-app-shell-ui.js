@@ -96,7 +96,11 @@ try {
     }
     await page.reload();
     await page.locator('[data-oj-sidebar]:not([inert])').waitFor();
-    assert.equal(await toggle.getAttribute('aria-expanded'), 'false', 'A narrow launch leaves Feed controls accessible');
+    assert.equal(await toggle.getAttribute('aria-expanded'), 'true', 'A narrow reload respects an expanded sidebar');
+    await toggle.click();
+    await page.reload();
+    await page.locator('[data-oj-sidebar]:not([inert])').waitFor();
+    assert.equal(await toggle.getAttribute('aria-expanded'), 'false', 'A narrow reload respects a collapsed sidebar');
     await page.setViewportSize({ width: 1440, height: 1000 });
     await toggle.click();
     await clickAppNav(page, 'settings');

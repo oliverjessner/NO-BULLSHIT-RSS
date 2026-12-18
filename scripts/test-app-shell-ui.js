@@ -83,7 +83,17 @@ try {
                 assert.equal(await sidebar.locator('[aria-current="page"]').count(), 1);
                 assert.equal(await sidebar.locator(`[data-view="${view}"]`).getAttribute('aria-current'), 'page');
                 assert.equal(await page.locator('#watchdog-nav-badge').textContent(), badge);
-                assert.equal(await page.locator('#watchdog-nav-badge').evaluate(node => getComputedStyle(node).opacity), '1');
+                if (view === 'watchdog') {
+                    const visible = await page.locator('#watchdog-nav-badge').evaluate(node => {
+                        const badge = node.getBoundingClientRect();
+                        const nav = node.closest('nav').getBoundingClientRect();
+                        return node.checkVisibility({ opacityProperty: true, visibilityProperty: true }) &&
+                            badge.width > 0 && badge.height > 0 &&
+                            badge.left >= nav.left && badge.right <= nav.right &&
+                            badge.top >= nav.top && badge.bottom <= nav.bottom;
+                    });
+                    assert.ok(visible, `${name}/${state}: unread count fits inside the navigation`);
+                }
                 assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), true, `${name}/${view} overflow`);
                 if (name === 'desktop' || view === 'main') {
                     if (view === 'analytics') await page.locator('.analytics-chart').first().waitFor();

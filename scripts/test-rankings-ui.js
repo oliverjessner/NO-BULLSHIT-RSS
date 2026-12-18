@@ -75,7 +75,6 @@ async function setViewportReady(viewport) {
     const label = `publisher layout ${viewport.width}x${viewport.height}`;
     phase(label);
     await boundedUiOperation(() => page.setViewportSize(viewport), { label });
-    // OJ AppHeader recalculates responsive navigation in the next animation frame.
     await settleFrames(label);
 }
 

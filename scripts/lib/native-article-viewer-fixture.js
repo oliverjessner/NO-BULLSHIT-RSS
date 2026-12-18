@@ -107,7 +107,7 @@
         }, `${label}: actual native article hides`);
         return capture(label, 'main', false);
     }
-    async function header(view) {
+    async function sidebar(view) {
         await click(`.nav-link[data-view="${view}"]`);
         await active(view);
     }
@@ -119,7 +119,7 @@
             const badge = document.getElementById('watchdog-nav-badge');
             return menu.badge === (count ? label : '') && menu.items.find(item => item.view === 'watchdog')?.title === title
                 && badge.hidden === (count === 0) && badge.textContent === label;
-        }, `Watchdog header, Dock badge and menu for ${count} unread matches`);
+        }, `Watchdog sidebar, Dock badge and menu for ${count} unread matches`);
     }
     async function dock(view, windowAction) {
         const args = { ...(view ? { view } : {}), ...(windowAction ? { windowAction } : {}) };
@@ -189,21 +189,21 @@
         await capture('after-save-dialog');
         const { navigate } = await import('/js/ui/navigation.js');
         const { openArticle, isViewerOpen } = await import('/js/services/article-viewer.js');
-        await header('main');
+        await sidebar('main');
         for (const invalid of ['not-a-view', 'constructor', 'toString', '__proto__']) await navigate(invalid);
-        require(isViewerOpen(), 'Same-view and invalid header navigation closed the viewer');
-        await capture('header-same-invalid');
+        require(isViewerOpen(), 'Same-view and invalid sidebar navigation closed the viewer');
+        await capture('sidebar-same-invalid');
         for (const destination of views.slice(1)) {
             await openFirst();
-            await header(destination);
-            await closed(`header-${destination}`);
-            await header('main');
-            await closed(`header-return-${destination}`);
+            await sidebar(destination);
+            await closed(`sidebar-${destination}`);
+            await sidebar('main');
+            await closed(`sidebar-return-${destination}`);
             if (['digest', 'rankings', 'analytics'].includes(destination)) {
-                await header(destination);
+                await sidebar(destination);
                 openArticle(1);
                 await capture(`explicit-${destination}`, destination);
-                await header('main');
+                await sidebar('main');
                 await closed(`explicit-return-${destination}`);
             }
         }

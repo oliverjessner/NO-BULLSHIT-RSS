@@ -349,7 +349,17 @@ try {
         await page.locator('#article-viewer').waitFor({ state: 'visible' });
         await page.evaluate(() => window.scrollTo(0, 0));
         const mode = native ? 'native' : 'web';
-        await fits(page, 'main', `${mode}/compact/initial`, native);
+        const expanded = await fits(page, 'main', `${mode}/compact/initial`, native);
+        const toggle = page.locator('[data-oj-sidebar-toggle]');
+        const viewerFrame = page.locator('#article-viewer-frame');
+        const url = await viewerFrame.getAttribute('data-loaded-url');
+        await toggle.click();
+        const collapsed = await fits(page, 'main', `${mode}/compact/collapsed`, native);
+        assert.ok(collapsed.frame.width > expanded.frame.width, 'The viewer uses the space freed by the sidebar');
+        assert.equal(await viewerFrame.getAttribute('data-loaded-url'), url);
+        await toggle.click();
+        const restored = await fits(page, 'main', `${mode}/compact/expanded`, native);
+        assert.ok(Math.abs(restored.frame.width - expanded.frame.width) < 1);
         await page.screenshot({ path: path.join(screenshots, `${mode}-compact-desktop.png`) });
         if (!native) {
             await page.emulateMedia({ colorScheme: 'dark' });

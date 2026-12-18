@@ -1,3 +1,7 @@
+## Unreleased
+
+- Replace the header and More menu with a collapsible sidebar from `oli-designsystem` 1.1.0. The sidebar remembers its width mode and keeps the Watchdog unread count visible in both modes.
+
 # 2.3.1
 
 - new logo

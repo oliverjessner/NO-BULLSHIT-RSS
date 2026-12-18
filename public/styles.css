@@ -32,7 +32,7 @@
     --space-40: var(--oj-space-10);
     --space-60: calc(var(--oj-space-12) + var(--oj-space-3));
     --space-overlap-negative: -0.0625rem;
-    --padding-page-inline: 8vw;
+    --padding-page-inline: clamp(var(--oj-space-3), 3vw, var(--oj-space-12));
     --padding-toolbar-block: var(--space-24);
     --padding-card: var(--space-24);
     --margin-modal-status-gap: var(--space-18);
@@ -54,8 +54,8 @@
     --blur-settings-tabs: 0.75rem;
     --transform-fade-in-start: translateY(0.375rem);
     --transform-fade-in-end: translateY(0rem);
-    --size-toolbar-offset: calc(var(--oj-app-header-height, 4rem) + var(--oj-space-2));
-    --size-dashboard-viewer-sticky-top: 11rem;
+    --size-toolbar-offset: var(--oj-space-2);
+    --size-dashboard-viewer-sticky-top: 7rem;
     --size-dashboard-viewer-column-width: 50%;
     --color-border-subtle: var(--oj-border-subtle);
     --color-surface-faint: var(--oj-bg-elevated);
@@ -194,6 +194,9 @@ html.is-desktop .dashboard-layout.is-viewer-open .article-viewer {
 }
 
 .container {
+    container-type: inline-size;
+    min-inline-size: 0;
+    padding-block-start: var(--oj-space-2);
     position: relative;
     isolation: isolate;
     padding-block-end: var(--space-40);
@@ -209,11 +212,33 @@ html.is-desktop .dashboard-layout.is-viewer-open .article-viewer {
     z-index: -1;
 }
 
-/* App placement; the shared AppHeader owns presentation and overflow. */
-.app-header {
+body.oj-app {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    min-block-size: 100dvh;
+}
+
+body > .oj-sidebar {
     position: sticky;
     inset-block-start: 0;
-    z-index: var(--oj-z-sticky);
+    block-size: 100dvh;
+    align-self: start;
+}
+
+@media (max-width: 35rem) {
+    body.oj-app { grid-template-columns: var(--oj-sidebar-collapsed-width) minmax(0, 1fr); }
+    body > .oj-sidebar { z-index: var(--oj-z-sticky); }
+}
+
+/* Keep the live unread count visible over the icon in compact mode. */
+[data-oj-collapsed="true"] [data-view="watchdog"] { position: relative; }
+[data-oj-collapsed="true"] #watchdog-nav-badge {
+    position: absolute;
+    inset: 0 0 auto auto;
+    opacity: 1;
+    font-size: var(--oj-text-xs);
+    line-height: 1.2;
+    padding-inline: var(--oj-space-1);
 }
 
 /* Article composition */
@@ -1294,7 +1319,7 @@ html.is-desktop .dashboard-layout.is-viewer-open .article-viewer {
 
 .settings-tabs-wrap {
     position: sticky;
-    inset-block-start: 5.15rem;
+    inset-block-start: 0;
     z-index: var(--z-settings-tabs);
     padding-block: var(--padding-toolbar-block);
     padding-inline: var(--padding-page-inline);
@@ -1646,13 +1671,10 @@ html.is-desktop .dashboard-layout.is-viewer-open .article-viewer {
 
     html:has(#view-main.is-active > #dashboard-layout.is-viewer-open) { overflow: hidden; }
     body:has(#view-main.is-active > #dashboard-layout.is-viewer-open) {
-        display: flex;
-        flex-direction: column;
         block-size: 100dvh;
         overflow: hidden;
     }
-    body:has(#view-main.is-active > #dashboard-layout.is-viewer-open) > .app-header { flex-shrink: 0; }
-    .container:has(#view-main.is-active > #dashboard-layout.is-viewer-open) { flex: 1; min-block-size: 0; }
+    .container:has(#view-main.is-active > #dashboard-layout.is-viewer-open) { min-block-size: 0; }
     #view-main.is-active:has(> #dashboard-layout.is-viewer-open) {
         display: flex;
         flex-direction: column;
@@ -1678,7 +1700,7 @@ html.is-desktop .dashboard-layout.is-viewer-open .article-viewer {
     #dashboard-layout.is-viewer-open > .article-viewer:has(> .article-viewer-frame.hide) { align-self: start; }
 }
 
-@media (max-width: 64rem) {
+@container (max-width: 64rem) {
     .digest-header {
         grid-template-columns: minmax(0, var(--layout-grid-fr));
         margin-inline: 0;
@@ -1763,12 +1785,11 @@ html.is-desktop .dashboard-layout.is-viewer-open .article-viewer {
 
 @media (max-width: 45rem) {
     :root {
-        --padding-page-inline: 5vw;
+        --padding-page-inline: var(--oj-space-2);
     }
 
     .container {
-        padding-block: var(--space-32) var(--space-60);
-        padding-inline: var(--padding-page-inline);
+        padding-block: var(--oj-space-2) var(--space-60);
     }
 
     .toolbar {
@@ -1881,9 +1902,8 @@ html.is-desktop .dashboard-layout.is-viewer-open .article-viewer {
 
 /* Watchdog uses the existing OJ controls and application colour/spacing tokens. */
 html:has(.view-watchdog.is-active) { overflow: hidden; }
-body:has(.view-watchdog.is-active) { display: flex; flex-direction: column; block-size: 100dvh; overflow: hidden; }
-body:has(.view-watchdog.is-active) > .app-header { flex-shrink: 0; }
-.container:has(.view-watchdog.is-active) { flex: 1; min-block-size: 0; padding-block: 0; }
+body:has(.view-watchdog.is-active) { block-size: 100dvh; overflow: hidden; }
+.container:has(.view-watchdog.is-active) { min-block-size: 0; padding-block: 0; }
 .view-watchdog { padding-inline: var(--padding-page-inline); padding-block-end: var(--space-24); }
 .view-watchdog.is-active { display: flex; flex-direction: column; block-size: 100%; min-block-size: 0; }
 .watchdog-nav-badge[hidden], .view-watchdog [hidden], .watchdog-dialog [hidden] { display: none; }
@@ -1937,7 +1957,7 @@ body:has(.view-watchdog.is-active) > .app-header { flex-shrink: 0; }
 .watchdog-feed-options label { overflow-wrap: anywhere; }
 .watchdog-article-dialog { inline-size: min(52rem, calc(100vw - 2rem)); }
 .watchdog-article-content { white-space: pre-wrap; overflow-wrap: anywhere; line-height: var(--oj-leading-normal); }
-@media (max-width: 760px) {
+@container (max-width: 760px) {
     .view-watchdog { padding: var(--oj-space-3) 0; }
     .watchdog-layout { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); gap: var(--oj-space-3); margin-block-start: var(--oj-space-3); }
     .watchdog-sidebar { max-block-size: min(10rem, 20dvh); }

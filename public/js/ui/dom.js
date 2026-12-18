@@ -1,7 +1,7 @@
 const byId = id => document.getElementById(id);
 
 export const dom = Object.freeze({
-    nav: document.querySelector('.nav'),
+    nav: document.querySelector('[data-oj-sidebar]'),
     navLinks: document.querySelectorAll('.nav-link'),
     home: byId('home-trigger'),
     views: Object.freeze({ main: byId('view-main'), digest: byId('view-digest'), rankings: byId('view-rankings'), watchdog: byId('view-watchdog'), analytics: byId('view-analytics'), settings: byId('view-settings') }),

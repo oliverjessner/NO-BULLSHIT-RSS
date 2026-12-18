@@ -214,11 +214,21 @@ try {
 
     for (const viewport of [{ width: 1440, height: 1000 }, { width: 390, height: 844 }]) {
         await page.setViewportSize(viewport);
+        if (viewport.width === 390) {
+            // Let the responsive sidebar finish resizing before testing native keyboard scrolling.
+            await page.locator('[data-oj-sidebar-toggle][aria-expanded="false"]').waitFor();
+            await page.locator('[data-oj-sidebar]').evaluate(node =>
+                Promise.all(node.getAnimations().map(animation => animation.finished)));
+        }
         await terminal.scrollIntoViewIfNeeded();
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), `No document overflow at ${viewport.width}px`);
         assert.ok(await terminal.evaluate(node => node.scrollHeight > node.clientHeight), 'Retained errors scroll inside the bounded terminal');
-        await terminal.evaluate(node => { node.scrollTop = 0; });
         await terminal.focus();
+        await terminal.evaluate(async node => {
+            node.scrollTo({ top: 0, behavior: 'instant' });
+            await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        });
+        assert.equal(await terminal.evaluate(node => node.scrollTop), 0);
         await page.keyboard.press('PageDown');
         await waitFor(() => terminal.evaluate(node => node.scrollTop > 0), `terminal keyboard scrolling at ${viewport.width}px`);
         assert.equal(await terminal.evaluate(node => node === document.activeElement), true, 'Keyboard focus stays in the terminal');

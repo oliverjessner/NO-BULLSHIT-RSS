@@ -85,11 +85,21 @@ try {
                 assert.equal(await page.locator('#watchdog-nav-badge').textContent(), badge);
                 assert.equal(await page.locator('#watchdog-nav-badge').evaluate(node => getComputedStyle(node).opacity), '1');
                 assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), true, `${name}/${view} overflow`);
-                if (name === 'desktop' || view === 'main') await page.screenshot({ path: path.join(screenshots, `${name}-${state}-${view}.png`), animations: 'disabled' });
+                if (name === 'desktop' || view === 'main') {
+                    if (view === 'analytics') await page.locator('.analytics-chart').first().waitFor();
+                    await page.mouse.move(0, 0);
+                    await page.keyboard.press('Escape');
+                    await page.screenshot({ path: path.join(screenshots, `${name}-${state}-${view}.png`), animations: 'disabled' });
+                }
             }
         }
     }
+    await page.reload();
+    await page.locator('[data-oj-sidebar]:not([inert])').waitFor();
+    assert.equal(await toggle.getAttribute('aria-expanded'), 'false', 'A narrow launch leaves Feed controls accessible');
     await page.setViewportSize({ width: 1440, height: 1000 });
+    await toggle.click();
+    await clickAppNav(page, 'settings');
     await page.locator('#home-trigger').click();
     await page.locator('#view-main').waitFor({ state: 'visible' });
     await page.evaluate(() => window.scrollTo(0, 600));

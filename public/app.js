@@ -208,6 +208,7 @@ async function init() {
     const onResize = event => {
         if (event.matches) setSidebarCollapsed(dom.nav, true);
     };
+    onResize(narrow);
     narrow.addEventListener('change', onResize);
     const translateMarkup = bindMarkup(document.body);
     const metadata = await getAppMetadata().catch(() => ({ appName: 'NO BULLSHIT RSS' }));

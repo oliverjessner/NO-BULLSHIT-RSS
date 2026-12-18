@@ -2,7 +2,6 @@ import { ANALYTICS_SCREENSHOTS } from './lib/analytics-screenshots.js';
 const files = [
     'feed_compact.webp',
     'feed_cards.webp',
-    'feed_cards_collapsed.webp',
     'digest_month.webp',
     'most_read.webp',
     'watchdog.webp',

@@ -24,6 +24,7 @@ async function capture(page, filename, errors, { target, preserveInteraction = f
         await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
     }, preserveInteraction);
     if (errors.length) throw new Error(errors.join('\n'));
+    await page.locator('[data-oj-sidebar] [role="tooltip"]:visible').first().waitFor({ state: 'hidden' });
 
     const options = {
         type: 'png',
@@ -120,6 +121,7 @@ async function generateMockups(url, { only } = {}) {
                 if (event.message && !/^ResizeObserver loop (?:completed with undelivered notifications\.|limit exceeded)$/u.test(event.message)) report(event.message);
             });
             window.addEventListener('unhandledrejection', event => report(event.reason?.message || String(event.reason)));
+            localStorage.setItem('no-bullshit-rss.sidebar.collapsed', 'true');
             localStorage.setItem('fnnd.layout', 'list');
             localStorage.setItem('fnnd.digestRange', 'month');
             localStorage.setItem('fnnd.digestSort', 'desc');
@@ -127,7 +129,7 @@ async function generateMockups(url, { only } = {}) {
 
         // SSE keeps a connection open, so wait for rendered views instead of networkidle.
         await page.goto(url.href, { waitUntil: 'domcontentloaded' });
-        await page.locator('[data-oj-sidebar]:not([inert])').waitFor();
+        await page.locator('[data-oj-sidebar]:not([inert]) [data-oj-sidebar-toggle][aria-expanded="false"]').waitFor();
         if (only) {
             await mkdir(outputDirectory, { recursive: true });
             if (only === 'most-read') await captureMostRead(page, url, errors);
@@ -153,10 +155,6 @@ async function generateMockups(url, { only } = {}) {
         await page.waitForFunction(() => document.getElementById('feed-layout-switch')?.checked === true);
         await page.locator('#articles-list:not(.is-list)').waitFor({ state: 'attached' });
         await capture(page, 'feed_cards.webp', errors);
-        const toggle = page.locator('[data-oj-sidebar-toggle]');
-        await toggle.click();
-        await capture(page, 'feed_cards_collapsed.webp', errors);
-        await toggle.click();
 
         await page.locator('.nav-link[data-view="digest"]').click();
         await page.waitForFunction(() => {

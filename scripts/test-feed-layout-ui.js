@@ -65,6 +65,27 @@ try {
     assert.ok(geometry.slice(1).filter(row => row.height <= 80).length > 40, 'Most rows stay compact');
     await screenshot('desktop');
 
+    const sidebarToggle = page.locator('[data-oj-sidebar-toggle]');
+    await sidebarToggle.click();
+    await page.evaluate(() => document.fonts.ready);
+    await page.locator('[data-oj-sidebar] [data-view="digest"]').hover();
+    const tooltip = page.getByRole('tooltip').filter({ hasText: 'Digest' });
+    await tooltip.waitFor();
+    // The tooltip starts in the gutter. Only its right edge overlaps the table.
+    const overlap = await tooltip.evaluate(node => {
+        const bounds = node.getBoundingClientRect();
+        const stack = document.elementsFromPoint(bounds.right - 4, bounds.top + bounds.height / 2);
+        return {
+            overTable: stack.some(element => element.closest('#articles-list table')),
+            onTop: node.contains(stack[0]),
+        };
+    });
+    assert.ok(overlap.overTable, 'The Digest tooltip reaches into the compact Feed table');
+    assert.ok(overlap.onTop, 'The Feed table must not cover the Digest tooltip');
+    await screenshot('desktop-digest-tooltip');
+    await page.keyboard.press('Escape');
+    await sidebarToggle.click();
+
     const initialIds = await ids();
     await chooseLayout(false);
     await waitFor(async () => await page.locator('#articles-list article.feed-card').count() === 50, 'Cards layout');

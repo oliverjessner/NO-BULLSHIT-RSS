@@ -221,13 +221,14 @@ body.oj-app {
 body > .oj-sidebar {
     position: sticky;
     inset-block-start: 0;
+    /* Sidebar tooltips extend over the isolated content container. */
+    z-index: var(--oj-z-sticky);
     block-size: 100dvh;
     align-self: start;
 }
 
 @media (max-width: 35rem) {
     body.oj-app { grid-template-columns: var(--oj-sidebar-collapsed-width) minmax(0, 1fr); }
-    body > .oj-sidebar { z-index: var(--oj-z-sticky); }
 }
 
 /* Keep the live unread count visible over the icon in compact mode. */

@@ -6,10 +6,11 @@ import { initArticleViewer } from './js/services/article-viewer.js';
 import { closeEvents, initEvents } from './js/services/events.js';
 import { initLayout } from './js/services/layout.js';
 import { setFeeds, setLists, setTopics, store } from './js/state/store.js';
+import { dom } from './js/ui/dom.js';
 import { initModal } from './js/ui/modal.js';
 import { initAbout } from './js/ui/about.js';
 import { initNavigation, navigate } from './js/ui/navigation.js';
-import { createAppSettings, initOJ } from './js/ui/design-system.js';
+import { createAppSettings, initOJ, initSidebars, setSidebarCollapsed } from './js/ui/design-system.js';
 import { initSelectDropdowns, syncSelectDropdown } from './js/ui/select-dropdown.js';
 import { toast } from './js/ui/toast.js';
 import {
@@ -202,6 +203,12 @@ function setupLiveUpdates() {
 
 async function init() {
     initDesktop();
+    const cleanupSidebar = initSidebars(dom.nav);
+    const narrow = matchMedia('(max-width: 35rem)');
+    const onResize = event => {
+        if (event.matches) setSidebarCollapsed(dom.nav, true);
+    };
+    narrow.addEventListener('change', onResize);
     const translateMarkup = bindMarkup(document.body);
     const metadata = await getAppMetadata().catch(() => ({ appName: 'NO BULLSHIT RSS' }));
     const identity = { ...metadata, logo: '/images/logo/logo.png' };
@@ -227,6 +234,8 @@ async function init() {
         settings.node.removeEventListener('oj:languagechange', changeLanguage);
         about.dispose();
         cleanupOJ();
+        narrow.removeEventListener('change', onResize);
+        cleanupSidebar();
         cleanupSelectDropdowns();
         settings.dispose();
         settings.node.remove();
@@ -235,7 +244,7 @@ async function init() {
     initArticleViewer();
     initNavigation(activate);
     // Keep navigation links inactive until startup metadata and click handlers are ready.
-    document.querySelector('[data-oj-app-header]').inert = false;
+    dom.nav.inert = false;
     initModal({
         onSaved: async () => {
             markAnalyticsDirty();

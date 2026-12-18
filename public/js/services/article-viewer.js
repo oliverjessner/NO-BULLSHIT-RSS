@@ -71,8 +71,7 @@ function sizeViewer(context) {
     const split = panel.left >= primary.right;
     // A stacked viewer follows the article list. Keep it reachable in page flow
     // until it is scrolled into view, rather than collapsing its offscreen frame.
-    const header = document.querySelector('.app-header')?.getBoundingClientRect().height || 0;
-    const top = split ? Math.max(0, frame.top) : header + padding + frame.top - panel.top;
+    const top = split ? Math.max(0, frame.top) : padding + frame.top - panel.top;
     // Reserve ancestor spacing too, so a viewer taller than its article list
     // cannot create extra page scrolling that would grow the viewer again.
     const height = `${Math.max(0, Math.floor(window.innerHeight - top - bottom - Math.max(padding, trailing)))}px`;

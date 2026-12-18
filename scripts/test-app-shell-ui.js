@@ -42,48 +42,100 @@ try {
     page.on('pageerror', error => errors.push(error.message));
     await page.context().route('**/*', route => route.request().url().startsWith(origin) ? route.continue() : route.fulfill({ status: 200, contentType: 'text/html', body: '<p>Isolated app shell fixture.</p>' }));
     await page.goto(origin);
-    await page.locator('[data-oj-app-header-ready]').waitFor();
+    await page.locator('[data-oj-sidebar]:not([inert])').waitFor();
     await page.locator('#articles-list .feed-card').first().waitFor();
     const created = await page.request.post(`${origin}/api/watchdogs`, { data: { name: 'Shell research', includeAny: ['models'], includeHistory: true } });
     assert.equal(created.status(), 201, await created.text());
-    await waitFor(async () => Number(await page.locator('#watchdog-nav-badge').textContent()) > 0, 'Watchdog status in the shared header');
+    await waitFor(async () => Number(await page.locator('#watchdog-nav-badge').textContent()) > 0, 'Watchdog status in the sidebar');
     const badge = await page.locator('#watchdog-nav-badge').textContent();
     const views = ['main', 'digest', 'rankings', 'watchdog', 'analytics', 'settings'];
-    for (const [name, viewport] of [['desktop', { width: 1440, height: 1000 }], ['narrow', { width: 390, height: 844 }]]) {
+    const sidebar = page.locator('[data-oj-sidebar]');
+    const toggle = sidebar.locator('[data-oj-sidebar-toggle]');
+    assert.equal(await toggle.getAttribute('aria-expanded'), 'true');
+    assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--oj-accent').trim()), '#fedd3e');
+    assert.equal(await sidebar.locator('.nav-link').count(), 6);
+    assert.equal(await sidebar.locator('.oj-sidebar-footer .nav-link').getAttribute('data-view'), 'settings');
+    const logo = await sidebar.locator('#home-trigger img').boundingBox();
+    assert.equal(logo.width, 32); assert.equal(logo.height, 32);
+    const expandedWidth = (await sidebar.boundingBox()).width;
+    await toggle.focus();
+    await page.keyboard.press('Space');
+    assert.equal(await toggle.evaluate(node => node === document.activeElement), true);
+    assert.equal(await page.evaluate(() => localStorage.getItem('no-bullshit-rss.sidebar.collapsed')), 'true');
+    await page.reload();
+    await page.locator('[data-oj-sidebar]:not([inert])').waitFor();
+    assert.equal(await toggle.getAttribute('aria-expanded'), 'false');
+    assert.ok((await sidebar.boundingBox()).width < expandedWidth);
+    await page.waitForFunction(() => !document.getElementById('watchdog-nav-badge').hidden);
+    await sidebar.locator('[data-view="watchdog"]').focus();
+    const tooltip = page.getByRole('tooltip').filter({ hasText: 'Watchdog' });
+    await tooltip.waitFor();
+    await page.keyboard.press('Escape');
+    await tooltip.waitFor({ state: 'hidden' });
+    for (const [name, viewport] of [['desktop', { width: 1440, height: 1000 }], ['short', { width: 1024, height: 340 }], ['narrow', { width: 390, height: 844 }]]) {
         await page.setViewportSize(viewport);
-        await page.evaluate(async () => { await document.fonts.ready; await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))); });
-        const header = page.locator('.oj-app-header');
-        const logo = await header.locator('.oj-app-header-logo').boundingBox();
-        assert.equal(logo.width, 32); assert.equal(logo.height, 32);
-        assert.equal(Math.round((await header.boundingBox()).height), 64, 'Shared standard header height');
-        assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--oj-accent').trim()), '#fedd3e');
-        assert.equal(await header.locator('.nav-link').count(), 6, 'No cloned navigation');
-        assert.equal(await header.locator('.nav-link').last().getAttribute('data-view'), 'settings', 'Settings remains last');
-        for (const view of views) {
-            await clickAppNav(page, view);
-            assert.equal(await header.locator('[aria-current="page"]').count(), 1);
-            assert.equal(await header.locator(`[data-view="${view}"]`).getAttribute('aria-current'), 'page');
-            assert.equal(await page.locator('#watchdog-nav-badge').textContent(), badge);
-            assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), true, `${name}/${view} overflow`);
-            await page.screenshot({ path: path.join(screenshots, `${name}-${view}.png`), animations: 'disabled' });
-        }
-        if (name === 'narrow') {
-            const more = page.locator('.oj-app-header-more [data-oj-dropdown-trigger]');
-            await more.focus(); await more.press('Enter');
-            await page.locator('.oj-app-header-more [role="menuitem"]').first().waitFor({ state: 'visible' });
-            await page.keyboard.press('ArrowDown'); await page.keyboard.press('Escape');
-            assert.equal(await more.evaluate(node => node === document.activeElement), true, 'More returns keyboard focus');
+        await page.evaluate(() => document.fonts.ready);
+        assert.equal(Math.round((await sidebar.boundingBox()).height), viewport.height);
+        for (const state of ['collapsed', 'expanded']) {
+            if ((await toggle.getAttribute('aria-expanded') === 'true') !== (state === 'expanded')) await toggle.click();
+            for (const view of views) {
+                await clickAppNav(page, view);
+                assert.equal(await sidebar.locator('[aria-current="page"]').count(), 1);
+                assert.equal(await sidebar.locator(`[data-view="${view}"]`).getAttribute('aria-current'), 'page');
+                assert.equal(await page.locator('#watchdog-nav-badge').textContent(), badge);
+                if (view === 'watchdog') {
+                    const visible = await page.locator('#watchdog-nav-badge').evaluate(node => {
+                        const badge = node.getBoundingClientRect();
+                        const nav = node.closest('nav').getBoundingClientRect();
+                        return node.checkVisibility({ opacityProperty: true, visibilityProperty: true }) &&
+                            badge.width > 0 && badge.height > 0 &&
+                            badge.left >= nav.left && badge.right <= nav.right &&
+                            badge.top >= nav.top && badge.bottom <= nav.bottom;
+                    });
+                    assert.ok(visible, `${name}/${state}: unread count fits inside the navigation`);
+                }
+                assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), true, `${name}/${view} overflow`);
+                if (name === 'desktop' || view === 'main') {
+                    if (view === 'analytics') await page.locator('.analytics-chart').first().waitFor();
+                    await page.mouse.move(0, 0);
+                    await page.keyboard.press('Escape');
+                    await page.screenshot({ path: path.join(screenshots, `${name}-${state}-${view}.png`), animations: 'disabled' });
+                }
+            }
         }
     }
+    await page.reload();
+    await page.locator('[data-oj-sidebar]:not([inert])').waitFor();
+    assert.equal(await toggle.getAttribute('aria-expanded'), 'true', 'A narrow reload respects an expanded sidebar');
+    await toggle.click();
+    await page.reload();
+    await page.locator('[data-oj-sidebar]:not([inert])').waitFor();
+    assert.equal(await toggle.getAttribute('aria-expanded'), 'false', 'A narrow reload respects a collapsed sidebar');
     await page.setViewportSize({ width: 1440, height: 1000 });
+    await toggle.click();
+    await clickAppNav(page, 'settings');
     await page.locator('#home-trigger').click();
     await page.locator('#view-main').waitFor({ state: 'visible' });
     await page.evaluate(() => window.scrollTo(0, 600));
-    assert.equal(Math.round((await page.locator('.oj-app-header').boundingBox()).y), 0);
+    assert.equal(Math.round((await sidebar.boundingBox()).y), 0);
+    if (process.argv.includes('--themes')) {
+        await page.evaluate(() => window.scrollTo(0, 0));
+        for (const scheme of ['light', 'dark']) {
+            await page.emulateMedia({ colorScheme: scheme });
+            await page.waitForFunction(value => document.documentElement.dataset.ojTheme === value, scheme);
+            for (const state of ['expanded', 'collapsed']) {
+                if ((await toggle.getAttribute('aria-expanded') === 'true') !== (state === 'expanded')) await toggle.click();
+                await page.mouse.move(0, 0);
+                await toggle.evaluate(node => node.blur());
+                await page.screenshot({ path: path.join(screenshots, `rss-${scheme}-${state}.png`), animations: 'disabled' });
+            }
+        }
+        await toggle.click();
+    }
     if (process.argv.includes('--themes')) await checkThemes({ page, engine, origin, screenshots });
     if (process.argv.includes('--about')) await checkAbout({ page, browser, origin, screenshots });
     assert.deepEqual(errors, []);
-    console.log(`App shell passed (${engine.name()}): six views, active route, original status badge, shared 64px header/32px logo, responsive More menu, keyboard focus, sticky placement and accent. Screenshots: ${screenshots}`);
+    console.log(`App shell passed (${engine.name()}): six views, active route, live status badge, persistent sidebar, tooltips, keyboard focus, sticky placement and accent. Screenshots: ${screenshots}`);
 } catch (error) {
     console.error(`App shell screenshots: ${screenshots}`);
     await page?.screenshot({ path: path.join(screenshots, 'failure.png') }).catch(() => {});

@@ -90,7 +90,7 @@ try {
     assert.equal(await page.locator('#analytics-overview .analytics-metric').count(), 5);
     assert.equal(await page.locator('#analytics-overview .analytics-metric').filter({ has: page.locator('dt').getByText('Articles in period', { exact: true }) }).locator('.analytics-metric-value').textContent(), '23');
     assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--oj-accent').trim()), '#fedd3e');
-    assert.equal(await page.evaluate(async () => typeof (await import('/vendor/oj-designsystem/index.js')).initOJ), 'function');
+    assert.equal(await page.evaluate(async () => typeof (await import('/vendor/oli-designsystem/index.js')).initOJ), 'function');
     const choose = (id, value) => page.locator(`#analytics-${id}`).selectOption(value, { force: true });
     const settled = () => waitFor(async () => (await page.locator('#analytics-status').textContent()).trim() === '', 'Analytics response painted');
     const overview = await (await page.request.get(`${origin}/api/analytics/overview?period=30d&group=day`)).json();
@@ -217,7 +217,7 @@ try {
     await page.locator('#home-trigger').click();
     assert.equal(await page.locator('#view-main').isVisible(), true);
     for (const view of ['digest', 'rankings', 'watchdog', 'settings']) {
-        await page.locator(`.nav [data-view="${view}"]`).click();
+        await page.locator(`.oj-sidebar [data-view="${view}"]`).click();
         await page.locator(`#view-${view}`).waitFor({ state: 'visible' });
     }
     assert.deepEqual(errors, []);

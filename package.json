@@ -30,6 +30,7 @@
         "mcp": "node cli/no-bullshit-rss.js mcp",
         "sync:version": "node scripts/sync-version.mjs",
         "sync:design-system": "node scripts/sync-design-system.mjs",
+        "update:designsystem": "npm install oli-designsystem@1.1.0 --save-exact && npm run sync:design-system",
         "sync:icons": "node scripts/sync-icons.mjs",
         "lint": "npm run lint:js && npm run lint:rust",
         "lint:js": "eslint . --max-warnings 0",
@@ -117,7 +118,7 @@
         "json-rules-engine": "^7.3.1",
         "linkary": "0.2.0",
         "linkedom": "0.18.15",
-        "oj-designsystem": "1.0.3",
+        "oli-designsystem": "1.1.0",
         "rss-parser": "^3.13.0"
     },
     "allowScripts": {

@@ -212,9 +212,9 @@ try {
     if (!report.ok) failures.push({ label: 'native-bootstrap', error: report.error || 'Native bootstrap reported failure' });
     if (exited.code !== 0) failures.push({ label: 'native-process', error: `Native app exited with code=${exited.code}, signal=${exited.signal}` });
     const byLabel = new Map((report.records || []).map(record => [record.label, record]));
-    const requiredVisible = ['compact-50', 'compact-35', 'compact-35-feed-scrolled', 'compact-50-feed-scrolled', 'compact-short', 'cards-short', 'reopened-cards', 'after-save-dialog', 'header-same-invalid', 'explicit-digest', 'explicit-rankings', 'explicit-analytics', 'dock-same-invalid', 'dock-analytics-explicit', 'dock-recreated-analytics-open', 'dock-recreated-feed-open'];
+    const requiredVisible = ['compact-50', 'compact-35', 'compact-35-feed-scrolled', 'compact-50-feed-scrolled', 'compact-short', 'cards-short', 'reopened-cards', 'after-save-dialog', 'sidebar-same-invalid', 'explicit-digest', 'explicit-rankings', 'explicit-analytics', 'dock-same-invalid', 'dock-analytics-explicit', 'dock-recreated-analytics-open', 'dock-recreated-feed-open'];
     const requiredHidden = ['hidden', 'save-dialog', 'dock-restored-hide', 'dock-restored-minimize', 'dock-window-recreated', 'dock-recreated-return-feed'];
-    for (const view of ['digest', 'rankings', 'watchdog', 'analytics', 'settings']) requiredHidden.push(`header-${view}`, `header-return-${view}`, `dock-${view}`, `dock-return-${view}`);
+    for (const view of ['digest', 'rankings', 'watchdog', 'analytics', 'settings']) requiredHidden.push(`sidebar-${view}`, `sidebar-return-${view}`, `dock-${view}`, `dock-return-${view}`);
     for (const view of ['digest', 'rankings', 'analytics']) requiredHidden.push(`explicit-return-${view}`);
     for (const label of requiredVisible) if (byLabel.get(label)?.visible !== true) failures.push({ label: 'coverage', error: `Missing visible native stage ${label}` });
     for (const label of requiredHidden) if (byLabel.get(label)?.visible !== false) failures.push({ label: 'coverage', error: `Missing closed native stage ${label}` });

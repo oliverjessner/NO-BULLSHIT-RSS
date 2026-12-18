@@ -22,7 +22,7 @@ export async function checkAbout({ page, browser, origin, screenshots }) {
     const pkg = JSON.parse(await readFile(new URL('../../package.json', import.meta.url), 'utf8'));
     const metadata = await (await page.request.get(`${origin}/api/app-info`)).json();
     assert.equal(metadata.version, pkg.version);
-    // A slow metadata request must not leave the header accepting clicks before navigation is wired.
+    // A slow metadata request must not leave the sidebar accepting clicks before navigation is wired.
     const pending = Promise.withResolvers();
     await page.route('**/api/app-info', async route => {
         await pending.promise;
@@ -31,12 +31,12 @@ export async function checkAbout({ page, browser, origin, screenshots }) {
     const request = page.waitForRequest('**/api/app-info');
     await page.reload();
     await request;
-    const header = page.locator('[data-oj-app-header]');
-    assert.ok(await header.evaluate(node => node.inert));
+    const sidebar = page.locator('[data-oj-sidebar]');
+    assert.ok(await sidebar.evaluate(node => node.inert));
     pending.resolve();
     // A failed metadata read remains recoverable on the next opening.
     const trigger = await aboutButton(page);
-    assert.equal(await header.evaluate(node => node.inert), false);
+    assert.equal(await sidebar.evaluate(node => node.inert), false);
     await trigger.click();
     await page.getByText('Could not open About: Could not load application metadata.', { exact: true }).waitFor();
     assert.equal(await page.locator('.oj-about-modal').isVisible(), false);

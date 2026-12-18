@@ -75,13 +75,11 @@ async function setViewportReady(viewport) {
     const label = `publisher layout ${viewport.width}x${viewport.height}`;
     phase(label);
     await boundedUiOperation(() => page.setViewportSize(viewport), { label });
-    // OJ AppHeader recalculates responsive navigation in the next animation frame.
     await settleFrames(label);
 }
 
-async function prepareLoadMoreClick(label) {
-    const button = page.locator('#rankings-load-more');
-    // Realize lazy cards before either real pointer click; WebKit can move the
+async function prepareRankingClick(label, button = page.locator('#rankings-load-more')) {
+    // Realize lazy cards before measuring or clicking. WebKit can move the
     // button while an automatic scroll lays out content-visibility:auto cards.
     phase(`${label} lazy-card scroll`);
     await boundedUiOperation(() => button.scrollIntoViewIfNeeded(), { label: currentPhase });
@@ -363,7 +361,7 @@ try {
             most_commented: [{ canonicalUrl: ${JSON.stringify(watermarkUrl)}, title: 'New watermark fixture article', rank: 1 }]
         } });
     `);
-    const loadMore = await prepareLoadMoreClick('initial pagination');
+    const loadMore = await prepareRankingClick('initial pagination');
     phase('pagination continuation click and response');
     const [continuation] = await boundedUiOperation(() => Promise.all([
         page.waitForResponse(response => {
@@ -401,18 +399,27 @@ try {
     // Save while looking at a later page, keeping that card in the viewport so
     // opening its list dialog does not itself scroll the collection.
     const mixedLast = cards.last();
-    await mixedLast.scrollIntoViewIfNeeded();
+    const saveLast = await prepareRankingClick('later page save', mixedLast.locator('.article-save-btn'));
+    // Lazy card heights can put the button below the fold after the first scroll.
+    await saveLast.evaluate(node => node.scrollIntoView({ block: 'center', behavior: 'instant' }));
+    await settleFrames('later page save button position');
+    assert.ok(await saveLast.evaluate(node => {
+        const bounds = node.getBoundingClientRect();
+        return bounds.top >= 0 && bounds.bottom <= innerHeight;
+    }), 'Save is fully visible before recording the scroll position');
     const laterPageArticleId = await mixedLast.getAttribute('data-article-id');
     assert.ok(laterPageArticleId);
     const loadedCount = await cards.count();
     const scrollBeforeSave = await page.evaluate(() => window.scrollY);
-    await mixedLast.locator('.article-save-btn').click();
+    await saveLast.click();
     await page.locator('#modal-backdrop').waitFor({ state: 'visible' });
     await page.locator('#modal-list-select').selectOption(String(list.id), { force: true });
     await page.locator('#modal-confirm').click();
     await waitFor(async () => await page.locator(`#publisher-rankings .feed-card[data-article-id="${laterPageArticleId}"] .article-save-btn.is-saved`).count() === 1, 'save updates the later mixed card');
     assert.equal(await cards.count(), loadedCount, 'Saving preserves every loaded mixed page');
-    assert.ok(Math.abs(await page.evaluate(() => window.scrollY) - scrollBeforeSave) < 80, 'Saving retains the mixed-view scroll position');
+    await settleFrames('saved card layout');
+    const scrollAfterSave = await page.evaluate(() => window.scrollY);
+    assert.ok(Math.abs(scrollAfterSave - scrollBeforeSave) < 80, `Saving retains the mixed-view scroll position (${scrollBeforeSave} → ${scrollAfterSave})`);
     await page.locator(`#publisher-rankings .feed-card[data-article-id="${laterPageArticleId}"] .article-save-btn`).click();
     await page.locator('#modal-existing-lists [data-action="remove-list"]').click();
     await waitFor(async () => await page.locator(`#publisher-rankings .feed-card[data-article-id="${laterPageArticleId}"] .article-save-btn.is-saved`).count() === 0, 'remove later mixed card list membership');
@@ -547,7 +554,7 @@ try {
             catch (error) { if (!route.request().failure()?.errorText?.includes('ABORTED')) throw error; }
         } finally { paginationCompleted(); }
     });
-    const sourceSwitchLoadMore = await prepareLoadMoreClick('source-switch pagination');
+    const sourceSwitchLoadMore = await prepareRankingClick('source-switch pagination');
     phase('source-switch pagination click');
     await sourceSwitchLoadMore.click();
     phase('source-switch pagination request start');

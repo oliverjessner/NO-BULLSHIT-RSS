@@ -30,7 +30,6 @@ async function capture(page, filename, errors, { target, preserveInteraction = f
         animations: 'disabled',
         caret: 'hide',
         scale: 'css',
-        ...(target ? { style: '.app-header { visibility: hidden !important; }' } : {}),
     };
     const screenshot = target ? await target.screenshot(options) : await page.screenshot({ ...options, fullPage });
     const conversion = sharp(screenshot);
@@ -128,6 +127,7 @@ async function generateMockups(url, { only } = {}) {
 
         // SSE keeps a connection open, so wait for rendered views instead of networkidle.
         await page.goto(url.href, { waitUntil: 'domcontentloaded' });
+        await page.locator('[data-oj-sidebar]:not([inert])').waitFor();
         if (only) {
             await mkdir(outputDirectory, { recursive: true });
             if (only === 'most-read') await captureMostRead(page, url, errors);
@@ -153,6 +153,10 @@ async function generateMockups(url, { only } = {}) {
         await page.waitForFunction(() => document.getElementById('feed-layout-switch')?.checked === true);
         await page.locator('#articles-list:not(.is-list)').waitFor({ state: 'attached' });
         await capture(page, 'feed_cards.webp', errors);
+        const toggle = page.locator('[data-oj-sidebar-toggle]');
+        await toggle.click();
+        await capture(page, 'feed_cards_collapsed.webp', errors);
+        await toggle.click();
 
         await page.locator('.nav-link[data-view="digest"]').click();
         await page.waitForFunction(() => {

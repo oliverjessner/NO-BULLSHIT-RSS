@@ -131,7 +131,7 @@ test('managed backend announces readiness, serves the app and exits when its des
     const base = `http://127.0.0.1:${port}`;
     assert.deepEqual(await (await fetch(`${base}/api/health`)).json(), { ok: true });
     assert.match(await (await fetch(base)).text(), /NO BULLSHIT RSS/);
-    assert.equal((await fetch(`${base}/vendor/oj-designsystem/styles.css`)).status, 200);
+    assert.equal((await fetch(`${base}/vendor/oli-designsystem/styles.css`)).status, 200);
     await t.test('build caches, server sources and npm internals are not frontend assets', async () => {
         for (const pathname of [
             '/.desktop-cache/24.22.0/node-v24.22.0-darwin-arm64/lib/node_modules/npm/node_modules/sigstore/dist/config.js',

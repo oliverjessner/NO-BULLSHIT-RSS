@@ -5,32 +5,33 @@
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <title>NO BULLSHIT RSS</title>
         <link rel="icon" href="/images/logo/logo_small.png" />
-        <script src="/vendor/oj-designsystem/theme-init.js"></script>
-        <link rel="stylesheet" href="/vendor/oj-designsystem/styles.css" />
+        <script src="/vendor/oli-designsystem/theme-init.js"></script>
+        <link rel="stylesheet" href="/vendor/oli-designsystem/styles.css" />
         <link rel="stylesheet" href="/styles.css" />
         <link rel="stylesheet" href="/analytics.css" />
     </head>
     <body class="oj-app">
-        <header class="app-header oj-app-header" data-oj-app-header inert>
-            <a id="home-trigger" class="oj-app-header-brand" href="#main" aria-label="Open Feed" title="Feed">
-                <img class="oj-app-header-logo" src="/images/logo/logo.png" width="32" height="32" alt="" />
-                <span class="oj-app-header-name">NO BULLSHIT RSS</span>
+        <aside class="oj-sidebar" data-oj-sidebar data-oj-sidebar-storage-key="no-bullshit-rss.sidebar.collapsed" inert>
+            <a id="home-trigger" class="oj-sidebar-brand" href="#main" aria-label="Open Feed">
+                <img src="/images/logo/logo.png" width="32" height="32" alt="" />
+                <span>NO BULLSHIT RSS</span>
             </a>
-            <nav class="nav oj-app-header-nav" aria-label="Main views">
-                <div class="oj-nav" data-oj-app-header-links>
-                    <a class="nav-link oj-nav-link is-active" href="#main" data-view="main" aria-current="page"><i class="fa-solid fa-rss" aria-hidden="true"></i><span>Feed</span></a>
-                    <a class="nav-link oj-nav-link" href="#digest" data-view="digest"><i class="fa-solid fa-newspaper" aria-hidden="true"></i><span>Digest</span></a>
-                    <a class="nav-link oj-nav-link" href="#rankings" data-view="rankings"><i class="fa-solid fa-ranking-star" aria-hidden="true"></i><span>Most read</span></a>
-                    <a class="nav-link oj-nav-link" href="#watchdog" data-view="watchdog"><i class="fa-solid fa-binoculars" aria-hidden="true"></i><span>Watchdog</span><span id="watchdog-nav-badge" class="watchdog-nav-badge oj-badge oj-badge-accent" hidden>0</span></a>
-                    <a class="nav-link oj-nav-link" href="#analytics" data-view="analytics"><i class="fa-solid fa-chart-line" aria-hidden="true"></i><span>Analytics</span></a>
-                    <a class="nav-link oj-nav-link" href="#settings" data-view="settings"><i class="fa-solid fa-gear" aria-hidden="true"></i><span>Settings</span></a>
-                </div>
-                <div class="oj-dropdown oj-app-header-more" data-oj-dropdown hidden>
-                    <button class="oj-button oj-button-ghost" type="button" data-oj-dropdown-trigger>More <i class="fa-solid fa-chevron-down" aria-hidden="true"></i></button>
-                    <div class="oj-menu" data-oj-dropdown-menu aria-label="More navigation" hidden></div>
-                </div>
+            <nav class="oj-sidebar-nav" aria-label="Main views">
+                <a class="nav-link oj-nav-link is-active" href="#main" data-view="main" aria-current="page"><i class="fa-solid fa-rss" aria-hidden="true"></i><span>Feed</span></a>
+                <a class="nav-link oj-nav-link" href="#digest" data-view="digest"><i class="fa-solid fa-newspaper" aria-hidden="true"></i><span>Digest</span></a>
+                <a class="nav-link oj-nav-link" href="#rankings" data-view="rankings"><i class="fa-solid fa-ranking-star" aria-hidden="true"></i><span>Most read</span></a>
+                <a class="nav-link oj-nav-link" href="#watchdog" data-view="watchdog"><i class="fa-solid fa-binoculars" aria-hidden="true"></i><span>Watchdog</span><span id="watchdog-nav-badge" class="watchdog-nav-badge oj-badge oj-badge-accent" hidden>0</span></a>
+                <a class="nav-link oj-nav-link" href="#analytics" data-view="analytics"><i class="fa-solid fa-chart-line" aria-hidden="true"></i><span>Analytics</span></a>
             </nav>
-        </header>
+            <div class="oj-sidebar-footer">
+                <a class="nav-link oj-nav-link" href="#settings" data-view="settings"><i class="fa-solid fa-gear" aria-hidden="true"></i><span>Settings</span></a>
+                <button class="oj-nav-link" type="button" data-oj-sidebar-toggle>
+                    <i class="fa-solid fa-angles-left" aria-hidden="true"></i>
+                    <span class="oj-sidebar-collapse-label">Collapse sidebar</span>
+                    <span class="oj-sidebar-expand-label">Expand sidebar</span>
+                </button>
+            </div>
+        </aside>
 
         <main class="container">
             <section id="view-main" class="view is-active">

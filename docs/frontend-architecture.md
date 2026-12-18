@@ -4,7 +4,9 @@ This document records the architecture introduced by the native ES-module refact
 
 ## Architecture
 
-The frontend uses HTML, CSS, native browser modules, and Tauri's system WebKit runtime, without a framework or frontend bundler. Shared UI comes from the pinned `oj-designsystem` package.
+The frontend uses HTML, CSS, native browser modules, and Tauri's system WebKit runtime, without a framework or frontend bundler. Shared UI comes from the pinned `oli-designsystem` 1.1.0 package. Express serves its installed distribution at `/vendor/oli-designsystem` in the browser and the packaged desktop app. Both `postinstall` and `npm run update:designsystem` verify the exact version and required assets through `npm run sync:design-system`.
+
+The sidebar starts expanded and restores the saved choice on reload at every window size. Resizing into the narrow layout (35rem or less) switches to icons to keep the controls accessible. It stores its preference under `no-bullshit-rss.sidebar.collapsed`. The library owns the toggle, animation and tooltips. The app binds the existing links in both the main navigation and footer through `data-view`, keeps the logo linked to Feed and updates the Watchdog badge in place.
 
 ```text
 public/app.js                 bootstrap, view orchestration, live-update routing

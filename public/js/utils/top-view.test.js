@@ -79,6 +79,7 @@ test('All media paginates, preserves loaded depth and ignores stale source/deact
         assert.match(document.querySelector('#publisher-rankings').textContent, /Top Stories/);
         assert.equal(document.querySelector('.publisher-ranking-panel'), null);
         assert.equal(observer.target.id, 'rankings-load-more');
+        assert.equal(observer.options.root, document.querySelector('#rankings-scroll'));
         assert.equal(observer.options.rootMargin, '320px 0px');
         const firstRow = document.querySelector('.publisher-top-list > li');
         await rankings.loadMoreRankings();

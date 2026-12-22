@@ -123,11 +123,25 @@ html {
 .publisher-top-list > li { min-inline-size: 0; }
 .publisher-ranking-provenances { display: flex; flex-wrap: wrap; gap: var(--oj-space-1); margin-block-start: var(--oj-space-2); }
 .publisher-ranking-provenance { font-size: var(--oj-text-xs); color: var(--oj-text-muted); overflow-wrap: anywhere; }
-.rankings-load-more { display: block; margin: var(--oj-space-4) auto; }
+.rankings-load-more { display: block; position: sticky; inset-inline-start: 0; margin: var(--oj-space-4) auto; }
 .rankings-load-more[hidden] { display: none; }
 
-.view-rankings { padding-inline: 0; }
-.rankings-scroll { padding-inline: var(--padding-page-inline); padding-block-end: var(--space-40); }
+html:has(.view-rankings.is-active) { overflow: hidden; }
+body:has(.view-rankings.is-active) { block-size: 100dvh; overflow: hidden; }
+.container:has(.view-rankings.is-active) { min-block-size: 0; padding-block-end: var(--space-24); }
+.view-rankings, .rankings-content { block-size: 100%; }
+.rankings-content {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    padding-inline: var(--padding-page-inline);
+}
+.rankings-layout { grid-template-rows: minmax(0, 1fr); min-block-size: 0; }
+.rankings-scroll { overscroll-behavior: contain; isolation: isolate; }
+.rankings-scroll:has(.oj-table-sticky) { scroll-padding-block-start: var(--oj-control-height); }
+/* The mixed table and Load more share one scroll area. Grouped tables
+   keep their own horizontal overflow on narrow screens. */
+.publisher-rankings > .feed-table-container { overflow: clip; min-inline-size: min-content; }
 .rankings-header {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -1632,6 +1646,8 @@ body > .oj-sidebar {
 /* Responsive */
 
 @media (width < 72rem) {
+    .rankings-layout.is-viewer-open { grid-template-rows: minmax(0, 1fr) minmax(0, 2fr); }
+
     .toolbar:has(+ .dashboard-layout.is-viewer-open),
     .digest-header:has(+ .digest-layout.is-viewer-open) {
         position: static;
@@ -1700,6 +1716,12 @@ body > .oj-sidebar {
     #dashboard-layout.is-viewer-open .article-viewer-frame { flex: 1; }
     #dashboard-layout.is-viewer-open > .article-viewer:has(> .article-viewer-frame.hide) { align-self: start; }
 }
+
+#rankings-layout.is-viewer-open { align-items: stretch; }
+#rankings-layout.is-viewer-open > .article-viewer { position: static; min-block-size: 0; animation: none; }
+#rankings-layout.is-viewer-open .article-viewer-header { flex-shrink: 0; }
+#rankings-layout.is-viewer-open .article-viewer-frame { flex: 1; }
+#rankings-layout.is-viewer-open > .article-viewer:has(> .article-viewer-frame.hide) { align-self: start; }
 
 @container (max-width: 64rem) {
     .digest-header {

@@ -28,7 +28,7 @@ export const dom = Object.freeze({
         count: byId('rankings-count'),
         medium: byId('rankings-medium'), refresh: byId('rankings-refresh'),
         layoutSwitch: byId('rankings-layout-switch'), layoutLabels: document.querySelectorAll('#rankings-toggle-layout .layout-option-label'),
-        content: byId('publisher-rankings'), header: byId('rankings-header'),
+        content: byId('publisher-rankings'), scroll: byId('rankings-scroll'),
         loadMore: byId('rankings-load-more'),
         exportMenu: byId('rankings-export-menu'), exportTrigger: byId('rankings-export-trigger'), exportPopover: byId('rankings-export-popover'),
     }),

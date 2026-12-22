@@ -51,7 +51,7 @@ function restoreFeedScroll() {
 
 function sizeViewer(context) {
     if (!viewerState.open || !viewerState.url || !context || context.panel.classList.contains('hide')) return;
-    if (context === viewerContexts.main && feedSplit) {
+    if (context === viewerContexts.rankings || (context === viewerContexts.main && feedSplit)) {
         context.frame.style.removeProperty('block-size');
         return;
     }

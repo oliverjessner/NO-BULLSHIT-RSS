@@ -1,3 +1,8 @@
+# 4.0.0
+
+- Keep the Most read heading and filters in place while scrolling articles in Compact or Cards. The All media table also keeps its column headings visible.
+- Synchronize the application version across npm, Cargo and both lockfiles.
+
 # 2.3.2
 
 - Replace the header and More menu with a collapsible sidebar from `oli-designsystem` 1.1.0. The sidebar remembers its width mode and keeps the Watchdog unread count visible in both modes.

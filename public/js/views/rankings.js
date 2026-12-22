@@ -384,7 +384,7 @@ function bindEvents() {
             toast.error(error.message);
         });
     });
-    dom.rankings.content.addEventListener('keydown', event => {
+    dom.rankings.scroll.addEventListener('keydown', event => {
         handleArticleTableKeydown(event);
         if (event.defaultPrevented) return;
         if (event.key !== 'Enter' || event.target.closest('button, a')) return;

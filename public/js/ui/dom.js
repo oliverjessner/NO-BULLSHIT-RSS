@@ -21,7 +21,7 @@ export const dom = Object.freeze({
         layout: byId('digest-layout'), template: byId('digest-cluster-template'), range: byId('digest-range-toggle'),
         rangeOptions: document.querySelectorAll('#digest-range-toggle .digest-range-option'),
         sort: byId('digest-sort-toggle'), sortOptions: document.querySelectorAll('#digest-sort-toggle .digest-sort-option'),
-        markAll: byId('digest-mark-all'), bulkMenu: byId('digest-bulk-menu'), header: document.querySelector('.digest-header'),
+        markAll: byId('digest-mark-all'), bulkMenu: byId('digest-bulk-menu'), scroll: document.querySelector('.digest-scroll'),
         exportMenu: byId('digest-bulk-menu'), exportTrigger: byId('digest-export-trigger'), exportPopover: byId('digest-export-popover'),
     }),
     rankings: Object.freeze({

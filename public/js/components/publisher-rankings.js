@@ -81,11 +81,7 @@ export function renderTopArticles(container, items, articleMap, { status, config
     let list = container.querySelector('.publisher-top-list');
     if (!list || (list.tagName === 'TBODY') !== compact) {
         container.replaceChildren();
-        const collection = compact ? createArticleTable({ label: t('Most read articles'), caption: t('Most read articles, newest first') }) : document.createElement('ul');
-        if (compact) {
-            collection.removeAttribute('tabindex');
-            collection.querySelector('table').classList.add('oj-table-sticky');
-        }
+        const collection = compact ? createArticleTable({ sticky: true, caption: t('Most read articles, newest first') }) : document.createElement('ul');
         list = compact ? collection.querySelector('tbody') : collection;
         list.className = compact ? 'publisher-top-list' : 'publisher-top-list cards';
         const state = document.createElement('p');

@@ -181,20 +181,19 @@ async function stationaryPagination(target, label, native) {
     assert.equal(await target.evaluate(() => scrollY), 0, `${label}: Back to top leaves the document in place`);
     await fits(target, 'main', `${label}/back-to-top`, native);
 }
-async function hideRestoresFeedFlow(target, label, native) {
+async function feedScrollSurvivesViewerChanges(target, label, native) {
     await wheelOverFeed(target, 1600);
     const deep = await feedScrollState(target);
-    assert.ok(deep.listY > 1000 && deep.documentY === 0, `${label}: transfer starts from a real deep Feed scroll ${JSON.stringify(deep)}`);
+    assert.ok(deep.listY > 1000 && deep.documentY === 0, `${label}: start from a deep Feed scroll ${JSON.stringify(deep)}`);
     await target.locator('#article-viewer-hide').click();
     await target.locator('#article-viewer').waitFor({ state: 'hidden' });
     if (native) await waitFor(() => target.evaluate(() => [...window.__viewerCalls].reverse().find(call => call.command === 'sync_article_viewer')?.args.url === null), `${label}: native viewer hides`);
     await feedScrollIdle(target);
     const hidden = await feedScrollState(target);
-    assert.ok(Math.abs(hidden.documentY - deep.listY) < 2, `${label}: Hide keeps the deep reading position in normal page flow ${JSON.stringify({ deep, hidden })}`);
-    assert.equal(hidden.listY, 0, `${label}: closing releases the constrained Feed scroller`);
+    assert.ok(Math.abs(hidden.listY - deep.listY) < 2 && hidden.documentY === 0, `${label}: Hide preserves the Feed scroll position ${JSON.stringify({ deep, hidden })}`);
     await wheelOverFeed(target, 360);
     const normal = await feedScrollState(target);
-    assert.ok(normal.documentY > hidden.documentY + 10, `${label}: closing restores normal page wheel scrolling ${JSON.stringify({ hidden, normal })}`);
+    assert.ok(normal.listY > hidden.listY + 10 && normal.documentY === 0, `${label}: wheel still scrolls only the Feed after Hide ${JSON.stringify({ hidden, normal })}`);
     const deepRow = target.locator('#articles-list .feed-card[data-article-id]').nth(80);
     await deepRow.evaluate(node => {
         node.scrollIntoView({ block: 'center', behavior: 'instant' });
@@ -209,7 +208,7 @@ async function hideRestoresFeedFlow(target, label, native) {
         const row = node.getBoundingClientRect(), scroll = node.closest('.articles-scroll').getBoundingClientRect();
         return { rowTop: row.top, rowBottom: row.bottom, scrollTop: scroll.top, scrollBottom: scroll.bottom, active: node.classList.contains('is-active') };
     });
-    assert.ok(reopened.listY > 1000 && reopened.documentY === 0 && selected.active && selected.rowTop >= selected.scrollTop - 1 && selected.rowBottom <= selected.scrollBottom + 1, `${label}: opening a deep normal-flow article keeps its selected row visible in the split Feed ${JSON.stringify({ normal, reopened, selected })}`);
+    assert.ok(reopened.listY > 1000 && reopened.documentY === 0 && selected.active && selected.rowTop >= selected.scrollTop - 1 && selected.rowBottom <= selected.scrollBottom + 1, `${label}: opening a deep article keeps its selected row visible in the split Feed ${JSON.stringify({ normal, reopened, selected })}`);
     await clickAppNav(target, 'main');
     await target.evaluate(async () => { const { navigate } = await import('/js/ui/navigation.js'); for (const name of ['not-a-view', 'constructor', 'toString', '__proto__']) await navigate(name); });
     assert.equal(await target.evaluate(async () => (await import('/js/services/article-viewer.js')).isViewerOpen()), true, `${label}: same-view and invalid navigation retain the open viewer`);
@@ -219,11 +218,11 @@ async function hideRestoresFeedFlow(target, label, native) {
     await target.setViewportSize({ width: 800, height: 600 });
     await feedScrollIdle(target);
     const narrow = await feedScrollState(target);
-    assert.ok(Math.abs(narrow.documentY - returned.listY) < 2, `${label}: switching to stacked layout retains the deep reading position ${JSON.stringify({ returned, narrow })}`);
+    assert.ok(Math.abs(narrow.listY - returned.listY) < 2 && narrow.documentY === 0, `${label}: switching to stacked layout retains the deep reading position ${JSON.stringify({ returned, narrow })}`);
     await target.setViewportSize({ width: 1440, height: 1000 });
     await feedScrollIdle(target);
     const desktop = await feedScrollState(target);
-    assert.ok(Math.abs(desktop.listY - narrow.documentY) < 2 && desktop.documentY === 0, `${label}: restoring desktop retains the deep Feed position ${JSON.stringify({ narrow, desktop })}`);
+    assert.ok(Math.abs(desktop.listY - narrow.listY) < 2 && desktop.documentY === 0, `${label}: restoring desktop retains the deep Feed position ${JSON.stringify({ narrow, desktop })}`);
     await fits(target, 'main', `${label}/deep-restored`, native);
     await clickAppNav(target, 'settings');
     await assertViewerClosed(target, `${label}/left-feed`, native);
@@ -274,17 +273,12 @@ async function navigationClosesViewer(target, native) {
 }
 
 async function revealStacked(target, view) {
-    const panel = target.locator(`#${contexts[view]}`);
-    await panel.evaluate(node => node.scrollIntoView({ block: 'center', behavior: 'instant' }));
-    await feedScrollIdle(target);
-    // Rendering previously offscreen cards can refine the document extent.
-    await panel.evaluate(node => node.scrollIntoView({ block: 'center', behavior: 'instant' }));
-    await feedScrollIdle(target);
-    await panel.evaluate(node => {
-        const bottom = node.getBoundingClientRect().bottom;
-        if (bottom > innerHeight) window.scrollBy({ top: Math.ceil(bottom - innerHeight) + 24, behavior: 'instant' });
+    await settle(target);
+    const panel = await target.locator(`#${contexts[view]}`).evaluate(node => {
+        const bounds = node.getBoundingClientRect();
+        return { top: bounds.top, bottom: bounds.bottom, height: innerHeight, page: window.scrollY };
     });
-    await feedScrollIdle(target);
+    assert.ok(panel.page === 0 && panel.top >= 0 && panel.bottom <= panel.height + 1, `${view}: stacked viewer fits without page scrolling ${JSON.stringify(panel)}`);
 }
 
 async function reachableStackedControls(target, view, label, native) {
@@ -396,7 +390,7 @@ try {
         }
         await stationaryPagination(page, `${mode}/compact`, native);
         await page.screenshot({ path: path.join(screenshots, `${mode}-compact-paginated.png`) });
-        await hideRestoresFeedFlow(page, `${mode}/compact`, native);
+        await feedScrollSurvivesViewerChanges(page, `${mode}/compact`, native);
         await page.locator('#articles-list tbody > tr').first().locator('[data-action="filter-source"]').click();
         await page.locator('#active-filter-row').waitFor({ state: 'visible' });
         await waitFor(() => page.locator('#articles-list tbody > tr').count().then(count => count === 42), 'source-filtered compact Feed');
@@ -493,7 +487,7 @@ try {
         page = undefined;
     }
     assert.deepEqual(errors, []);
-    console.log(`Article viewer passed (${engine.name()}): compact/cards, actual available height, both widths, filter chips, resize, stationary viewer during independent Feed wheel scrolling and pagination, normal flow after Hide, internal article scrolling, all shared contexts, stacked layouts, no-URL/close states, dialog hiding/resuming, navigation closure without restoration, same-view/invalid navigation and matching native IPC bounds. Screenshots: ${screenshots}`);
+    console.log(`Article viewer passed (${engine.name()}): compact/cards, actual available height, both widths, filter chips, resize, stationary viewer during independent Feed wheel scrolling and pagination, preserved list scroll after Hide, internal article scrolling, all shared contexts, stacked layouts, no-URL/close states, dialog hiding/resuming, navigation closure without restoration, same-view/invalid navigation and matching native IPC bounds. Screenshots: ${screenshots}`);
 } catch (error) {
     console.error(`Article viewer screenshots: ${screenshots}`);
     await page?.screenshot({ path: path.join(screenshots, 'failure.png'), animations: 'disabled' }).catch(() => {});

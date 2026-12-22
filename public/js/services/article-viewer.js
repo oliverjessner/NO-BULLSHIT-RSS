@@ -17,44 +17,10 @@ const syncNative = createViewerSync(async payload => {
     lastNativePayload = key;
 });
 let layoutScheduled = false;
-let feedSplit = false;
-let feedActive = store.ui.activeView === 'main';
-let feedPosition = 0;
-let feedScrollTransfer = null;
-
-function prepareFeedSplit() {
-    const active = store.ui.activeView === 'main';
-    const split = active && viewerState.open && Boolean(window.matchMedia?.('(min-width: 72rem)').matches);
-    if (split !== feedSplit) {
-        feedSplit = split;
-        feedScrollTransfer = active ? { split, top: feedPosition } : null;
-    }
-    feedActive = active;
-}
-
-function restoreFeedScroll() {
-    const transfer = feedScrollTransfer;
-    feedScrollTransfer = null;
-    if (!transfer || store.ui.activeView !== 'main' || !dom.feed.scroll) return;
-    if (transfer.split) {
-        window.scrollTo(0, 0);
-        dom.feed.scroll.scrollTop = transfer.top;
-        if (transfer.articleId != null) {
-            dom.feed.list.querySelector(`[data-article-id="${transfer.articleId}"]`)?.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
-        }
-        feedPosition = dom.feed.scroll.scrollTop;
-    } else {
-        window.scrollTo(0, transfer.top);
-        feedPosition = window.scrollY;
-    }
-}
 
 function sizeViewer(context) {
-    if (!viewerState.open || !viewerState.url || !context || context.panel.classList.contains('hide')) return;
-    if (context === viewerContexts.rankings || (context === viewerContexts.main && feedSplit)) {
-        context.frame.style.removeProperty('block-size');
-        return;
-    }
+    // The three reader panes size the frame with their grid. Analytics is in page flow.
+    if (!viewerState.open || !viewerState.url || !context || context !== viewerContexts.analytics || context.panel.classList.contains('hide')) return;
     const panel = context.panel.getBoundingClientRect();
     const frame = context.frame.getBoundingClientRect();
     if (!panel.width || !frame.width) return;
@@ -79,14 +45,12 @@ function sizeViewer(context) {
 }
 
 function scheduleViewerLayout() {
-    prepareFeedSplit();
     if (layoutScheduled) return;
     layoutScheduled = true;
     // WebKit can suspend rAF in the main view when a child webview overlaps it.
     // Size the frame before synchronizing its native bounds in the same task.
     queueMicrotask(() => {
         layoutScheduled = false;
-        restoreFeedScroll();
         const context = viewerContexts[store.ui.activeView];
         sizeViewer(context);
         if (!isDesktop) return;
@@ -118,10 +82,6 @@ function setActiveCards() {
 }
 
 export function renderViewer() {
-    if (feedActive && store.ui.activeView === 'main') {
-        feedPosition = feedSplit ? dom.feed.scroll?.scrollTop || 0 : window.scrollY || document.documentElement.scrollTop || 0;
-    }
-    prepareFeedSplit();
     for (const [view, context] of Object.entries(viewerContexts)) {
         if (!context?.layout || !context.panel || !context.frame) continue;
         const visible = viewerState.open && store.ui.activeView === view;
@@ -162,9 +122,10 @@ export function openArticle(id) {
     viewerState.title = String(article.title || t('Untitled'));
     viewerState.message = viewerState.url ? '' : t('This article has no valid URL for the in-app viewer.');
     renderViewer();
-    // Narrower split rows can move the selected article beyond its old page
-    // position. Reveal it once when opening, preserving later Feed browsing.
-    if (enteringFeed && feedScrollTransfer?.split) feedScrollTransfer.articleId = viewerState.articleId;
+    // Opening the viewer can reflow the selected row out of the visible list.
+    if (enteringFeed) {
+        dom.feed.list.querySelector(`[data-article-id="${viewerState.articleId}"]`)?.scrollIntoView?.({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
+    }
 }
 
 export function openExternal(id, fallbackUrl = '') {
@@ -210,12 +171,6 @@ export function initArticleViewer() {
         nativeViewportRevision += 1;
         scheduleViewerLayout();
     });
-    dom.feed.scroll?.addEventListener('scroll', () => {
-        if (feedSplit) feedPosition = dom.feed.scroll.scrollTop;
-    }, { passive: true });
-    window.addEventListener('scroll', () => {
-        if (!feedSplit && store.ui.activeView === 'main') feedPosition = window.scrollY;
-    }, { passive: true });
     document.addEventListener('scroll', scheduleViewerLayout, true);
     Object.values(viewerContexts).forEach(context => context.hide?.addEventListener('click', closeViewer));
     dom.viewer.widthOptions.forEach(option => option.addEventListener('click', () => {

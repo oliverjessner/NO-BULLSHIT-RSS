@@ -30,8 +30,7 @@ export async function navigate(name) {
 function updateStickyUi() {
     const top = window.scrollY || document.documentElement.scrollTop || 0;
     dom.settings.tabsWrap?.classList.toggle('is-scrolled', store.ui.activeView === 'settings' && top > 2);
-    dom.digest.header?.classList.toggle('is-scrolled', store.ui.activeView === 'digest' && top > 2);
-    const feedTop = Math.max(top, dom.feed.scroll?.scrollTop || 0);
+    const feedTop = dom.feed.scroll?.scrollTop || 0;
     dom.feed.backToTop?.classList.toggle('hide', !(store.ui.activeView === 'main' && feedTop > 480));
 }
 

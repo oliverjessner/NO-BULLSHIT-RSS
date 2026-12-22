@@ -1,3 +1,9 @@
+# 4.0.0
+
+- Last update of the year 2026! Trying to achieve some parity across PineFetch, NO-BULLSHIT-RSS, BulkPixel, and Pitchary.
+- Keep headings and filters in place while scrolling through Feed, Digest and Most read. The compact Feed and All media tables also keep their column headings visible.
+- Synchronize the application version across npm, Cargo and both lockfiles.
+
 # 2.3.2
 
 - Replace the header and More menu with a collapsible sidebar from `oli-designsystem` 1.1.0. The sidebar remembers its width mode and keeps the Watchdog unread count visible in both modes.

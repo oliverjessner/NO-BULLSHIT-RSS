@@ -82,10 +82,23 @@ function updateControls(status = store.rankings.displayStatus || store.rankings.
     dom.rankings.loadMore.title = store.rankings.pageError ? t('Could not load more articles. Retry or refresh.') : t('Load the next 40 articles');
 }
 
+function visibleListTop() {
+    const header = dom.rankings.content.querySelector('.oj-table-sticky thead');
+    return dom.rankings.scroll.getBoundingClientRect().top + (header?.offsetHeight || 0);
+}
+
+function visibleAnchor() {
+    if (selectedMedium() !== 'all' || !dom.rankings.scroll.scrollTop) return null;
+    const top = visibleListTop();
+    for (const card of dom.rankings.content.querySelectorAll('.publisher-ranking-card')) {
+        const bounds = card.getBoundingClientRect();
+        if (bounds.bottom > top) return { url: card.dataset.itemUrl, offset: bounds.top - top };
+    }
+    return null;
+}
+
 function render(payload, { status = payload?.rankingStatus } = {}) {
     store.rankings.displayStatus = status || null;
-    const anchorCard = selectedMedium() === 'all' ? [...dom.rankings.content.querySelectorAll('.publisher-ranking-card')].find(card => typeof card.getBoundingClientRect === 'function' && card.getBoundingClientRect().bottom > 0) : null;
-    const anchor = anchorCard ? { url: anchorCard.dataset.itemUrl, top: anchorCard.getBoundingClientRect().top } : null;
     const rankings = pendingDismissals.size ? payload?.rankings?.map(group => ({
         ...group, items: group.items.filter(item => !pendingDismissals.has(Number(item.articleId))),
     })) : payload?.rankings;
@@ -93,6 +106,7 @@ function render(payload, { status = payload?.rankingStatus } = {}) {
     const compact = store.ui.rankingsListLayout;
     const fingerprint = `${selectedMedium()}|${compact}|${publisherRankingsFingerprint(selectedMedium() === 'all' ? items : rankings, status, payload?.configured)}`;
     if (fingerprint !== store.rankings.fingerprint) {
+        const anchor = visibleAnchor();
         store.rankings.fingerprint = fingerprint;
         store.rankings.articlesById = new Map();
         if (selectedMedium() === 'all') renderTopArticles(dom.rankings.content, items, store.rankings.articlesById, { compact, status, configured: payload?.configured, media: payload?.media });
@@ -100,9 +114,9 @@ function render(payload, { status = payload?.rankingStatus } = {}) {
         renderViewer();
         if (anchor && store.ui.activeView === 'rankings') {
             const card = [...dom.rankings.content.querySelectorAll('.publisher-ranking-card')].find(item => item.dataset.itemUrl === anchor.url);
-            if (typeof card?.getBoundingClientRect === 'function') {
-                const delta = card.getBoundingClientRect().top - anchor.top;
-                if (Math.abs(delta) > 1) window.scrollTo(0, (window.scrollY || 0) + delta);
+            if (card) {
+                const delta = card.getBoundingClientRect().top - visibleListTop() - anchor.offset;
+                if (Math.abs(delta) > 1) dom.rankings.scroll.scrollTop += delta;
             }
         }
     }
@@ -355,21 +369,22 @@ function bindEvents() {
         store.rankings.pageError = false;
         store.rankings.fingerprint = '';
         closeViewer();
-        window.scrollTo(0, 0);
+        dom.rankings.scroll.scrollTop = 0;
+        dom.rankings.scroll.scrollLeft = 0;
         void loadRankings({ force: true });
     });
     dom.rankings.refresh.addEventListener('click', () => { void refreshRankings(); });
     dom.rankings.loadMore.addEventListener('click', () => { void loadMoreRankings(); });
     if ('IntersectionObserver' in window) observer = new window.IntersectionObserver(entries => {
         if (entries.some(entry => entry.isIntersecting) && !store.rankings.pageError) void loadMoreRankings();
-    }, { rootMargin: '320px 0px' });
+    }, { root: dom.rankings.scroll, rootMargin: '320px 0px' });
     dom.rankings.content.addEventListener('click', event => {
         void activateCardAction(event).catch(async error => {
             const { toast } = await import('../ui/toast.js');
             toast.error(error.message);
         });
     });
-    dom.rankings.content.addEventListener('keydown', event => {
+    dom.rankings.scroll.addEventListener('keydown', event => {
         handleArticleTableKeydown(event);
         if (event.defaultPrevented) return;
         if (event.key !== 'Enter' || event.target.closest('button, a')) return;

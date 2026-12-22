@@ -78,17 +78,44 @@ async function setViewportReady(viewport) {
     await settleFrames(label);
 }
 
+function visibleRankingsReady() {
+    const viewport = document.getElementById('rankings-scroll').getBoundingClientRect();
+    return [...document.querySelectorAll('#publisher-rankings .feed-card')].filter(card => {
+        const rect = card.getBoundingClientRect();
+        return rect.top < viewport.bottom && rect.bottom > viewport.top;
+    }).every(card => card.checkVisibility({ contentVisibilityAuto: true }));
+}
+
 async function prepareRankingClick(label, button = page.locator('#rankings-load-more')) {
     // Realize lazy cards before measuring or clicking. WebKit can move the
     // button while an automatic scroll lays out content-visibility:auto cards.
     phase(`${label} lazy-card scroll`);
     await boundedUiOperation(() => button.scrollIntoViewIfNeeded(), { label: currentPhase });
-    await waitFor(() => page.evaluate(() => [...document.querySelectorAll('#publisher-rankings .feed-card')].filter(card => {
-        const rect = card.getBoundingClientRect();
-        return rect.top < innerHeight && rect.bottom > 0;
-    }).every(card => card.checkVisibility({ contentVisibilityAuto: true }))), `${label} visible card layout`);
+    await waitFor(() => page.evaluate(visibleRankingsReady), `${label} visible card layout`);
     await settleFrames(`${label} fonts and animation frames`);
     return button;
+}
+
+async function checkRankingScroll(name) {
+    const results = page.locator('#rankings-scroll');
+    const geometry = () => results.evaluate(node => ({
+        pageY: window.scrollY,
+        header: document.getElementById('rankings-header').getBoundingClientRect().top,
+        columns: node.querySelector('th')?.getBoundingClientRect().top,
+        first: node.querySelector('.feed-card').getBoundingClientRect().top,
+        bottom: node.getBoundingClientRect().bottom,
+        height: innerHeight,
+    }));
+    const before = await geometry();
+    assert.ok(before.bottom <= before.height + 1, `${name}: results fit below the header`);
+    await results.hover();
+    await page.mouse.wheel(0, 400);
+    await waitFor(() => results.evaluate(node => node.scrollTop > 100), `${name} independent ranking scroll`);
+    const after = await geometry();
+    assert.equal(after.pageY, 0, `${name}: document stays at the top`);
+    assert.equal(after.header, before.header, `${name}: heading and filters stay fixed`);
+    assert.ok(after.first < before.first - 100, `${name}: articles move inside the results`);
+    if (compact) assert.ok(Math.abs(after.columns - before.columns) < 2, `${name}: table headings stay visible`);
 }
 
 function mutateFixture(code) {
@@ -405,12 +432,15 @@ try {
     await settleFrames('later page save button position');
     assert.ok(await saveLast.evaluate(node => {
         const bounds = node.getBoundingClientRect();
-        return bounds.top >= 0 && bounds.bottom <= innerHeight;
+        const viewport = document.getElementById('rankings-scroll').getBoundingClientRect();
+        return bounds.top >= viewport.top && bounds.bottom <= viewport.bottom;
     }), 'Save is fully visible before recording the scroll position');
     const laterPageArticleId = await mixedLast.getAttribute('data-article-id');
     assert.ok(laterPageArticleId);
     const loadedCount = await cards.count();
-    const scrollBeforeSave = await page.evaluate(() => window.scrollY);
+    const results = page.locator('#rankings-scroll');
+    const scrollBeforeSave = await results.evaluate(node => node.scrollTop);
+    assert.ok(scrollBeforeSave > 0, 'Save starts on a later page inside the results');
     await saveLast.click();
     await page.locator('#modal-backdrop').waitFor({ state: 'visible' });
     await page.locator('#modal-list-select').selectOption(String(list.id), { force: true });
@@ -418,7 +448,7 @@ try {
     await waitFor(async () => await page.locator(`#publisher-rankings .feed-card[data-article-id="${laterPageArticleId}"] .article-save-btn.is-saved`).count() === 1, 'save updates the later mixed card');
     assert.equal(await cards.count(), loadedCount, 'Saving preserves every loaded mixed page');
     await settleFrames('saved card layout');
-    const scrollAfterSave = await page.evaluate(() => window.scrollY);
+    const scrollAfterSave = await results.evaluate(node => node.scrollTop);
     assert.ok(Math.abs(scrollAfterSave - scrollBeforeSave) < 80, `Saving retains the mixed-view scroll position (${scrollBeforeSave} → ${scrollAfterSave})`);
     await page.locator(`#publisher-rankings .feed-card[data-article-id="${laterPageArticleId}"] .article-save-btn`).click();
     await page.locator('#modal-existing-lists [data-action="remove-list"]').click();
@@ -433,19 +463,19 @@ try {
 
     for (const [name, viewport] of [['desktop', { width: 1440, height: 1000 }], ['narrow', { width: 390, height: 844 }]]) {
         await setViewportReady(viewport);
-        await page.evaluate(() => window.scrollTo(0, 0));
-        await page.waitForFunction(() => [...document.querySelectorAll('.publisher-top-list .feed-card')].filter(card => {
-            const bounds = card.getBoundingClientRect(); return bounds.top < innerHeight && bounds.bottom > 0;
-        }).every(card => card.checkVisibility({ contentVisibilityAuto: true })));
+        await results.evaluate(node => node.scrollTo(0, 0));
+        await page.waitForFunction(visibleRankingsReady);
         await settleFrames('all-media rendered card layout');
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), true, `All media ${name} horizontal overflow`);
         await checkHeaderLayout();
         await page.screenshot({ path: path.join(screenshots, `rankings-all-${name}.png`), fullPage: false });
+        await checkRankingScroll(name);
     }
     await setViewportReady({ width: 1440, height: 1000 });
     await page.locator('#rankings-medium-trigger').click();
     await page.getByRole('menuitemradio', { name: 'Ars Technica', exact: true }).click();
     await waitFor(async () => await cards.count() === 1 && (await cards.first().textContent()).includes('Ars Technica RSS fixture headline'), 'Ars Technica most-read RSS card');
+    assert.equal(await results.evaluate(node => node.scrollTop), 0, 'Changing publisher resets the results scroll');
     assert.equal(await page.locator('#rankings-medium').inputValue(), 'arstechnica');
     assert.deepEqual(await page.locator('.publisher-ranking-title').allTextContents(), ['Most read']);
     assert.equal(await page.locator('[data-ranking-key="most_commented"], [data-ranking-key="top_news"]').count(), 0);

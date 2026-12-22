@@ -56,7 +56,7 @@ function ensureSentinel() {
     if (!sentinel) {
         sentinel = document.createElement('div'); sentinel.className = 'digest-render-sentinel'; sentinel.setAttribute('aria-hidden', 'true');
         if ('IntersectionObserver' in window) {
-            observer = new IntersectionObserver(entries => { if (entries.some(entry => entry.isIntersecting)) renderNextBatch(); }, { rootMargin: '600px 0px' });
+            observer = new IntersectionObserver(entries => { if (entries.some(entry => entry.isIntersecting)) renderNextBatch(); }, { root: dom.digest.scroll, rootMargin: '600px 0px' });
             observer.observe(sentinel);
         }
     }
@@ -92,6 +92,7 @@ export async function loadDigest({ force = false, silent = false } = {}) {
     store.digest.requestController = controller;
     const isRangeSwitch = store.digest.payload && store.digest.payload.variant !== requestedRange;
     if (!silent && (!store.digest.payload || isRangeSwitch)) {
+        dom.digest.scroll.scrollTop = 0;
         clear(dom.digest.list);
         text(dom.digest.state, t('Loading {{range}}…', { range: language() === 'de' ? rangeLabel(requestedRange) : rangeLabel(requestedRange).toLowerCase() }));
         text(dom.digest.subtitle, t('{{range}} · Loading…', { range: rangeLabel(requestedRange) }));
@@ -168,6 +169,7 @@ function bindEvents() {
     });
     dom.digest.sort.addEventListener('click', event => {
         const option = event.target.closest('[data-digest-sort]'); if (!option || option.dataset.digestSort === store.ui.digestSort) return;
+        dom.digest.scroll.scrollTop = 0;
         store.ui.digestSort = option.dataset.digestSort; localStorage.setItem(STORAGE_KEYS.digestSort, store.ui.digestSort); updateControls(); if (store.digest.payload) render(store.digest.payload, { force: true });
     });
     dom.digest.markAll.addEventListener('click', () => {

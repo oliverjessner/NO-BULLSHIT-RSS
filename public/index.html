@@ -34,7 +34,7 @@
         </aside>
 
         <main class="container">
-            <section id="view-main" class="view is-active">
+            <section id="view-main" class="view reader-view is-active">
                 <div class="toolbar oj-panel">
                     <div class="feed-heading">
                         <div>
@@ -92,18 +92,16 @@
                     </div>
                 </div>
                 <div id="dashboard-layout" class="dashboard-layout">
-                    <div class="dashboard-primary">
+                    <div class="dashboard-primary articles-scroll reader-scroll oj-scroll-area" role="region" aria-label="Feed articles" tabindex="0">
                         <div id="loading-row" class="loading-row hide">
                             <span class="oj-spinner" aria-hidden="true"></span>
                             <span role="status">Loading articles…</span>
                         </div>
-                        <div class="articles-scroll">
-                            <h2 id="articles-state" class="state oj-status">Loading…</h2>
-                            <div id="articles-list" class="cards"></div>
-                            <button id="articles-load-more" class="articles-load-more oj-button oj-button-ghost hide" type="button">
-                                Load more
-                            </button>
-                        </div>
+                        <h2 id="articles-state" class="state oj-status">Loading…</h2>
+                        <div id="articles-list" class="cards"></div>
+                        <button id="articles-load-more" class="articles-load-more oj-button oj-button-ghost hide" type="button">
+                            Load more
+                        </button>
                     </div>
                     <aside id="article-viewer" class="article-viewer oj-panel hide" aria-live="polite">
                         <div class="article-viewer-header">
@@ -148,8 +146,8 @@
                 </div>
             </section>
 
-            <section id="view-digest" class="view view-digest" hidden>
-                <div class="digest-scroll">
+            <section id="view-digest" class="view view-digest reader-view" hidden>
+                <div class="reader-content">
                     <div class="digest-header oj-panel">
                         <div
                             id="digest-range-toggle"
@@ -223,7 +221,7 @@
                     </div>
 
                     <div id="digest-layout" class="dashboard-layout digest-layout">
-                        <div class="dashboard-primary">
+                        <div class="dashboard-primary digest-scroll reader-scroll oj-scroll-area" role="region" aria-label="Digest" tabindex="0">
                             <h2 id="digest-state" class="state oj-status">Loading…</h2>
                             <div id="digest-list" class="digest-clusters"></div>
                         </div>
@@ -271,8 +269,8 @@
                 </div>
             </section>
 
-            <section id="view-rankings" class="view view-rankings" hidden aria-labelledby="rankings-heading">
-                <div class="rankings-scroll">
+            <section id="view-rankings" class="view view-rankings reader-view" hidden aria-labelledby="rankings-heading">
+                <div class="reader-content">
                     <header id="rankings-header" class="rankings-header oj-panel">
                         <div class="feed-heading rankings-heading-row">
                             <div>
@@ -309,7 +307,7 @@
                         </div>
                     </header>
                     <div id="rankings-layout" class="dashboard-layout rankings-layout">
-                        <div class="dashboard-primary">
+                        <div id="rankings-scroll" class="dashboard-primary rankings-scroll reader-scroll oj-scroll-area" role="region" aria-label="Most read articles" tabindex="0">
                             <section id="publisher-rankings" class="publisher-rankings" aria-label="Publisher selections">
                                 <p class="publisher-rankings-status oj-muted" role="status" aria-live="polite">Loading…</p>
                             </section>

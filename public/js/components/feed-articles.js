@@ -6,7 +6,7 @@ export function renderFeedArticles(container, articles, { compact, append = fals
     if (compact) {
         target = append ? container.querySelector('tbody') : null;
         if (!target && articles.length) {
-            container.replaceChildren(createArticleTable({ template: tableTemplate }));
+            container.replaceChildren(createArticleTable({ template: tableTemplate, sticky: true }));
             target = container.querySelector('tbody');
         }
         if (!target) { container.replaceChildren(); return; }

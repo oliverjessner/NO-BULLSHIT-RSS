@@ -24,10 +24,11 @@ test('compact Feed uses semantic table rows and preserves safe metadata, filter 
     const { container, options } = fixture(t);
     const title = '<img src=x onerror=alert(1)> & a headline';
     renderFeedArticles(container, [article(1, { title, bullshit: true, bullshitRules: ['Sponsored'], saved: true, topics: [{ slug: 'security', label: 'Security' }] })], { ...options, activeTopic: 'security' });
-    assert.equal(container.querySelector('table').getAttribute('class'), 'feed-table oj-table oj-table-compact oj-table-hover');
+    assert.ok(container.querySelector('table.feed-table.oj-table.oj-table-compact.oj-table-hover.oj-table-sticky'));
     assert.equal(container.querySelector('caption').textContent, 'Feed articles, newest first');
     assert.equal(container.querySelectorAll('th[scope="col"]').length, 4);
-    assert.equal(container.querySelector('[role="region"]').getAttribute('tabindex'), '0');
+    assert.equal(container.closest('.articles-scroll[role="region"]').getAttribute('tabindex'), '0');
+    assert.equal(container.querySelector('.feed-table-container').hasAttribute('tabindex'), false);
     const row = container.querySelector('tbody > tr');
     assert.equal(row.dataset.articleId, '1');
     assert.equal(row.querySelectorAll('td').length, 4);

@@ -7,6 +7,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium, webkit } from 'playwright';
+import { clickAppNav } from './lib/app-shell-browser.js';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const directory = await mkdtemp(path.join(os.tmpdir(), 'rss-feed-layout-'));
@@ -23,6 +24,57 @@ async function waitFor(check, label) {
         await new Promise(resolve => setTimeout(resolve, 50));
     }
     throw new Error(`Timed out: ${label}`);
+}
+
+async function checkListScroll(selector, header, item) {
+    const pane = page.locator(selector);
+    await pane.evaluate(node => { node.scrollTop = 0; });
+    const read = () => pane.evaluate((node, { header, item }) => ({
+        pageTop: window.scrollY,
+        heading: document.querySelector(header).getBoundingClientRect().top,
+        columns: node.querySelector('th')?.getBoundingClientRect().top,
+        first: node.querySelector(item).getBoundingClientRect().top,
+        fits: node.getBoundingClientRect().bottom <= innerHeight + 1,
+    }), { header, item });
+    const before = await read();
+    await pane.hover();
+    await page.mouse.wheel(0, 400);
+    await waitFor(() => pane.evaluate(node => node.scrollTop > 100), `${selector} wheel scroll`);
+    const after = await read();
+    assert.ok(after.fits && after.pageTop === 0, `${selector} stays inside the window`);
+    assert.equal(after.heading, before.heading, `${selector} controls stay fixed`);
+    assert.ok(after.first < before.first - 100, `${selector} content moves`);
+    if (item === 'tr.feed-card') assert.ok(Math.abs(after.columns - before.columns) < 2, 'Feed table headings stay visible');
+    await pane.evaluate(node => { node.scrollTop = 0; });
+}
+
+async function checkDigestScroll() {
+    const clusters = Array.from({ length: 75 }, (_, index) => {
+        const article = { id: index + 1, title: `Digest story ${index + 1}`, sourceName: 'Test source',
+            url: `https://publisher.example/digest/${index}`, publishedAt: new Date(Date.UTC(2026, 11, 1, 0, index)).toISOString() };
+        return { representative: article, items: [article], clusterCount: 1 };
+    });
+    await page.route(/\/api\/articles\/digest\?/, route => route.fulfill({ json: {
+        variant: new URL(route.request().url()).searchParams.get('variant'), clusters,
+        totalArticles: clusters.length, totalClusters: clusters.length,
+    } }));
+    await clickAppNav(page, 'digest');
+    const pane = page.locator('.digest-scroll');
+    const stories = pane.locator('.digest-cluster');
+    await waitFor(async () => await stories.count() === 60, 'initial Digest batch');
+    await checkListScroll('.digest-scroll', '.digest-header', '.digest-cluster');
+    await pane.evaluate(node => { node.scrollTop = node.scrollHeight; });
+    await waitFor(async () => await stories.count() === clusters.length, 'Digest loads the next batch inside the list');
+    assert.equal(await page.evaluate(() => window.scrollY), 0);
+    await page.locator('[data-digest-sort="asc"]').click();
+    assert.equal(await pane.evaluate(node => node.scrollTop), 0, 'Sorting resets the Digest list');
+    await page.setViewportSize({ width: 800, height: 600 });
+    await checkListScroll('.digest-scroll', '.digest-header', '.digest-cluster');
+    await pane.evaluate(node => { node.scrollTop = 500; });
+    await page.locator('[data-digest-range="week"]').click();
+    await waitFor(async () => await stories.count() === 60 && (await page.locator('#digest-subtitle').textContent()).includes('Week'), 'weekly Digest');
+    assert.equal(await pane.evaluate(node => node.scrollTop), 0, 'Changing range resets the Digest list');
+    await page.screenshot({ path: path.join(screenshots, 'digest.png') });
 }
 
 try {
@@ -45,7 +97,7 @@ try {
     const layoutSwitch = page.getByRole('switch', { name: 'Feed cards', exact: true });
     const ids = () => rows.evaluateAll(items => items.map(item => item.dataset.articleId));
     const screenshot = name => page.screenshot({ path: path.join(screenshots, `${name}.png`), animations: 'disabled' });
-    const top = () => page.evaluate(() => { document.querySelector('.articles-scroll').scrollTo(0, 0); window.scrollTo(0, 0); });
+    const top = () => page.locator('.articles-scroll').evaluate(node => node.scrollTo(0, 0));
     const chooseLayout = async compact => {
         await layoutSwitch.focus();
         if (await layoutSwitch.isChecked() === compact) await layoutSwitch.press('Space');
@@ -64,6 +116,7 @@ try {
     assert.ok(geometry.every(row => row.display === 'table-row' && row.visibility === 'visible' && row.height < 115), JSON.stringify(geometry));
     assert.ok(geometry.slice(1).filter(row => row.height <= 80).length > 40, 'Most rows stay compact');
     await screenshot('desktop');
+    await checkListScroll('.articles-scroll', '.toolbar', 'tr.feed-card');
 
     const sidebarToggle = page.locator('[data-oj-sidebar-toggle]');
     await sidebarToggle.click();
@@ -91,6 +144,7 @@ try {
     await waitFor(async () => await page.locator('#articles-list article.feed-card').count() === 50, 'Cards layout');
     assert.equal(await page.locator('#articles-list table').count(), 0);
     assert.equal(await page.locator('#articles-list .teaser').first().isVisible(), true);
+    await checkListScroll('.articles-scroll', '.toolbar', 'article.feed-card');
     await chooseLayout(true);
     assert.deepEqual(await ids(), initialIds, 'Switching layouts preserves order and loaded articles');
     await page.reload();
@@ -157,6 +211,9 @@ try {
     await top();
     assert.ok(await rows.first().evaluate(row => row.getBoundingClientRect().height < 115), 'Long titles remain compact on narrow screens');
     await screenshot('narrow');
+    await checkListScroll('.articles-scroll', '.toolbar', 'tr.feed-card');
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    await checkDigestScroll();
     assert.deepEqual(errors, []);
     console.log(`Feed table passed in ${engine.name()}: layouts, persistence, keyboard, viewer, save, dismiss/Undo, filters, empty state, pagination and narrow scrolling. Screenshots: ${screenshots}`);
 } catch (error) {

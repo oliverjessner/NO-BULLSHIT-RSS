@@ -157,7 +157,13 @@ export async function loadArticles({ append = false, showLoading = true, force =
     const controller = new AbortController();
     const requestId = ++store.feed.requestId;
     store.feed.requestController = controller; store.feed.loadingMore = append;
-    if (!append) store.feed.hasMore = false;
+    if (!append) {
+        store.feed.hasMore = false;
+        if (key !== store.feed.requestKey) {
+            dom.feed.scroll.scrollTop = 0;
+            dom.feed.scroll.scrollLeft = 0;
+        }
+    }
     renderPagination(); renderFilterChips(); hide(dom.feed.state);
     if (showLoading) show(dom.feed.loading);
     const params = new URLSearchParams(key);
@@ -264,7 +270,10 @@ function bindEvents() {
     dom.feed.clearFilters.addEventListener('click', () => void clearFilters());
     dom.feed.filterChips.addEventListener('click', event => { const chip = event.target.closest('[data-filter-key]'); if (chip) void clearFilter(chip.dataset.filterKey); });
     dom.feed.loadMore.addEventListener('click', () => void loadArticles({ append: true, showLoading: false }));
-    dom.feed.backToTop.addEventListener('click', () => { const behavior = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'; dom.feed.scroll?.scrollTo({ top: 0, behavior }); window.scrollTo({ top: 0, behavior }); });
+    dom.feed.backToTop.addEventListener('click', () => {
+        const behavior = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+        dom.feed.scroll.scrollTo({ top: 0, left: 0, behavior });
+    });
     dom.feed.list.addEventListener('click', async event => {
         const action = event.target.closest('[data-action]');
         const card = event.target.closest('.feed-card[data-article-id]');
@@ -280,7 +289,7 @@ function bindEvents() {
         else if (action.dataset.action === 'filter-source') await applySourceFilter(action.dataset);
     });
     dom.feed.list.addEventListener('focusin', event => { const card = event.target.closest('.feed-card[data-article-id]'); if (card) focusArticle(card.dataset.articleId); });
-    dom.feed.list.addEventListener('keydown', handleArticleTableKeydown);
+    dom.feed.scroll.addEventListener('keydown', handleArticleTableKeydown);
     window.addEventListener('keydown', event => {
         const target = event.target;
         if (event.defaultPrevented || store.ui.activeView !== 'main' || target?.matches?.('input,select,textarea') || target?.closest?.('.select-dropdown') || target?.isContentEditable || event.metaKey || event.ctrlKey || event.altKey || document.querySelector('dialog[open], [data-oj-dropdown-trigger][aria-expanded="true"]')) return;
@@ -300,7 +309,7 @@ function bindEvents() {
         if (event.key === 'Escape' && activeFilters().length) { event.preventDefault(); void clearFilters(); }
     });
     if ('IntersectionObserver' in window) {
-        observer = new IntersectionObserver(entries => { if (entries.some(entry => entry.isIntersecting) && store.ui.activeView === 'main') void loadArticles({ append: true, showLoading: false }); }, { rootMargin: '320px 0px' });
+        observer = new IntersectionObserver(entries => { if (entries.some(entry => entry.isIntersecting) && store.ui.activeView === 'main') void loadArticles({ append: true, showLoading: false }); }, { root: dom.feed.scroll, rootMargin: '320px 0px' });
         observer.observe(dom.feed.loadMore);
     }
 }

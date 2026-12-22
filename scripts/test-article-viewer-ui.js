@@ -272,7 +272,7 @@ async function navigationClosesViewer(target, native) {
     }
 }
 
-async function revealStacked(target, view) {
+async function assertStackedVisible(target, view) {
     await settle(target);
     const panel = await target.locator(`#${contexts[view]}`).evaluate(node => {
         const bounds = node.getBoundingClientRect();
@@ -298,7 +298,7 @@ async function reachableStackedControls(target, view, label, native) {
     await target.locator(`#${id}-hide`).click({ timeout: 5000 });
     await target.locator(`#${id}`).waitFor({ state: 'hidden' });
     await open(target, view);
-    await revealStacked(target, view);
+    await assertStackedVisible(target, view);
     await fits(target, view, `${label}/reopened`, native);
 }
 
@@ -426,7 +426,7 @@ try {
         }
         await page.screenshot({ path: path.join(screenshots, `${mode}-cards-stationary.png`) });
         await page.setViewportSize({ width: 800, height: 600 });
-        await revealStacked(page, 'main');
+        await assertStackedVisible(page, 'main');
         await fits(page, 'main', `${mode}/cards/stacked`, native);
         await reachableStackedControls(page, 'main', `${mode}/cards/stacked`, native);
         await page.screenshot({ path: path.join(screenshots, `${mode}-stacked.png`) });
@@ -453,7 +453,7 @@ try {
             await fits(page, view, `${mode}/${view}`, native);
             if (view === 'digest') {
                 await page.setViewportSize({ width: 800, height: 600 });
-                await revealStacked(page, 'digest');
+                await assertStackedVisible(page, 'digest');
                 await fits(page, view, `${mode}/digest/stacked`, native);
                 await reachableStackedControls(page, view, `${mode}/digest/stacked`, native);
                 await page.screenshot({ path: path.join(screenshots, `${mode}-digest-stacked.png`) });

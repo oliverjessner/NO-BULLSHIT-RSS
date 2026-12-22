@@ -1,7 +1,7 @@
 # 4.0.0
 
 - Last update of the year 2026! Trying to achieve some parity across PineFetch, NO-BULLSHIT-RSS, BulkPixel, and Pitchary.
-- Keep the Most read heading and filters in place while scrolling articles in Compact or Cards. The All media table also keeps its column headings visible.
+- Keep headings and filters in place while scrolling through Feed, Digest and Most read. The compact Feed and All media tables also keep their column headings visible.
 - Synchronize the application version across npm, Cargo and both lockfiles.
 
 # 2.3.2

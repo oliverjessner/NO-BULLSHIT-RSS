@@ -1629,6 +1629,16 @@ body > .oj-sidebar {
 }
 
 @container (max-width: 64rem) {
+    .toolbar-actions {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr)) minmax(10rem, 1fr);
+        gap: var(--space-8);
+    }
+
+    .toolbar-actions .search-input, .toolbar-actions .select, .toolbar-actions .select-dropdown-trigger {
+        min-inline-size: 0;
+    }
+
     .digest-header {
         grid-template-columns: minmax(0, var(--layout-grid-fr));
         margin-inline: 0;
@@ -1708,6 +1718,10 @@ body > .oj-sidebar {
 
 }
 
+@media (max-height: 40rem) {
+    .toolbar { gap: var(--space-8); padding: var(--space-10); margin-block-end: var(--oj-space-3); }
+}
+
 @media (max-width: 45rem) {
     :root {
         --padding-page-inline: var(--oj-space-2);
@@ -1723,13 +1737,10 @@ body > .oj-sidebar {
     }
 
     .toolbar-actions {
-        display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: var(--space-8);
     }
 
     .toolbar-actions .search-input, .toolbar-actions .view-toggle { grid-column: 1 / -1; }
-    .toolbar-actions .select, .toolbar-actions .select-dropdown-trigger { min-inline-size: 0; }
 
     .select {
         flex: 1 1 auto;

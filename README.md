@@ -4,7 +4,7 @@
 
 # NO BULLSHIT RSS
 
-[![Dependabot Updates](https://github.com/oliverjessner/NO-BULLSHIT-RSS/actions/workflows/dependabot/dependabot-updates/badge.svg)](https://github.com/oliverjessner/NO-BULLSHIT-RSS/actions/workflows/dependabot/dependabot-updates)
+[![Dependabot Updates](https://github.com/oliverjessner/NO-BULLSHIT-RSS/actions/workflows/dependabot/dependabot-updates/badge.svg)](https://github.com/oliverjessner/NO-BULLSHIT-RSS/actions/workflows/dependabot/dependabot-updates) [![CI](https://github.com/oliverjessner/NO-BULLSHIT-RSS/actions/workflows/quality.yml/badge.svg)](https://github.com/oliverjessner/NO-BULLSHIT-RSS/actions/workflows/quality.yml)
 
 NO BULLSHIT RSS is a free, open-source desktop RSS reader for macOS.
 It brings your sources together and helps you find relevant stories in a busy news feed.

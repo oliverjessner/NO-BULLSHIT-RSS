@@ -236,6 +236,8 @@ Exports preserve active Feed and Watchdog filters. In Most read, export one publ
 
 ## Development
 
+The [architecture guide](docs/ARCHITECTURE.md) traces a feed refresh from the desktop UI to SQLite and explains how the CLI and MCP server access saved articles.
+
 After `npm ci`, run `npm run check:docs` to check local links and images in tracked Markdown files offline. Stage new files with `git add` and match the exact capitalization in Git. The check skips external URLs and heading anchors. It also skips the Rustdoc symbol `struct@Variant` in the bundled GLib README.
 
 ## Changelog

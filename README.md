@@ -234,6 +234,10 @@ Exports preserve active Feed and Watchdog filters. In Most read, export one publ
 - Journalists and researchers tracking keywords across multiple sources.
 - People collecting articles for later reading and exporting selected coverage.
 
+## Development
+
+After `npm ci`, run `npm run check:docs` to check local links and images in tracked Markdown files offline. Stage new files with `git add` and match the exact capitalization in Git. The check skips external URLs and heading anchors. It also skips the Rustdoc symbol `struct@Variant` in the bundled GLib README.
+
 ## Changelog
 
 See the [changelog](docs/changelog.md) for release notes and changes.

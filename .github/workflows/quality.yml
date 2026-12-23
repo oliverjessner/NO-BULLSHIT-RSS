@@ -27,6 +27,7 @@ jobs:
           node-version-file: .node-version
           cache: npm
       - run: npm ci
+      - run: npm run check:docs
       - run: npm run check:js
       - run: npm run test:unit
       - name: Install both browser engines and Linux dependencies

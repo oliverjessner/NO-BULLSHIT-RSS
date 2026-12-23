@@ -20,6 +20,7 @@ test('the template commands are present and local entry points resolve', () => {
             assert.ok(existsSync(join(root, file)), file);
         for (const [, alias] of command.matchAll(/npm run ([\w:-]+)/g)) assert.ok(pkg.scripts[alias], alias);
     }
+    assert.equal(pkg.scripts.postinstall, 'npm run sync:design-system');
     assert.equal(pkg.scripts['cleanup:dry-run'], pkg.scripts.cleanup + ' --dry-run');
     assert.equal(pkg.scripts.clean, pkg.scripts.cleanup);
     assert.equal(pkg.scripts.test, 'npm run test:unit && npm run test:rust');

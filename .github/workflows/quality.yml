@@ -47,7 +47,7 @@ jobs:
           cache: npm
       - run: npm ci
       - name: Install the pinned Rust toolchain
-        run: rustup show
+        run: rustup toolchain install --no-self-update
       - name: Run macOS Node/native bridge tests
         run: npm run test:unit
       - run: npm run format:check:rust

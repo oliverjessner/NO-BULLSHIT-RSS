@@ -244,6 +244,8 @@ After `npm ci`, run `npm run check:docs` to check local links and images in trac
 
 See the [changelog](docs/changelog.md) for release notes and changes.
 
+The [release guide](docs/RELEASE.md) covers versioning, DMG builds, GitHub releases and Homebrew updates.
+
 ## License
 
 MIT

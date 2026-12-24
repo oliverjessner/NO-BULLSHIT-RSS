@@ -10,6 +10,8 @@ NO BULLSHIT RSS is a free, open-source desktop RSS reader for macOS.
 It brings your sources together and helps you find relevant stories in a busy news feed.
 Your feeds, saved articles and reading lists stay on your Mac, without subscriptions or ads.
 
+[Watch the 8-second promo video](assets/promo.mp4)
+
 ![Compact feed showing articles from multiple sources with search, filters and save controls](public/images/mockups/feed_compact.webp)
 
 Start with 40 feeds and 13 active bullshit rules. Add your own sources in Settings or jump straight into a daily, weekly or monthly digest.

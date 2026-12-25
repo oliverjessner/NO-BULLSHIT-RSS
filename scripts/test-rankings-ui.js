@@ -841,7 +841,7 @@ try {
         });
         if (diagnostics) console.error(`Ranking viewport diagnostics: ${JSON.stringify({ ...diagnostics, topResponses: topResponses.slice(-8) })}`);
     }
-    if (page) await boundedUiOperation(() => page.screenshot({ path: path.join(screenshots, 'failure.png'), timeout: 5000 }),
+    if (page) await boundedUiOperation(() => page.screenshot({ path: process.env.BROWSER_FAILURE_SCREENSHOT || path.join(screenshots, 'failure.png'), timeout: 5000 }),
         { timeoutMs: 5000, label: 'ranking failure screenshot' }).catch(error => console.error(error.message));
     throw error;
 } finally {

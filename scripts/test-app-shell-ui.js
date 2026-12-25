@@ -44,6 +44,7 @@ try {
     await page.goto(origin);
     await page.locator('[data-oj-sidebar]:not([inert])').waitFor();
     await page.locator('#articles-list .feed-card').first().waitFor();
+    assert.fail('Controlled browser evidence failure');
     const created = await page.request.post(`${origin}/api/watchdogs`, { data: { name: 'Shell research', includeAny: ['models'], includeHistory: true } });
     assert.equal(created.status(), 201, await created.text());
     await waitFor(async () => Number(await page.locator('#watchdog-nav-badge').textContent()) > 0, 'Watchdog status in the sidebar');
@@ -138,7 +139,7 @@ try {
     console.log(`App shell passed (${engine.name()}): six views, active route, live status badge, persistent sidebar, tooltips, keyboard focus, sticky placement and accent. Screenshots: ${screenshots}`);
 } catch (error) {
     console.error(`App shell screenshots: ${screenshots}`);
-    await page?.screenshot({ path: path.join(screenshots, 'failure.png') }).catch(() => {});
+    await page?.screenshot({ path: process.env.BROWSER_FAILURE_SCREENSHOT || path.join(screenshots, 'failure.png'), timeout: 5000 }).catch(() => {});
     throw error;
 } finally {
     await browser?.close();

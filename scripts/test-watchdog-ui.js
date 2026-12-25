@@ -16,7 +16,7 @@ const outputDirectory = await mkdtemp(path.join(os.tmpdir(), 'rss-watchdog-qa-')
 const compact = process.argv.includes('--compact');
 const engine = process.argv.includes('--webkit') ? webkit : chromium;
 const env = { ...process.env, DB_PATH: path.join(directory, 'ui.db'), TOPIC_RULES_FILE_PATH: path.join(directory, 'topics.json'), SERVER_LOG_PATH: path.join(directory, 'server.log'), DISABLE_SCHEDULER: '1', HOST: '127.0.0.1', DESKTOP_PARENT_WATCHDOG: '1' };
-let backend, browser, browserServer, fixture, page, originalError, summary;
+let backend, browser, browserServer, fixture, page, desktop, originalError, summary;
 function database(code) {
     const script = `const db = await import('./backend/database/datenbank.js');\n${code}\nawait db.closeDatabase();`;
     const result = spawnSync(process.execPath, ['--input-type=module', '-e', script], { cwd: root, env, encoding: 'utf8' });
@@ -338,7 +338,7 @@ try {
     assert.deepEqual(errors, []);
     // Exercise the actual permission UI and HTTP persistence with a native IPC
     // boundary stub. The browser must never request real OS permissions.
-    const desktop = await browser.newPage();
+    desktop = await browser.newPage();
     await desktop.addInitScript(() => {
         window.permissionResult = 'granted';
         window.permissionError = null;
@@ -421,7 +421,7 @@ try {
 } catch (error) {
     originalError = error;
     console.error(`Watchdog browser screenshots: ${outputDirectory}`);
-    await page?.screenshot({ path: path.join(outputDirectory, 'failure.png'), timeout: 5000 }).catch(() => {});
+    await (desktop ?? page)?.screenshot({ path: process.env.BROWSER_FAILURE_SCREENSHOT || path.join(outputDirectory, 'failure.png'), timeout: 5000 }).catch(() => {});
     throw error;
 } finally {
     await cleanupWatchdogUi({ backend, fixture, browser, browserServer, directory, originalError });

@@ -219,11 +219,11 @@ try {
 } catch (error) {
     console.error(`Feed layout screenshots: ${screenshots}`);
     if (page) {
-        await page.screenshot({ path: path.join(screenshots, 'failure.png') });
+        await page.screenshot({ path: process.env.BROWSER_FAILURE_SCREENSHOT || path.join(screenshots, 'failure.png'), timeout: 5000 }).catch(() => {});
         console.error(await page.evaluate(() => ({
             viewport: innerWidth, page: document.documentElement.scrollWidth,
             overflow: [...document.querySelectorAll('body *')].filter(node => !node.closest('.feed-table') && node.getClientRects().length && node.getBoundingClientRect().right > innerWidth + 1).slice(0, 15).map(node => ({ tag: node.tagName, id: node.id, class: node.className, width: node.getBoundingClientRect().width })),
-        })));
+        })).catch(() => 'Feed viewport diagnostics unavailable'));
     }
     throw error;
 } finally {

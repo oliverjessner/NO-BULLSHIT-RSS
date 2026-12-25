@@ -1,8 +1,10 @@
 import { spawnSync } from 'node:child_process';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium, webkit } from 'playwright';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
+const evidenceDir = process.env.BROWSER_EVIDENCE_DIR;
 const scenarios = [
     ['app-shell', 'test-app-shell-ui.js'],
     ['themes', 'test-app-shell-ui.js', '--themes'],
@@ -35,10 +37,14 @@ for (const engine of [chromium, webkit]) {
 for (const engine of ['chromium', 'webkit']) {
     for (const [name, script, ...args] of scenarios) {
         console.log(`\nUI: ${engine}/${name}`);
+        // Only failure screenshots belong in the CI artifact. Keep routine QA images in temp.
+        const env = evidenceDir
+            ? { ...process.env, BROWSER_FAILURE_SCREENSHOT: join(evidenceDir, `${engine}-${name}.png`) }
+            : process.env;
         const result = spawnSync(
             process.execPath,
             [`scripts/${script}`, ...args, ...(engine === 'webkit' ? ['--webkit'] : [])],
-            { cwd: root, stdio: 'inherit' }
+            { cwd: root, stdio: 'inherit', env }
         );
         if (result.error) throw result.error;
         if (result.status !== 0) {

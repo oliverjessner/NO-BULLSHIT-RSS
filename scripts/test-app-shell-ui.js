@@ -44,7 +44,6 @@ try {
     await page.goto(origin);
     await page.locator('[data-oj-sidebar]:not([inert])').waitFor();
     await page.locator('#articles-list .feed-card').first().waitFor();
-    assert.fail('Controlled browser evidence failure');
     const created = await page.request.post(`${origin}/api/watchdogs`, { data: { name: 'Shell research', includeAny: ['models'], includeHistory: true } });
     assert.equal(created.status(), 201, await created.text());
     await waitFor(async () => Number(await page.locator('#watchdog-nav-badge').textContent()) > 0, 'Watchdog status in the sidebar');

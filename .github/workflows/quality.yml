@@ -59,3 +59,18 @@ jobs:
       - run: npm run test:rust
       - name: Compile and link the desktop app without creating installers
         run: npm run build:check
+
+  quality-gate:
+    name: Quality Gate
+    if: ${{ always() }}
+    needs: [node, native]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Require every job to succeed
+        env:
+          JOBS: ${{ toJSON(needs) }}
+        run: |
+          jq -r 'to_entries[] | "\(.key): \(.value.result)"' <<< "$JOBS"
+          jq -e 'length > 0 and all(.[]; .result == "success")' <<< "$JOBS" > /dev/null

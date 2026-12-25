@@ -1,7 +1,5 @@
-import simhashPkg from '@biu/simhash';
+import { simhash, similarity } from 'simhash-fast';
 import { cleanHttpUrl } from '../utils/url.js';
-
-const { simhash, similarity } = simhashPkg;
 
 function readNumberEnv(name, fallback) {
     const value = Number(process.env[name]);
@@ -393,7 +391,12 @@ export function createDigestFingerprint(article) {
     if (article?.digestFingerprintJson) {
         try {
             const stored = JSON.parse(article.digestFingerprintJson);
-            if (stored && Array.isArray(stored.tokens) && Array.isArray(stored.titleAnchors)) {
+            if (
+                stored &&
+                (stored.hash === null || typeof stored.hash === 'string') &&
+                Array.isArray(stored.tokens) &&
+                Array.isArray(stored.titleAnchors)
+            ) {
                 return {
                     hash: stored.hash || null,
                     tokenSet: new Set(stored.tokens),
@@ -499,6 +502,7 @@ export function clusterDigestArticles(articles) {
                     const cluster = clusters[clusterIndex];
                     if (!cluster || !member.fingerprint.hash) continue;
 
+                    // fingerprint-v1 hashes vary in width. The incoming hash sets the denominator.
                     const score = similarity(fingerprint.hash, member.fingerprint.hash);
                     const overlapScore = getTokenOverlapScore(fingerprint.tokenSet, member.fingerprint.tokenSet);
                     const titleAnchorOverlapCount = getSetIntersectionCount(

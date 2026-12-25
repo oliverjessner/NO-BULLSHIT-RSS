@@ -255,7 +255,7 @@ try {
     console.log(`Logs ${engine.name()} browser checks passed: real single/all rankings API failures, retained last-good rankings, capture failures and SSE updates, 100-entry retention, inert diagnostic text, refresh recovery, keyboard scrolling, session reset and desktop/narrow layouts. Screenshots: ${screenshots}`);
 } catch (error) {
     const page = browser?.contexts()[0]?.pages()[0];
-    if (page) await page.screenshot({ path: path.join(screenshots, 'fetchary-failure.png'), fullPage: true }).catch(() => {});
+    if (page) await page.screenshot({ path: process.env.BROWSER_FAILURE_SCREENSHOT || path.join(screenshots, 'fetchary-failure.png'), fullPage: true, timeout: 5000 }).catch(() => {});
     console.error(`Fetchary QA failure; screenshots: ${screenshots}; browser errors: ${JSON.stringify(errors)}; backend: ${output.slice(-3000)}`);
     throw error;
 } finally {

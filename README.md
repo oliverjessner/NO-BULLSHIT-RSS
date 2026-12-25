@@ -238,6 +238,8 @@ Exports preserve active Feed and Watchdog filters. In Most read, export one publ
 
 The [architecture guide](docs/ARCHITECTURE.md) traces a feed refresh from the desktop UI to SQLite and explains how the CLI and MCP server access saved articles.
 
+If `npm run test:ui` fails, download `browser-evidence-<attempt>` from the [quality workflow](.github/workflows/quality.yml) run within seven days. It contains `diagnostics.txt` and a PNG named for the browser and scenario when the test page is available. Set `BROWSER_EVIDENCE_DIR` to capture failure screenshots locally.
+
 After `npm ci`, run `npm run check:docs` to check local links and images in tracked Markdown files offline. Stage new files with `git add` and match the exact capitalization in Git. The check skips external URLs and heading anchors. It also skips the Rustdoc symbol `struct@Variant` in the bundled GLib README.
 
 ## Changelog

@@ -490,7 +490,7 @@ try {
     console.log(`Article viewer passed (${engine.name()}): compact/cards, actual available height, both widths, filter chips, resize, stationary viewer during independent Feed wheel scrolling and pagination, preserved list scroll after Hide, internal article scrolling, all shared contexts, stacked layouts, no-URL/close states, dialog hiding/resuming, navigation closure without restoration, same-view/invalid navigation and matching native IPC bounds. Screenshots: ${screenshots}`);
 } catch (error) {
     console.error(`Article viewer screenshots: ${screenshots}`);
-    await page?.screenshot({ path: path.join(screenshots, 'failure.png'), animations: 'disabled' }).catch(() => {});
+    await page?.screenshot({ path: process.env.BROWSER_FAILURE_SCREENSHOT || path.join(screenshots, 'failure.png'), animations: 'disabled', timeout: 5000 }).catch(() => {});
     throw error;
 } finally {
     await browser?.close();

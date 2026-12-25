@@ -224,7 +224,7 @@ try {
     console.log(`Analytics ${engine.name()} browser checks passed: five real-data sections, OJ theme/tabs, shared filters, connected charts with hover/touch/keyboard tooltips, modal ranking history with focus restoration, preserved existing views and desktop/narrow layouts. Screenshots: ${screenshots}`);
 } catch (error) {
     const page = browser?.contexts()[0]?.pages()[0];
-    if (page) await page.screenshot({ path: path.join(screenshots, 'analytics-failure.png'), fullPage: true }).catch(() => {});
+    if (page) await page.screenshot({ path: process.env.BROWSER_FAILURE_SCREENSHOT || path.join(screenshots, 'analytics-failure.png'), fullPage: true, timeout: 5000 }).catch(() => {});
     console.error(`Analytics QA failure; screenshots: ${screenshots}; browser errors: ${JSON.stringify(errors)}; backend: ${output.slice(-3000)}`);
     throw error;
 } finally {

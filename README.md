@@ -74,7 +74,7 @@ no-bullshit-rss articles top 100 --choose --url
 Use `articles search` to find titles or URLs, or `articles random` to pick a story from Feed, today's digest or Most read.
 With the app running, `watchdog` lets you manage rules, mark matches as read, archive them and toggle notifications.
 
-See the [CLI documentation](docs/cli.md) for all commands, options and launcher setup for DMG users.
+See the [CLI documentation](docs/CLI.md) for all commands, options and launcher setup for DMG users.
 
 Run `no-bullshit-rss mcp` for read-only access to articles, feeds, digests, rankings, topics, reading lists, statistics and Watchdog matches.
 See the [MCP setup](docs/mcp.md) for configuration and tools.

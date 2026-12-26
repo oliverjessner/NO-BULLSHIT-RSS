@@ -27,7 +27,7 @@ The desktop app retains the former Electron directory at `~/Library/Application 
 
 ## CLI and MCP
 
-[CLI](cli.md) reads use [read-only SQLite connections](../cli/lib/read-only-database.js) and work with the app closed. [Database discovery](../cli/lib/database-path.js) checks an explicit `DB_PATH` first and fails if that file is missing. Otherwise it prefers a checkout database found from the working directory over the default desktop database.
+[CLI](CLI.md) reads use [read-only SQLite connections](../cli/lib/read-only-database.js) and work with the app closed. [Database discovery](../cli/lib/database-path.js) checks an explicit `DB_PATH` first and fails if that file is missing. Otherwise it prefers a checkout database found from the working directory over the default desktop database.
 
 [Watchdog changes](../cli/lib/watchdog-api.js) go through the running app's loopback API so validation and UI events still apply. Set `NBS_API_URL` to target a custom port. Changing `DB_PATH` does not redirect writes.
 

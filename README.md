@@ -242,6 +242,8 @@ If `npm run test:ui` fails, download `browser-evidence-<attempt>` from the [qual
 
 After `npm ci`, run `npm run check:docs` to check local links and images in tracked Markdown files offline. Stage new files with `git add` and match the exact capitalization in Git. The check skips external URLs and heading anchors. It also skips the Rustdoc symbol `struct@Variant` in the bundled GLib README.
 
+For changes limited to `README.md`, `AGENTS.md` or Markdown files directly under `docs/`, CI checks all local documentation links and runs Prettier on the changed files. The Quality Gate requires both checks to pass. Changes to `docs/changelog.md` (release notes), mixed changes, manual runs and unknown change sets trigger the full suite.
+
 ## Changelog
 
 See the [changelog](docs/changelog.md) for release notes and changes.

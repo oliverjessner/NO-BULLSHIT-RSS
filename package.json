@@ -48,7 +48,7 @@
         "check:fast": "npm run check:static && npm run test:unit",
         "check": "npm run check:static && npm test && npm run test:ui",
         "test": "npm run test:unit && npm run test:rust",
-        "test:unit": "node --test \"backend/**/*.test.js\" cli/*.test.js public/js/utils/*.test.js scripts/*.test.js",
+        "test:unit": "node --test --test-timeout=30000 \"backend/**/*.test.js\" cli/*.test.js public/js/utils/*.test.js scripts/*.test.js",
         "test:rust": "npm run desktop:prepare && cargo test --locked --manifest-path src-tauri/Cargo.toml",
         "test:ui": "node scripts/test-ui.mjs",
         "test:ui:install": "playwright install chromium webkit",

@@ -52,7 +52,7 @@
         "test:rust": "npm run desktop:prepare && cargo test --locked --manifest-path src-tauri/Cargo.toml",
         "test:ui": "node scripts/test-ui.mjs",
         "test:ui:install": "playwright install chromium webkit",
-        "test:publish": "node --test scripts/publish*.test.js scripts/cleanup-build-cache.test.js scripts/commands.test.js",
+        "test:publish": "node --test --test-timeout=45000 scripts/publish*.test.js scripts/cleanup-build-cache.test.js scripts/commands.test.js",
         "screenshots": "node scripts/generate-mockups.js",
         "screenshots:list": "node scripts/generate-mockups.js --list",
         "screenshots:install": "playwright install chromium",

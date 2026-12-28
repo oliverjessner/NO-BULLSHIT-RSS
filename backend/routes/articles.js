@@ -3,6 +3,7 @@ import { all, get, run } from '../database/datenbank.js';
 import { auth } from '../middleware/auth.js';
 import { articleIdsSchema, positiveIdParamsSchema, requestSchema as schema } from '../middleware/validate-request.js';
 import { queryArticles } from '../services/article-queries.js';
+import { annotateDigest } from '../services/stories.js';
 import { getStoredDigestPayload, setDigestClustersCompleted } from '../services/digest-store.js';
 import { normalizeDigestVariant } from './digest.js';
 import { publish } from '../services/events.js';
@@ -198,6 +199,7 @@ export async function setArticleDismissedState(articleId, dismissed, ownerId = '
 async function handleDigestRequest(req, res) {
     const variant = normalizeDigestVariant(req.query?.variant || req.query?.range || 'day');
     const payload = await getStoredDigestPayload(variant);
+    await annotateDigest(payload.clusters);
     return res.json(payload);
 }
 

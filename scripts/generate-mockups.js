@@ -169,6 +169,24 @@ async function generateMockups(url, { only } = {}) {
         });
         await page.locator('[data-digest-range="month"][aria-pressed="true"]').waitFor({ state: 'visible' });
         await capture(page, 'digest_month.webp', errors);
+        const preview = page.locator('#digest-list [data-action="story"]').first();
+        const hasDigest = await preview.count();
+        if (hasDigest) {
+            await preview.click();
+            await page.locator('#story-panel-timeline .story-entry').first().waitFor();
+            await capture(page, 'story_timeline.webp', errors);
+            await page.locator('#stories-header button').first().click();
+        }
+        await page.locator('.nav-link[data-view="stories"]').click();
+        await page.locator('#story-tab-suggested').click();
+        await page.locator('#story-panel-suggested .story-card, #story-panel-suggested .state').first().waitFor();
+        await capture(page, 'stories.webp', errors);
+        const suggestion = page.locator('#story-panel-suggested .story-title').first();
+        if (!hasDigest && await suggestion.count()) {
+            await suggestion.click();
+            await page.locator('#story-panel-timeline .story-entry').first().waitFor();
+            await capture(page, 'story_timeline.webp', errors);
+        }
 
         await captureMostRead(page, url, errors);
         await captureAnalyticsViews(page, url, errors);
@@ -215,7 +233,7 @@ async function main() {
     });
     if (values.help) {
         console.log(
-            `Usage: npm run screenshots -- [--url http://127.0.0.1:1377] [--only most-read|analytics]\nCreates ${7 + ANALYTICS_SCREENSHOTS.length} WebPs using a 1920 × 1080 viewport; Analytics panel captures keep their full height. A full run replaces public/images/mockups/. --only most-read writes most_read.webp; --only analytics writes ${ANALYTICS_SCREENSHOTS.length} Analytics captures. Both keep other images. Runs without --url use a temporary database snapshot and their own local server. An explicit --url reuses an available server or starts a temporary local server.`,
+            `Usage: npm run screenshots -- [--url http://127.0.0.1:1377] [--only most-read|analytics]\nCreates ${9 + ANALYTICS_SCREENSHOTS.length} WebPs using a 1920 × 1080 viewport; Analytics panel captures keep their full height. A full run replaces public/images/mockups/. --only most-read writes most_read.webp; --only analytics writes ${ANALYTICS_SCREENSHOTS.length} Analytics captures. Both keep other images. Runs without --url use a temporary database snapshot and their own local server. An explicit --url reuses an available server or starts a temporary local server.`,
         );
         return;
     }

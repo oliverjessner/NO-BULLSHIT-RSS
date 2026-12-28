@@ -26,7 +26,7 @@ function toIsoDate(value, fallback) {
 function hashContent(article) {
     return crypto
         .createHash('sha256')
-        .update(JSON.stringify([article.title, article.teaser, article.content, article.url, article.publishedAt]))
+        .update(JSON.stringify([article.title, article.teaser, article.content, article.url, article.publicationKnown ? article.publishedAt : null]))
         .digest('hex');
 }
 
@@ -45,6 +45,7 @@ export function normalizeIncomingArticle(input, { fetchedAt = new Date().toISOSt
     const normalizedFetchedAt = toIsoDate(input.fetchedAt || fetchedAt, new Date().toISOString());
     const externalId = String(input.externalId || input.guidOrHash || input.guid || input.id || input.url || '').trim();
     if (!externalId) throw new Error('Article requires a feed-scoped external id');
+    const publication = input.publishedAt || input.isoDate || input.pubDate || input.published;
     const article = {
         feedId: Number(input.feedId),
         externalId,
@@ -52,7 +53,8 @@ export function normalizeIncomingArticle(input, { fetchedAt = new Date().toISOSt
         teaser: cleanText(input.teaser || input.summary || input.description || input.contentSnippet, 2_000),
         content: cleanText(input.content || input.body || input.description || input.summary, 20_000),
         url: cleanHttpUrl(input.url),
-        publishedAt: toIsoDate(input.publishedAt || input.isoDate || input.pubDate || input.published, normalizedFetchedAt),
+        publishedAt: toIsoDate(publication, normalizedFetchedAt),
+        publicationKnown: Boolean(publication && Number.isFinite(Date.parse(publication))),
         fetchedAt: normalizedFetchedAt,
     };
     if (!Number.isInteger(article.feedId) || article.feedId <= 0) throw new Error('Article requires a valid feed id');
@@ -140,6 +142,9 @@ export async function ingestArticle(input) {
                 [articleId],
             );
         }
+        await run(`INSERT INTO story_ingest(articleId,published) VALUES (?,?)
+            ON CONFLICT(articleId) DO UPDATE SET published=excluded.published, pending=1`,
+        [articleId, Number(article.publicationKnown)]);
         const affectedPeriodIds = await assignArticlePeriods(articleId, article.publishedAt, rulesVersion);
         return { id: articleId, inserted: !existing, changed: true, affectedPeriodIds };
     });

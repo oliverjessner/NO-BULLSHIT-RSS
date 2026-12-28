@@ -9,6 +9,7 @@
         <link rel="stylesheet" href="/vendor/oli-designsystem/styles.css" />
         <link rel="stylesheet" href="/styles.css" />
         <link rel="stylesheet" href="/analytics.css" />
+        <link rel="stylesheet" href="/stories.css" />
     </head>
     <body class="oj-app">
         <aside class="oj-sidebar" data-oj-sidebar data-oj-sidebar-storage-key="no-bullshit-rss.sidebar.collapsed" inert>
@@ -22,6 +23,9 @@
                 >
                 <a class="nav-link oj-nav-link" href="#digest" data-view="digest"
                     ><i class="fa-solid fa-newspaper" aria-hidden="true"></i><span>Digest</span></a
+                >
+                <a class="nav-link oj-nav-link" href="#stories" data-view="stories"
+                    ><i class="fa-solid fa-timeline" aria-hidden="true"></i><span>Stories</span></a
                 >
                 <a class="nav-link oj-nav-link" href="#rankings" data-view="rankings"
                     ><i class="fa-solid fa-ranking-star" aria-hidden="true"></i><span>Most read</span></a
@@ -895,6 +899,67 @@
                     </aside>
                 </div>
             </section>
+            <section id="view-stories" class="view view-stories reader-view" hidden>
+                <div class="reader-content">
+                    <div id="stories-header"></div>
+                    <div id="stories-layout" class="dashboard-layout">
+                        <div
+                            id="stories-scroll"
+                            class="dashboard-primary reader-scroll oj-scroll-area"
+                            role="region"
+                            aria-label="Stories"
+                            tabindex="0"
+                        >
+                            <div id="stories-body"></div
+                        ></div>
+                        <aside id="stories-article-viewer" class="article-viewer oj-panel hide" aria-live="polite">
+                            <div class="article-viewer-header">
+                                <h2 id="stories-article-viewer-title" class="article-viewer-title oj-heading-3"
+                                    >Article viewer</h2
+                                >
+                                <div class="article-viewer-controls">
+                                    <div
+                                        id="stories-article-viewer-width-toggle"
+                                        class="article-viewer-width-toggle"
+                                        role="group"
+                                        aria-label="Viewer width"
+                                    >
+                                        <button
+                                            class="article-viewer-width-option oj-button oj-button-ghost"
+                                            data-viewer-width="35"
+                                            type="button"
+                                            aria-pressed="false"
+                                        >
+                                            35%
+                                        </button>
+                                        <button
+                                            class="article-viewer-width-option oj-button oj-button-ghost"
+                                            data-viewer-width="50"
+                                            type="button"
+                                            aria-pressed="true"
+                                        >
+                                            50%
+                                        </button>
+                                    </div>
+                                    <button
+                                        id="stories-article-viewer-hide"
+                                        class="btn ghost oj-button oj-button-ghost"
+                                        type="button"
+                                        >Hide</button
+                                    >
+                                </div>
+                            </div>
+                            <p id="stories-article-viewer-message" class="article-viewer-message hide"></p>
+                            <iframe
+                                id="stories-article-viewer-frame"
+                                class="article-viewer-frame hide"
+                                title="In-app article viewer"
+                                src="about:blank"
+                                sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox"
+                                referrerpolicy="no-referrer"
+                            ></iframe>
+                        </aside> </div></div
+            ></section>
 
             <section id="view-settings" class="view view-settings oj-tabs" data-oj-tabs hidden>
                 <div class="settings-tabs-wrap">
@@ -1712,7 +1777,6 @@ No fetch errors in this app session.</pre>
                         <div class="digest-cluster-sources"></div>
                     </div>
                 </div>
-                <div class="digest-items-grid"></div>
             </article>
         </template>
 

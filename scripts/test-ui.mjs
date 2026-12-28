@@ -9,6 +9,7 @@ const scenarios = [
     ['app-shell', 'test-app-shell-ui.js'],
     ['themes', 'test-app-shell-ui.js', '--themes'],
     ['about', 'test-app-shell-ui.js', '--about'],
+    ['stories', 'test-app-shell-ui.js', '--stories'],
     ['analytics', 'test-analytics-ui.js'],
     ['watchdog-cards', 'test-watchdog-ui.js'],
     ['watchdog-compact', 'test-watchdog-ui.js', '--compact'],

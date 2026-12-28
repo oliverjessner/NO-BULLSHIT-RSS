@@ -14,7 +14,7 @@ const directory = await mkdtemp(path.join(os.tmpdir(), 'rss-viewer-'));
 const screenshots = await mkdtemp(path.join(os.tmpdir(), 'rss-viewer-qa-'));
 const env = { ...process.env, DB_PATH: path.join(directory, 'fixture.db'), TOPIC_RULES_FILE_PATH: path.join(directory, 'topics.json'), SERVER_LOG_PATH: path.join(directory, 'server.log'), DISABLE_SCHEDULER: '1', HOST: '127.0.0.1', DESKTOP_PARENT_WATCHDOG: '1' };
 const engine = process.argv.includes('--webkit') ? webkit : chromium;
-const contexts = { main: 'article-viewer', digest: 'digest-article-viewer', rankings: 'rankings-article-viewer', analytics: 'analytics-article-viewer' };
+const contexts = { main: 'article-viewer', digest: 'digest-article-viewer', stories: 'stories-article-viewer', rankings: 'rankings-article-viewer', analytics: 'analytics-article-viewer' };
 let backend, browser, page, output = '';
 const errors = [];
 
@@ -249,7 +249,7 @@ async function assertViewerClosed(target, label, native) {
     }), `${label}: native article is hidden after navigation`);
 }
 async function navigationClosesViewer(target, native) {
-    for (const destination of ['digest', 'rankings', 'watchdog', 'analytics', 'settings']) {
+    for (const destination of ['digest', 'stories', 'rankings', 'watchdog', 'analytics', 'settings']) {
         await clickAppNav(target, 'main');
         await open(target);
         const initialUrl = await target.locator('#article-viewer-frame').getAttribute('data-loaded-url');
@@ -446,7 +446,7 @@ try {
         const finalHeights = samples.slice(-3).map(sample => sample.height);
         assert.ok(Math.max(...finalHeights) - Math.min(...finalHeights) <= 1, `${mode}: one-row document height stabilizes ${JSON.stringify(samples)}`);
         await fits(page, 'main', `${mode}/one-row/bottom-scroll`, native);
-        for (const view of ['digest', 'rankings', 'analytics']) {
+        for (const view of ['digest', 'stories', 'rankings', 'analytics']) {
             await clickAppNav(page, view);
             await open(page, view);
             await page.evaluate(() => window.scrollTo(0, 0));

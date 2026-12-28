@@ -1,6 +1,6 @@
 # NO BULLSHIT RSS CLI
 
-The `no-bullshit-rss` CLI reads data already stored by NO BULLSHIT RSS through a read-only SQLite connection. Watchdog management commands send explicit changes to the running app's local API. The CLI never starts the server, runs migrations, or fetches RSS feeds.
+The `no-bullshit-rss` CLI reads data already stored by NO BULLSHIT RSS through a read-only SQLite connection. Watchdog and Stories management commands send explicit changes to the running app's local API. The CLI never starts the server, runs migrations, or fetches RSS feeds.
 
 ## DMG installation
 
@@ -294,6 +294,35 @@ no-bullshit-rss articles digest 10 --monthly
 
 If no range is provided, the daily digest is used. The result is a JSON array containing up to the requested number of story clusters.
 
+## Stories
+
+Read [saved stories](stories.md) with the app closed after the app has applied migration 0010.
+
+```bash
+no-bullshit-rss stories list
+no-bullshit-rss stories list --archived
+no-bullshit-rss stories get 1
+no-bullshit-rss stories timeline 1 --limit 50 --offset 0
+no-bullshit-rss stories articles 1
+no-bullshit-rss stories suggestions 1
+no-bullshit-rss stories export 1 --markdown
+no-bullshit-rss stories export 1 --json --personal
+```
+
+List, timeline, articles and suggestions return `items`, `hasMore`, `limit` (default 50, maximum 250) and `offset` (0 to 10,000,000). Advance the offset by the page size. Detail pages also return `story`. JSON export contains `story`, `timeline` and `sources`. Timeline and export exclude notes, events and quotes unless you pass `--personal`. Titles, descriptions and settings are ordinary metadata. If a read exceeds 16 MiB, use smaller pages.
+
+Write through the running app with the same loopback and `NBS_API_URL` rules as Watchdog. Replace example IDs with your own.
+
+```bash
+no-bullshit-rss stories create --data '{"title":"Lunar mission","keywords":["Artemis"],"mode":"suggested"}'
+no-bullshit-rss stories update 1 --data '{"description":"Launch coverage","mode":"manual"}'
+no-bullshit-rss stories add 1 42 73
+no-bullshit-rss stories archive 1
+no-bullshit-rss stories restore 1
+```
+
+Create requires a title and accepts initial `articleIds`. Create and update accept a description, `keywords`, topic slugs in `topics`, numeric `feedIds` and a mode of `manual`, `suggested` (default) or `automatic`. Omit fields on update to keep them unchanged.
+
 ## Watchdog
 
 Read rules, a single rule, stored matches, a single match or notification settings:
@@ -346,7 +375,7 @@ When using several instances, configure both explicitly for the same library.
 ## Read-only MCP
 
 Run `no-bullshit-rss mcp` from an MCP client's stdio server configuration to
-expose the reading commands as tools. Watchdog management commands are excluded.
+expose the reading commands as tools. Watchdog and Stories management commands are excluded.
 See [MCP setup and tools](mcp.md).
 
 ## Database discovery

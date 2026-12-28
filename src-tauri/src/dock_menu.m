@@ -62,7 +62,7 @@ bool nbs_dock_menu_install(const char *entries_json, void (*request)(int32_t), c
             }
             NSData *data = [[NSString stringWithUTF8String:entries_json] dataUsingEncoding:NSUTF8StringEncoding];
             NSArray *entries = [NSJSONSerialization JSONObjectWithData:data options:0 error:nil];
-            if (![entries isKindOfClass:NSArray.class] || entries.count != 6 || !request) {
+            if (![entries isKindOfClass:NSArray.class] || entries.count != 7 || !request) {
                 return NBSDockError(error, error_size, @"Invalid Dock menu sections");
             }
             NSMenu *menu = [[NSMenu alloc] initWithTitle:@"NO BULLSHIT RSS"];

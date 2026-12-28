@@ -28,7 +28,8 @@ async function waitFor(check, label) {
 }
 
 try {
-    const fixture = spawnSync(process.execPath, ['--input-type=module', '-e', "const db = await import('./backend/database/datenbank.js'); const { seedAnalyticsUiFixture } = await import('./scripts/analytics-ui-fixture.js'); await seedAnalyticsUiFixture(db); await db.closeDatabase();"], { cwd: root, env, encoding: 'utf8' });
+    if (process.argv.includes('--stories')) env.STORIES_FIXTURE = '1';
+    const fixture = spawnSync(process.execPath, ['--input-type=module', '-e', "const db = await import('./backend/database/datenbank.js'); const { seedAnalyticsUiFixture } = await import('./scripts/analytics-ui-fixture.js'); await seedAnalyticsUiFixture(db); if(process.env.STORIES_FIXTURE) await (await import('./scripts/lib/stories-browser.js')).seedStories(db); await db.closeDatabase();"], { cwd: root, env, encoding: 'utf8' });
     assert.equal(fixture.status, 0, fixture.stderr);
     const socket = createServer(); socket.listen(0, '127.0.0.1'); await once(socket, 'listening');
     env.PORT = String(socket.address().port); await new Promise(resolve => socket.close(resolve));
@@ -44,16 +45,37 @@ try {
     await page.goto(origin);
     await page.locator('[data-oj-sidebar]:not([inert])').waitFor();
     await page.locator('#articles-list .feed-card').first().waitFor();
+    if (process.argv.includes('--stories')) {
+        const { checkStories } = await import('./lib/stories-browser.js');
+        await checkStories({ page, origin, screenshots, engine });
+        assert.deepEqual(errors, []);
+        console.log('Stories passed', engine.name(), screenshots);
+    } else await checkShell(origin);
+} catch (error) {
+    console.error(`App shell screenshots: ${screenshots}`);
+    await page?.screenshot({ path: process.env.BROWSER_FAILURE_SCREENSHOT || path.join(screenshots, 'failure.png'), timeout: 5000 }).catch(() => {});
+    throw error;
+} finally {
+    await browser?.close();
+    if (backend && backend.exitCode === null) {
+        const exited = once(backend, 'exit'); backend.stdin.end();
+        await Promise.race([exited, new Promise(resolve => setTimeout(resolve, 3000))]);
+        if (backend.exitCode === null) { backend.kill(); await exited; }
+    }
+    await rm(directory, { recursive: true, force: true });
+}
+
+async function checkShell(origin) {
     const created = await page.request.post(`${origin}/api/watchdogs`, { data: { name: 'Shell research', includeAny: ['models'], includeHistory: true } });
     assert.equal(created.status(), 201, await created.text());
     await waitFor(async () => Number(await page.locator('#watchdog-nav-badge').textContent()) > 0, 'Watchdog status in the sidebar');
     const badge = await page.locator('#watchdog-nav-badge').textContent();
-    const views = ['main', 'digest', 'rankings', 'watchdog', 'analytics', 'settings'];
+    const views = ['main', 'digest', 'stories', 'rankings', 'watchdog', 'analytics', 'settings'];
     const sidebar = page.locator('[data-oj-sidebar]');
     const toggle = sidebar.locator('[data-oj-sidebar-toggle]');
     assert.equal(await toggle.getAttribute('aria-expanded'), 'true');
     assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--oj-accent').trim()), '#fedd3e');
-    assert.equal(await sidebar.locator('.nav-link').count(), 6);
+    assert.equal(await sidebar.locator('.nav-link').count(), 7);
     assert.equal(await sidebar.locator('.oj-sidebar-footer .nav-link').getAttribute('data-view'), 'settings');
     const logo = await sidebar.locator('#home-trigger img').boundingBox();
     assert.equal(logo.width, 32); assert.equal(logo.height, 32);
@@ -135,17 +157,5 @@ try {
     if (process.argv.includes('--themes')) await checkThemes({ page, engine, origin, screenshots });
     if (process.argv.includes('--about')) await checkAbout({ page, browser, origin, screenshots });
     assert.deepEqual(errors, []);
-    console.log(`App shell passed (${engine.name()}): six views, active route, live status badge, persistent sidebar, tooltips, keyboard focus, sticky placement and accent. Screenshots: ${screenshots}`);
-} catch (error) {
-    console.error(`App shell screenshots: ${screenshots}`);
-    await page?.screenshot({ path: process.env.BROWSER_FAILURE_SCREENSHOT || path.join(screenshots, 'failure.png'), timeout: 5000 }).catch(() => {});
-    throw error;
-} finally {
-    await browser?.close();
-    if (backend && backend.exitCode === null) {
-        const exited = once(backend, 'exit'); backend.stdin.end();
-        await Promise.race([exited, new Promise(resolve => setTimeout(resolve, 3000))]);
-        if (backend.exitCode === null) { backend.kill(); await exited; }
-    }
-    await rm(directory, { recursive: true, force: true });
+    console.log(`App shell passed (${engine.name()}): seven views, active route, live status badge, persistent sidebar, tooltips, keyboard focus, sticky placement and accent. Screenshots: ${screenshots}`);
 }

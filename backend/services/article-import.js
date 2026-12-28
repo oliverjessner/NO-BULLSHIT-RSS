@@ -135,7 +135,6 @@ export async function importArticlesFromUrls(values) {
                 externalId: canonicalUrl,
                 title: deriveImportedArticleTitle(url),
                 url,
-                publishedAt: new Date().toISOString(),
             });
             if (imported.inserted) result.imported += 1;
             else result.duplicates += 1;

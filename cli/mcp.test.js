@@ -22,7 +22,9 @@ test('MCP negotiates lifecycle and rejects unknown tools and write arguments', a
     assert.equal((await handler(request(2, 'tools/list'))).error.code, -32000);
     assert.equal(await handler(initialized), null);
     const list = (await handler(request(3, 'tools/list'))).result.tools;
-    assert.equal(list.length, 16);
+    assert.equal(list.length, 21);
+    for(const name of ['list_stories','get_story','get_story_timeline','get_story_articles','get_story_suggestions'])
+        assert.ok(list.some(tool=>tool.name===name));
     assert.ok(list.every(tool => tool.annotations.readOnlyHint && !tool.annotations.destructiveHint));
     for (const name of ['delete_watchdog', 'run_sql', 'run_cli', 'refresh_feed']) {
         assert.equal((await handler(request(4, 'tools/call', { name }))).error.code, -32602);

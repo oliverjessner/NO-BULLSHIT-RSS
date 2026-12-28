@@ -1,3 +1,4 @@
+import { articleStoryButton } from '../components/story-actions.js';
 import { t } from '../i18n.js';
 import { dom } from '../ui/dom.js';
 import { store } from '../state/store.js';
@@ -10,6 +11,7 @@ const viewerState = { open: false, url: null, articleId: null, title: t('Article
 const viewerContexts = {
     main: dom.viewer.feed,
     digest: dom.viewer.digest,
+    stories: dom.viewer.stories,
     rankings: dom.viewer.rankings,
     analytics: dom.viewer.analytics,
 };
@@ -128,6 +130,14 @@ export function renderViewer() {
             context.frame.style.removeProperty('block-size');
             continue;
         }
+        const storyButton = context.panel.querySelector('.article-story-action');
+        if (storyButton) {
+            const id = viewerState.articleId;
+            storyButton.hidden = !(id > 0);
+            storyButton.dataset.storyArticle = String(id);
+            storyButton.title = t('Add to story');
+            storyButton.setAttribute('aria-label', storyButton.title);
+        }
         show(context.panel);
         if (viewerState.url) {
             if (context.frame.dataset.loadedUrl !== viewerState.url) {
@@ -202,6 +212,7 @@ export function initArticleViewer() {
             context.frame.style.visibility = 'hidden';
         }
     }
+    for (const context of Object.values(viewerContexts)) context?.hide?.before(articleStoryButton(null));
     const resize = new ResizeObserver(scheduleViewerLayout);
     resize.observe(document.body);
     for (const context of Object.values(viewerContexts)) {

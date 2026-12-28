@@ -41,7 +41,8 @@ function fingerprint(payload) {
         payload?.totalArticles,
         payload?.totalClusters,
         ...(payload?.clusters || []).map(
-            cluster => `${cluster?.representative?.id}:${cluster?.clusterCount}:${cluster?.representative?.publishedAt}`
+            cluster =>
+                `${cluster.storyId}:${cluster?.representative?.id}:${cluster?.clusterCount}:${cluster?.representative?.publishedAt}`
         ),
     ].join('|');
 }
@@ -293,7 +294,13 @@ function bindEvents() {
     dom.digest.list.addEventListener('click', async event => {
         const action = event.target.closest('[data-action]');
         if (!action) return;
-        const card = event.target.closest('.digest-item-card');
+        const group = action.closest('.digest-cluster')?.storyGroup;
+        if (group && ['story', 'follow', 'more'].includes(action.dataset.action)) {
+            const { digestAction } = await import('./stories.js');
+            await digestAction(group, action.dataset.action);
+            return;
+        }
+        const card = action;
         event.preventDefault();
         event.stopPropagation();
         if (action.dataset.action === 'filter-source') await applySourceFilter(action.dataset);
@@ -307,15 +314,6 @@ function bindEvents() {
             await openListModal(normalizeIds(String(action.dataset.articleIds || '').split(',')));
         else if (action.dataset.action === 'digest')
             await markDigested(String(action.dataset.articleIds || '').split(','), action, { removeCluster: true });
-    });
-    dom.digest.list.addEventListener('keydown', event => {
-        if (!['Enter', ' '].includes(event.key)) return;
-        const card = event.target.closest('.digest-item-card-link');
-        if (!card) return;
-        if (event.target !== card) return;
-        event.preventDefault();
-        if (card.dataset.articleId) openArticle(card.dataset.articleId);
-        else if (card.dataset.itemUrl) window.open(card.dataset.itemUrl, '_blank', 'noopener,noreferrer');
     });
     window.addEventListener('keydown', event => {
         if (
@@ -346,6 +344,15 @@ export function translateDigest() {
 export async function activateDigest() {
     if (!initialized) await initDigest();
     else if (store.digest.needsRefresh) await loadDigest({ silent: true });
+}
+export function restoreDigest({ top, article, focus }) {
+    const index = renderQueue.findIndex(group => group.items.map(x => x.id).join(',') === article);
+    while (store.digest.renderedCount <= index) renderNextBatch();
+    dom.digest.scroll.scrollTop = top;
+    const target = dom.digest.list.querySelectorAll('.digest-cluster')[index];
+    (target?.querySelector('[data-action="' + (focus?.dataset.action || 'story') + '"]') || focus)?.focus({
+        preventScroll: true,
+    });
 }
 export function deactivateDigest() {
     store.digest.requestController?.abort();

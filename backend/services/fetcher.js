@@ -3,6 +3,7 @@ import { ingestArticle } from './article-ingest.js';
 import { ensureRebuildWindowDigestPeriods, generateDirtyDigestPeriods } from './digest-store.js';
 import { logInfo, logWarn, logError } from '../utils/logger.js';
 import { publish } from './events.js';
+import { matchPendingArticles } from './stories.js';
 import { fetchRssFeed } from './rss-feed.js';
 import { MANUAL_IMPORT_FEED_PREFIX } from './article-import.js';
 import { refreshAllFeedLogos } from './logo.js';
@@ -86,6 +87,11 @@ async function fetchFeeds({ refreshLogos = refreshAllFeedLogos, notify = sendDes
                     url: feed.feedUrl,
                 });
             }
+        }
+        try {
+            await matchPendingArticles();
+        } catch (error) {
+            logWarn('Story matching failed', { error: error.message });
         }
         try {
             await processWatchdogArticles({ fetchedFeedIds });

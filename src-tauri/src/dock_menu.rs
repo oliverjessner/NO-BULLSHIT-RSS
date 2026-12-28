@@ -11,6 +11,7 @@ use tauri::{AppHandle, Manager};
 pub enum Destination {
     Main,
     Digest,
+    Stories,
     Rankings,
     Watchdog,
     Analytics,
@@ -20,6 +21,7 @@ pub enum Destination {
 const SECTIONS: &[(Destination, &str, &str)] = &[
     (Destination::Main, "main", "Feed"),
     (Destination::Digest, "digest", "Digest"),
+    (Destination::Stories, "stories", "Stories"),
     (Destination::Rankings, "rankings", "Most read"),
     (Destination::Watchdog, "watchdog", "Watchdog"),
     (Destination::Analytics, "analytics", "Analytics"),

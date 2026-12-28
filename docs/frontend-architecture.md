@@ -13,7 +13,7 @@ public/app.js                 bootstrap, view orchestration, live-update routing
 public/js/i18n.js, de.js      local i18next instance and German translations
 public/js/api/client.js       the only HTTP API boundary
 public/js/state/store.js      shared state and indexed reference data
-public/js/views/              Feed, Digest, and Settings lifecycles
+public/js/views/              Feed, Digest, Stories and other view lifecycles
 public/js/components/         article cards, digest clusters, and chips
 public/js/services/           shared viewer, layout, and server-sent events
 public/js/ui/                 design system, cached DOM, navigation, and app actions
@@ -22,14 +22,14 @@ public/js/utils/              DOM, formatting, and data helpers
 
 Startup mounts OJ's `createAppSettings` once alongside shared services, Feed and Watchdog. It owns `oj-theme` and `oj-language`. The early theme script uses the same theme key. Its `onAbout` callback and the native menu share one dialog. The initial `language()` and `oj:languagechange` drive i18next, the document language, view rendering and native menus. Static English text and accessible labels in the original markup act as translation keys. Dynamic UI copy uses `t()` at render time. Feed data and form values stay outside the translation catalog.
 
-Digest and Settings use dynamic imports and initialize on their first activation. Each view binds its events once and aborts requests that are no longer useful when appropriate.
+Digest, Stories and Settings use dynamic imports and initialize on their first activation. Each view binds its events once and aborts requests that are no longer useful when appropriate.
 
 `public/app.js` changed from 3,838 lines / 132,394 bytes to 152 lines / 5,370 bytes. All non-test frontend JavaScript is 1,422 lines / 85,985 bytes, a 35.1% source-size reduction from the former monolith.
 
 ## Reuse and boundaries
 
 - `article-card.js`, `digest-cluster.js`, and `chips.js` build external RSS data with DOM nodes and `textContent`; no untrusted feed value is inserted through `innerHTML`.
-- `article-viewer.js` is the one viewer controller used by Feed and Digest.
+- `article-viewer.js` is the one viewer controller used by Feed, Digest, Stories, Most read and Analytics.
 - `desktop.js` adapts browser links, selection search and native article-viewer requests to Tauri. Viewer requests are serialized so delayed navigation cannot reopen a hidden panel. Resize, scroll, view switches and dialogs update the native child webview's visible bounds. Browser mode uses a sandboxed iframe.
 - `src-tauri/src/backend.rs` owns the bundled Node child, waits for readiness from that exact process and retains Electron's existing database/rules directory. Child stdin provides crash cleanup; Tauri terminates the child when quitting. Native capabilities cover only the `main` webview at a loopback origin; navigation is restricted to the configured backend origin. Article webviews have no native permissions.
 - `design-system.js` imports OJ's public browser API from the locally served package distribution. `app.js` initializes its tabs, dropdowns, tooltips and dialogs once and retains the cleanup handle.
@@ -39,6 +39,14 @@ Digest and Settings use dynamic imports and initialize on their first activation
 - `dom.js` caches static document references once.
 - `client.js` owns every endpoint, response check, query-string conversion, and request option. Views do not call `fetch()` directly.
 - Data helpers centralize ID normalization, request/render fingerprints, safe HTTP(S) URLs, and search normalization. Formatting helpers centralize date and count presentation.
+
+## Digest and Stories
+
+[Digest cards](../public/js/components/digest-cluster.js) show a fixed summary, explicit actions and source and topic chips. Opening a group passes article IDs to a read-only preview. Follow creates or reopens the persistent collection.
+
+The [Stories view](../public/js/views/stories.js) owns the overview, filters, selected tab and timeline order. It loads 50 rows at a time, groups days across page boundaries, aborts stale requests and restores the previous list depth, focus and scroll position on Back. The viewer uses the shared native bounds and browser iframe logic. Sidebar and Dock selections use the same view key.
+
+[Story forms](../public/js/views/story-forms.js) reuse OJ dialogs, selects, confirmation and export controls. Personal text and feed content are inserted as text nodes. The existing SSE handler refreshes active data after writes. The Suggested tab recalculates its bounded groups after fetches. See [Stories](stories.md) for the browser scenarios.
 
 ## Performance measurements
 
@@ -56,13 +64,13 @@ The previous implementation rendered the hidden Digest during startup. The new D
 
 A trustworthy before/after time-to-visible number was not available from the original runtime, so no synthetic timing claim is made. The reductions above measure the actual startup work that dominated that path: half as many initial API calls and 96.2% fewer initial nodes.
 
-Native modules add several small static-file requests on first load. This is an intentional tradeoff for direct ES modules without a build step; Digest and Settings code remains outside the initial static module graph.
+Native modules add several small static-file requests on first load. This is an intentional tradeoff for direct ES modules without a build step; Digest, Stories and Settings code remains outside the initial static module graph.
 
 ## Runtime optimizations
 
 - Delegated actions for Feed cards, Digest items, chips, and Settings lists.
 - Cached static DOM references and batched `DocumentFragment` writes.
-- Lazy initialization and dynamic imports for Digest and Settings.
+- Lazy initialization and dynamic imports for Digest, Stories and Settings.
 - `AbortController` plus monotonically increasing request IDs prevent stale Feed and Digest responses from winning races.
 - Search input is debounced by 200 ms.
 - Feed append renders only new, de-duplicated IDs; entity lookup uses `Map` and `Set` indexes.

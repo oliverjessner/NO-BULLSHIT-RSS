@@ -63,6 +63,11 @@ async function refreshReferences(kind) {
 
 async function ensureController(name) {
     if (controllers.has(name)) return controllers.get(name);
+    if (name === 'stories') {
+        const { controller } = await import('./js/views/stories.js');
+        controllers.set(name, controller);
+        return controller;
+    }
     if (name === 'analytics') {
         const module = await import('./js/views/analytics.js');
         const controller = {
@@ -152,6 +157,10 @@ function markAnalyticsDirty() {
 
 function setupLiveUpdates() {
     initEvents({
+        storiesUpdated: () => {
+            controllers.get('stories')?.refresh();
+            markDigestDirty();
+        },
         fetcharyErrorsUpdated: () => {
             void settingsModule?.refreshFetcharyErrors();
         },
@@ -163,6 +172,7 @@ function setupLiveUpdates() {
                     .catch(error => toast.error(error.message));
         },
         fetchCompleted: () => {
+            controllers.get('stories')?.fetched?.();
             markAnalyticsDirty();
             markFeedDirty();
             markDigestDirty();

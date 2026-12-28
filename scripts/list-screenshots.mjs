@@ -3,6 +3,8 @@ const files = [
     'feed_compact.webp',
     'feed_cards.webp',
     'digest_month.webp',
+    'stories.webp',
+    'story_timeline.webp',
     'most_read.webp',
     'watchdog.webp',
     'settings_rss_feeds.webp',

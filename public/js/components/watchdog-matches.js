@@ -1,3 +1,4 @@
+import { articleStoryButton } from './story-actions.js';
 import { t } from '../i18n.js';
 import { createArticleTable } from './article-table.js';
 import { formatDate, formatTriageTime } from '../utils/format.js';
@@ -51,6 +52,7 @@ export function createWatchdogMatch(match, { compact = false } = {}) {
     if (compact) open.replaceChildren(node('span', 'feed-table-title-text', title));
     const actions = node('div', compact ? 'feed-table-action-group' : 'watchdog-actions');
     const actionClass = compact ? 'oj-icon-button' : 'oj-button oj-button-ghost';
+    if (match.articleId) actions.append(articleStoryButton(match.articleId, match.title));
     actions.append(
         button(
             match.readAt ? t('Mark unread') : t('Mark read'),

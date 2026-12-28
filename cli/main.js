@@ -9,7 +9,8 @@ import { readStoredFeeds } from './lib/feeds.js';
 import { readRandomStoredArticle, readStoredListArticles, readStoredLists, readStoredTopics } from './lib/library.js';
 import { formatChosenArticle, formatChosenTopArticle, formatDigest, formatFeeds, formatLastArticles, formatStatistics, formatTopArticles } from './lib/output.js';
 import { openReadOnlyDatabase } from './lib/read-only-database.js';
-import { writeWatchdog } from './lib/watchdog-api.js';
+import { readStories } from './lib/stories.js';
+import { writeApp } from './lib/watchdog-api.js';
 import { readStoredWatchdogs, readStoredWatchdog, readStoredWatchdogMatches,
     readStoredWatchdogMatch, readWatchdogNotificationSettings } from '../backend/services/watchdog-reader.js';
 
@@ -54,8 +55,8 @@ export async function runCli(
             return exitCode;
         }
 
-        if (command.command === 'watchdog-write') {
-            writeResult(stdout, JSON.stringify(await writeWatchdog(command, { env, fetchApi }), null, 2));
+        if (['watchdog-write','story-write'].includes(command.command)) {
+            writeResult(stdout, JSON.stringify(await writeApp(command, { env, fetchApi }), null, 2));
             return exitCode;
         }
 
@@ -67,7 +68,12 @@ export async function runCli(
         database.feedNamesAvailable = feedColumns.some(column => column.name === 'name');
         database.bullshitRulesAvailable = Boolean(await database.get("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'article_bullshit_matches'"));
 
-        if (command.command.startsWith('watchdog-')) {
+        if (command.command === 'stories') {
+            const result = await readStories(database,command);
+            const output = typeof result === 'string' ? result : JSON.stringify(result,null,2);
+            if(Buffer.byteLength(output)>16*1024*1024) throw new Error('Story result exceeds 16 MiB. Use paged reads.');
+            writeResult(stdout,output);
+        } else if (command.command.startsWith('watchdog-')) {
             if (!await database.get("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'watchdogs'")) {
                 throw new Error('Watchdog schema is missing. Open the updated app to migrate this database.');
             }

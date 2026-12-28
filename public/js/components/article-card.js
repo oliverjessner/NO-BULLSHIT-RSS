@@ -1,3 +1,4 @@
+import { articleStoryButton } from './story-actions.js';
 import { t } from '../i18n.js';
 import { createTopicChip } from './chips.js';
 import { formatDate, formatTriageTime } from '../utils/format.js';
@@ -72,6 +73,7 @@ export function createArticleCard(article, template, activeTopic = '') {
         else button.disabled = true;
     }
     const save = fragment.querySelector('.article-save-btn');
+    if (validId) save.before(articleStoryButton(id, article.title));
     save.classList.toggle('is-saved', Boolean(article?.saved));
     const saveIcon = document.createElement('i');
     saveIcon.className = `${article?.saved ? 'fa-solid' : 'fa-regular'} fa-bookmark`;

@@ -41,7 +41,7 @@
         }
     }
     function measure(view = 'main') {
-        const id = { main: 'article-viewer', digest: 'digest-article-viewer', rankings: 'rankings-article-viewer', analytics: 'analytics-article-viewer' }[view];
+        const id = { main: 'article-viewer', digest: 'digest-article-viewer', stories: 'stories-article-viewer', rankings: 'rankings-article-viewer', analytics: 'analytics-article-viewer' }[view];
         const panel = document.getElementById(id);
         const frame = document.getElementById(`${id}-frame`);
         const style = getComputedStyle(panel);
@@ -92,7 +92,7 @@
         await waitFor(async () => (await (await fetch(`${config.fixtureOrigin}/paint-state`, { cache: 'no-store' })).json()).painted > (previous.article ? 0 : paintedBefore), 'native article page painted');
     }
 
-    const views = ['main', 'digest', 'rankings', 'watchdog', 'analytics', 'settings'];
+    const views = ['main', 'digest', 'stories', 'rankings', 'watchdog', 'analytics', 'settings'];
     async function active(view) {
         await waitFor(() => document.getElementById(`view-${view}`).classList.contains('is-active'), `navigation to ${view}`);
     }
@@ -124,8 +124,8 @@
     async function dock(view, windowAction) {
         const args = { ...(view ? { view } : {}), ...(windowAction ? { windowAction } : {}) };
         const menu = await invoke('native_viewer_qa_dock_menu', args);
-        require(JSON.stringify(menu.items.map(item => item.view)) === JSON.stringify(views), 'Actual Dock menu does not expose all six routes in order');
-        require(JSON.stringify(menu.titles) === JSON.stringify(['Feed', 'Digest', 'Most read', 'Watchdog', 'Analytics', 'Settings']), 'Actual Dock menu labels changed');
+        require(JSON.stringify(menu.items.map(item => item.view)) === JSON.stringify(views), 'Actual Dock menu does not expose all seven routes in order');
+        require(JSON.stringify(menu.titles) === JSON.stringify(['Feed', 'Digest', 'Stories', 'Most read', 'Watchdog', 'Analytics', 'Settings']), 'Actual Dock menu labels changed');
         require(menu.delegatePreserved && menu.items.every(item => item.enabled && item.hasTarget && item.hasAction), 'Actual Dock menu delegate or native targets are missing');
         if (view) {
             require(menu.performed && menu.selected === view, `Actual Dock menu failed to perform ${view}`);
@@ -199,7 +199,7 @@
             await closed(`sidebar-${destination}`);
             await sidebar('main');
             await closed(`sidebar-return-${destination}`);
-            if (['digest', 'rankings', 'analytics'].includes(destination)) {
+            if (['digest', 'stories', 'rankings', 'analytics'].includes(destination)) {
                 await sidebar(destination);
                 openArticle(1);
                 await capture(`explicit-${destination}`, destination);
@@ -214,7 +214,7 @@
         await invoke('set_app_language', { language: 'de' });
         await expectWatchdogCount(1);
         const germanMenu = await invoke('native_viewer_qa_dock_menu', {});
-        require(JSON.stringify(germanMenu.titles) === JSON.stringify(['Feed', 'Überblick', 'Meistgelesen', 'Watchdog (1)', 'Analysen', 'Einstellungen']), 'Actual Dock menu did not switch to German');
+        require(JSON.stringify(germanMenu.titles) === JSON.stringify(['Feed', 'Überblick', 'Stories', 'Meistgelesen', 'Watchdog (1)', 'Analysen', 'Einstellungen']), 'Actual Dock menu did not switch to German');
         await invoke('set_app_language', { language: 'en' });
         const many = await api.createWatchdog({ name: 'Dock many', includeAny: ['Isolated Feed browser fixture'], includeHistory: true });
         require(many.historicalCount > 99, 'Dock fixture needs more than 99 matches');

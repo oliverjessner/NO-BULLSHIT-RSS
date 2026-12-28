@@ -12,6 +12,7 @@ export function initEvents(handlers = {}) {
                 handlers.rankingsUpdated?.(payload.data);
                 handlers.fetcharyErrorsUpdated?.(payload.data);
             } else if (name === 'watchdogs.updated') handlers.watchdogsUpdated?.(payload.data);
+            else if (name === 'stories.updated') handlers.storiesUpdated?.(payload.data);
             else if (name === 'fetch.completed') handlers.fetchCompleted?.(payload.data);
             else if (name === 'rankings.updated') handlers.rankingsUpdated?.(payload.data);
             else if (name === 'fetchary.errors.updated') handlers.fetcharyErrorsUpdated?.(payload.data);

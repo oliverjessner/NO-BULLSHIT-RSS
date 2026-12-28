@@ -215,6 +215,13 @@ test('Dock badge starts with persisted unread matches and follows changes withou
     await expectBadge(0);
     await service.updateMatch(first.id, { read: false });
     await expectBadge(1);
+    await service.createWatchdog({ ...rule, name: 'Another rule', includeHistory: true });
+    await expectBadge(3);
+    const newest = (await service.listMatches()).matches[0];
+    assert.deepEqual(await service.markAllMatchesRead({ throughId: newest.id }), { updated: 3 });
+    await expectBadge(0);
+    await service.updateMatch(first.id, { read: false });
+    await expectBadge(1);
     await service.deleteWatchdog(watchdog.id);
     await expectBadge(0);
 });

@@ -9,6 +9,8 @@ Object.assign(en, {
     articlesExported_other: 'Exported {{total}} articles.',
     storiesExported_one: 'Exported {{total}} story.',
     storiesExported_other: 'Exported {{total}} stories.',
+    matchesRead_one: 'Marked {{total}} match as read.',
+    matchesRead_other: 'Marked {{total}} matches as read.',
     importing_one: 'Importing {{total}} article…',
     importing_other: 'Importing {{total}} articles…',
     sources_one: '{{total}} source',

@@ -2219,8 +2219,13 @@ body:has(.view-watchdog.is-active) {
     min-inline-size: 10rem;
     flex: 1 1 10rem;
 }
-.watchdog-filters > #watchdog-toggle-layout {
-    flex-basis: 100%;
+.watchdog-inbox-actions {
+    display: flex;
+    flex: 1 1 100%;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--oj-space-2);
 }
 .watchdog-matches.is-list {
     display: block;

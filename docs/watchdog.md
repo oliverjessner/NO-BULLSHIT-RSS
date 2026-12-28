@@ -16,7 +16,8 @@ All endpoints require the existing local API middleware. JSON request bodies are
 | POST | `/api/watchdogs` | Create a rule, optionally including historical matches |
 | PATCH | `/api/watchdogs/:id` | Edit fields or `{ "enabled": false }` to pause |
 | DELETE | `/api/watchdogs/:id` | Delete a rule and its matches |
-| GET | `/api/watchdogs/matches` | Newest detected matches first; 50 rows, `hasMore` and `before` cursor |
+| GET | `/api/watchdogs/matches` | Returns up to 50 matches, newest first. `hasMore` and `hasMoreUnread` describe the remaining pages. Use `before` for the next page. |
+| POST | `/api/watchdogs/matches/mark-all-read` | Marks unread matches across all filtered pages through the supplied match ID and returns the number changed in `updated`. |
 | GET | `/api/watchdogs/export` | Filtered, unique articles using the Feed article schema, topics and Bullshit classifications; up to 250 rows per page |
 | GET | `/api/watchdogs/matches/:id` | A specific match and stored article text |
 | PATCH | `/api/watchdogs/matches/:id` | `{ "read": true }` and/or `{ "archived": true }`; false reverses either state |
@@ -41,6 +42,10 @@ Match query parameters: `status=all|unread|read`, optional `watchdogId`, `archiv
 Export accepts the same filters and `asOf`, plus Feed's `limit=1..250`, `cursorPublishedAt`, and `cursorId` pagination. It uses the shared Feed article query and serializer, preserving article IDs, source names, topics, Bullshit classifications and the JSON envelope `{ exportedAt, filters, articles }`. Watchdog selection, read/archive state, range and reference time appear in `filters.watchdog`; the regular Feed filter fields and article schema are unchanged. Markdown, JSON, CSV and link-list formats share the Feed download/save behavior. The UI exports every filtered page with one reference time, deduplicating articles that match multiple rules. Dismissing an article from Feed does not remove a Watchdog match or its export.
 
 Both Watchdog and match cards support clicking the container and Enter/Space keyboard activation; Edit, Pause, Delete, read and archive buttons keep their own actions. Filters and Watchdog selection remain stationary while the match inbox scrolls.
+
+**Mark all as read** applies to every page of the current selection. With the default filters it clears the unread count for all watchdogs in the inbox. With **Show archive** selected it affects only archived matches. Feed articles and existing read timestamps stay unchanged.
+
+The bulk action sends the inbox query parameters `status=all|unread`, `archived`, `range`, `asOf` and the optional `watchdogId`. The JSON body `{ "throughId": 123 }` identifies the newest match on the first page. Matches added later stay unread, even if their articles were published earlier.
 
 Read/archive actions update the affected match in place, including their SSE events. Already loaded pages, the next-page cursor and inbox scroll position are retained. A match leaves the current view only when it no longer satisfies the read/archive filter. Broader live refreshes reload the previously requested page depth rather than replacing it with the first page. Pagination also retains its requested depth if a live refresh races with Load more.
 

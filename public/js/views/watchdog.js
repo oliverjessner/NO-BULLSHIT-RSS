@@ -29,6 +29,9 @@ const state = {
     request: 0,
     hasMore: false,
     loading: false,
+    loadedScope: null,
+    hasMoreUnread: false,
+    markingAllRead: false,
     editing: null,
     active: false,
     initialized: false,
@@ -178,10 +181,41 @@ export async function refreshWatchdogs({ action, id } = {}) {
         state.rules = payload.watchdogs;
         state.unreadCount = payload.unreadCount;
         renderRules();
-        if (state.active && !['match-state', 'counts', 'notifications'].includes(action))
-            await loadMatches({ preserve: true, refreshTime: true });
+        if (state.active && !['match-state', 'counts', 'notifications'].includes(action)) {
+            await loadMatches({ preserve: true, refreshTime: action !== 'matches-read' });
+        }
     } catch (error) {
         report(error);
+    }
+}
+
+function updateMarkAllRead() {
+    const control = byId('watchdog-mark-all-read');
+    control.disabled =
+        state.loading ||
+        state.markingAllRead ||
+        !state.loadedScope?.throughId ||
+        state.loadedScope.params !== matchParams().toString() ||
+        byId('watchdog-status-filter').value === 'read' ||
+        (!state.hasMoreUnread && !state.matches.some(match => !match.readAt));
+    control.setAttribute('aria-busy', String(state.markingAllRead));
+}
+
+async function markAllRead() {
+    updateMarkAllRead();
+    if (byId('watchdog-mark-all-read').disabled) return;
+    const { params, throughId } = state.loadedScope;
+    state.markingAllRead = true;
+    updateMarkAllRead();
+    try {
+        const { updated } = await api.markAllWatchdogMatchesRead(params, throughId);
+        await refreshWatchdogs({ action: 'matches-read' });
+        toast.success(countText('matchesRead', updated));
+    } catch (error) {
+        report(error);
+    } finally {
+        state.markingAllRead = false;
+        updateMarkAllRead();
     }
 }
 
@@ -199,6 +233,7 @@ function renderMatches() {
     byId('watchdog-state').textContent = state.matches.length ? '' : t('No matches for these filters.');
     renderWatchdogMatches(list, state.matches, { compact: store.ui.watchdogListLayout });
     byId('watchdog-more').hidden = !state.hasMore;
+    updateMarkAllRead();
     if (focus)
         (
             list.querySelector(
@@ -220,9 +255,11 @@ async function loadMatches({ append = false, preserve = false, refreshTime = fal
     state.pages = targetPages;
     if (!append && (!preserve || refreshTime)) state.asOf = Date.now();
     const params = matchParams();
+    const scope = params.toString();
     if (append && state.cursor) params.set('before', state.cursor);
     state.loading = true;
     byId('watchdog-more').disabled = true;
+    updateMarkAllRead();
     byId('watchdog-results').setAttribute('aria-busy', 'true');
     try {
         const matches = append ? [...state.matches] : [];
@@ -253,17 +290,22 @@ async function loadMatches({ append = false, preserve = false, refreshTime = fal
         state.pages = pages;
         state.cursor = cursor;
         state.hasMore = result.hasMore;
+        state.hasMoreUnread = result.hasMoreUnread;
+        // Keep the first page's upper bound even when individual unread rows disappear.
+        if (!append) state.loadedScope = { params: scope, throughId: matches[0]?.id };
         for (const [id, update] of state.updates) if (update.version <= version) state.updates.delete(id);
         renderMatches();
     } catch (error) {
         if (request === state.request) {
             state.pages = previousPages;
+            if (!append) state.loadedScope = null;
             byId('watchdog-state').textContent = t('Could not load matches: {{error}}', { error: error.message });
         }
     } finally {
         if (request === state.request) {
             state.loading = false;
             byId('watchdog-more').disabled = false;
+            updateMarkAllRead();
             byId('watchdog-results').setAttribute('aria-busy', 'false');
         }
     }
@@ -458,6 +500,9 @@ export async function initWatchdog() {
         renderMatches();
     });
     byId('watchdog-new').addEventListener('click', () => editRule());
+    byId('watchdog-mark-all-read').addEventListener('click', () => {
+        void markAllRead();
+    });
     bindExportMenu({
         root: byId('watchdog-export-menu'),
         trigger: byId('watchdog-export-trigger'),

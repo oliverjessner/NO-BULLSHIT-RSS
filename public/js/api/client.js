@@ -22,6 +22,8 @@ export const api = Object.freeze({
     updateWatchdog: (id, body) => apiFetch(`/api/watchdogs/${id}`, json('PATCH', body)),
     deleteWatchdog: id => apiFetch(`/api/watchdogs/${id}`, { method: 'DELETE' }),
     watchdogMatches: params => apiFetch(`/api/watchdogs/matches?${params}`),
+    markAllWatchdogMatchesRead: (params, throughId) =>
+        apiFetch(`/api/watchdogs/matches/mark-all-read?${params}`, json('POST', { throughId })),
     watchdogExport: params => apiFetch(`/api/watchdogs/export?${params}`),
     watchdogMatch: id => apiFetch(`/api/watchdogs/matches/${id}`),
     updateWatchdogMatch: (id, body) => apiFetch(`/api/watchdogs/matches/${id}`, json('PATCH', body)),

@@ -39,6 +39,18 @@ router.get('/export', schema.validate({ query: { type: 'object', properties: {
 router.get('/matches', schema.validate({ query: { type: 'object', properties: {
     ...matchFilters, before: { type: 'string', pattern: '^[1-9]\\d*$' },
 }, additionalProperties: false } }), async ({ query }, res) => res.json(await watchdogs.listMatches({ ...query, archived: query.archived === 'true' })));
+router.post('/matches/mark-all-read', schema.validate({
+    query: {
+        type: 'object', required: ['status', 'archived', 'range', 'asOf'], additionalProperties: false,
+        properties: { ...matchFilters, status: { type: 'string', enum: ['all', 'unread'] } },
+    },
+    body: {
+        type: 'object', required: ['throughId'], additionalProperties: false,
+        properties: { throughId: { type: 'integer', minimum: 1, maximum: Number.MAX_SAFE_INTEGER } },
+    },
+}), async ({ query, body }, res) => {
+    res.json(await watchdogs.markAllMatchesRead({ ...query, archived: query.archived === 'true', throughId: body.throughId }));
+});
 router.get('/matches/:id', id, async ({ params }, res) => {
     const match = await watchdogs.getMatch(params.id);
     return match ? res.json(match) : res.status(404).json({ error: 'Match not found' });

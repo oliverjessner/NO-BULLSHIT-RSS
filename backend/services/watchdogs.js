@@ -1,5 +1,6 @@
 import { all, get, run, transaction } from '../database/datenbank.js';
 import { publish } from './events.js';
+import { watchdogMatchFilter } from './watchdog-filters.js';
 import { readStoredWatchdogs, readStoredWatchdog, readWatchdogNotificationSettings,
     readStoredWatchdogMatches, readStoredWatchdogMatch } from './watchdog-reader.js';
 
@@ -163,7 +164,33 @@ export async function dispatchWatchdogNotifications(send, { maxNotifications = 3
     return batches.length;
 }
 
-export async function listMatches(options) { return readStoredWatchdogMatches({ all }, options); }
+function unreadMatches(filters) {
+    const { where, params } = watchdogMatchFilter({ ...filters, status: 'unread' });
+    const sql = `SELECT m.id FROM watchdog_matches m JOIN articles a ON a.id = m.articleId
+        WHERE ${where.join(' AND ')}`;
+    return { sql, params };
+}
+
+export async function listMatches(options = {}) {
+    const page = await readStoredWatchdogMatches({ all }, options);
+    // The loaded pages can be entirely read while older matches are still unread.
+    let hasMoreUnread = page.hasMore && options.status === 'unread';
+    if (page.hasMore && (!options.status || options.status === 'all')) {
+        const { sql, params } = unreadMatches(options);
+        hasMoreUnread = Boolean(await get(`${sql} AND m.id < ? LIMIT 1`, [...params, page.matches.at(-1).id]));
+    }
+    return { ...page, hasMoreUnread };
+}
+
+export async function markAllMatchesRead({ throughId, ...filters }) {
+    const { sql, params } = unreadMatches(filters);
+    // Match IDs increase on insertion, even when a new match is for an old article.
+    const { changes } = await run(`UPDATE watchdog_matches SET readAt = datetime('now')
+        WHERE id IN (${sql} AND m.id <= ?)`, [...params, throughId]);
+    if (changes) changed({ action: 'matches-read', count: changes });
+    return { updated: changes };
+}
+
 export async function getMatch(id) { return readStoredWatchdogMatch({ get }, id); }
 export async function updateMatch(id, input) {
     const assignments = [], params = [];

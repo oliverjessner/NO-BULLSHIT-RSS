@@ -356,13 +356,18 @@
                             <select id="watchdog-filter" data-oj-select-dropdown aria-label="Filter matches by watchdog"><option value="">Watchdog: All</option></select>
                             <select id="watchdog-range-filter" data-oj-select-dropdown aria-label="Article time range"><option value="24h">Last 24h</option><option value="7d">Last 7 days</option><option value="month">Last month</option><option value="year">Last year</option><option value="all" selected>All</option></select>
                             <label class="watchdog-checkbox"><input id="watchdog-archived" type="checkbox" /> Show archive</label>
-                            <div id="watchdog-toggle-layout" class="view-toggle" role="group" aria-label="Watchdog layout">
-                                <span class="layout-option-label" data-layout="list">Compact</span>
-                                <label class="oj-switch">
-                                    <input id="watchdog-layout-switch" type="checkbox" role="switch" aria-label="Watchdog cards" aria-controls="watchdog-matches" checked />
-                                    <span class="oj-switch-track" aria-hidden="true"></span>
-                                    <span class="layout-option-label is-active" data-layout="cards">Cards</span>
-                                </label>
+                            <div class="watchdog-inbox-actions">
+                                <div id="watchdog-toggle-layout" class="view-toggle" role="group" aria-label="Watchdog layout">
+                                    <span class="layout-option-label" data-layout="list">Compact</span>
+                                    <label class="oj-switch">
+                                        <input id="watchdog-layout-switch" type="checkbox" role="switch" aria-label="Watchdog cards" aria-controls="watchdog-matches" checked />
+                                        <span class="oj-switch-track" aria-hidden="true"></span>
+                                        <span class="layout-option-label is-active" data-layout="cards">Cards</span>
+                                    </label>
+                                </div>
+                                <button id="watchdog-mark-all-read" class="oj-button oj-button-secondary oj-button-compact" type="button" aria-controls="watchdog-matches" data-oj-tooltip="Includes all filtered matches, even on other pages" disabled>
+                                    <i class="fa-solid fa-envelope-open" aria-hidden="true"></i> Mark all as read
+                                </button>
                             </div>
                         </div>
                         <div id="watchdog-inbox" class="watchdog-inbox" role="region" aria-label="Watchdog article list" tabindex="0">

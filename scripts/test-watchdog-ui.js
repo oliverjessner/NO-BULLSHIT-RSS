@@ -64,6 +64,8 @@ try {
     await page.locator('#view-main').waitFor({ state: 'visible' });
     await page.locator('[data-view="watchdog"]').click();
     assert.equal(await page.locator('#watchdog-total').count(), 0, 'Watchdog header omits the unread summary');
+    const markAllRead = page.getByRole('button', { name: 'Mark all as read', exact: true });
+    assert.equal(await markAllRead.isDisabled(), true);
     await page.locator('#watchdog-new').click();
     const dialog = page.locator('#watchdog-dialog'); await dialog.waitFor({ state: 'visible' });
     await page.waitForFunction(() => document.activeElement?.id === 'watchdog-name');
@@ -333,6 +335,32 @@ try {
     await page.locator(`[data-match-id="${unreadId}"] [data-action="read"]`).click();
     await page.waitForFunction(id => !document.querySelector(`[data-match-id="${id}"]`), unreadId);
     assert.equal(await page.locator('#watchdog-more').isVisible(), true, 'Unread removal hid the next page');
+
+    // Only the first unread page is loaded, but the action covers all 172 unread matches.
+    const marked = page.waitForResponse(response => new URL(response.url()).pathname === '/api/watchdogs/matches/mark-all-read');
+    await markAllRead.click();
+    assert.deepEqual(await (await marked).json(), { updated: 172 });
+    await page.waitForFunction(() => document.querySelector('#watchdog-nav-badge').hidden
+        && !document.querySelector('.watchdog-match') && document.querySelector('#watchdog-more').hidden);
+    assert.equal(await markAllRead.isDisabled(), true);
+    assert.equal(await page.locator('#watchdog-status-filter').inputValue(), 'unread');
+    assert.equal(await page.locator('#watchdog-filter').inputValue(), String(pagingRule.watchdog.id));
+
+    // A single unread match on an unloaded page must still enable the button.
+    await page.locator('#watchdog-status-filter').selectOption('all', { force: true });
+    await page.waitForFunction(() => document.querySelectorAll('.watchdog-match').length === 50);
+    await page.request.patch(`${origin}/api/watchdogs/matches/${lastMatchId}`, { data: { read: false } });
+    await page.waitForFunction(() => !document.querySelector('#watchdog-mark-all-read').disabled
+        && document.querySelector('#watchdog-nav-badge').textContent === '1');
+    assert.equal(await page.locator('.watchdog-match.is-unread').count(), 0);
+    const firstPage = await matchIds();
+    await markAllRead.press('Enter');
+    await page.waitForFunction(() => document.querySelector('#watchdog-nav-badge').hidden
+        && document.querySelector('#watchdog-mark-all-read').getAttribute('aria-busy') === 'false');
+    assert.equal(await markAllRead.isDisabled(), true);
+    assert.deepEqual(await matchIds(), firstPage);
+    assert.equal(await page.locator('#watchdog-more').isVisible(), true);
+    assert.ok((await (await page.request.get(`${origin}/api/watchdogs/matches/${lastMatchId}`)).json()).readAt);
     await page.request.delete(`${origin}/api/watchdogs/${pagingRule.watchdog.id}`);
     await page.waitForFunction(() => document.querySelectorAll('.watchdog-rule').length === 0);
     assert.deepEqual(errors, []);

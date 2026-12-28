@@ -65,9 +65,66 @@ test('validates request bodies and filters without accepting injected identifier
     }
     assert.equal((await request('/matches/1', 'PATCH', {})).status, 400);
     assert.equal((await request('/matches/1', 'PATCH', { read: 'true' })).status, 400);
+    const markAll = '/matches/mark-all-read?status=all&archived=false&range=all&asOf=1792497600000';
+    for (const body of [{}, { throughId: 0 }, { throughId: '1' }, { throughId: 1, read: false }]) {
+        assert.equal((await request(markAll, 'POST', body)).status, 400);
+    }
+    for (const endpoint of ['/matches/mark-all-read', markAll.replace('status=all', 'status=read'), markAll + '&watchdogId=0', markAll + '&before=5']) {
+        assert.equal((await request(endpoint, 'POST', { throughId: 1 })).status, 400);
+    }
     assert.equal((await request('/notifications', 'PATCH', { enabled: 'true' })).status, 400);
     assert.equal((await request('/9999', 'PATCH', { enabled: true })).status, 404);
     assert.equal((await request('/9999', 'DELETE')).status, 404);
+});
+
+test('mark all read covers unloaded pages within the selected Watchdog, time window and archive', async () => {
+    const create = async name => (await request('', 'POST', { name, includeAny: ['Bulk fixture'] })).body.watchdog.id;
+    const other = await create('Other');
+    const selected = await create('Selected');
+    const insert = index => db.run(`INSERT INTO articles
+        (feedId, externalId, title, contentHash, publishedAt, fetchedAt, createdAt, updatedAt)
+        VALUES (1, ?, 'Bulk fixture', 'test', ?, datetime('now'), datetime('now'), datetime('now'))`,
+    [`bulk-${index}`, index === 0 ? '2026-10-18T10:00:00Z' : '2026-10-20T10:00:00Z']);
+    const params = `watchdogId=${selected}&status=all&archived=false&range=24h&asOf=${Date.parse('2026-10-20T12:00:00Z')}`;
+    const events = [];
+    const unsubscribe = subscribe(event => events.push(event));
+    try {
+        await db.transaction(async () => {
+            for (let index = 0; index < 54; index++) await insert(index);
+        });
+        await processWatchdogArticles();
+        const [archived, read] = (await request(`/matches?${params}`)).body.matches;
+        await request(`/matches/${archived.id}`, 'PATCH', { archived: true });
+        await db.run("UPDATE watchdog_matches SET readAt = '2026-10-20 11:00:00' WHERE id = ?", [read.id]);
+        const page = (await request(`/matches?${params}`)).body;
+        assert.equal(page.matches.length, 50);
+        assert.equal(page.hasMoreUnread, true);
+
+        // A newly detected match can have an old publication date.
+        await insert(54);
+        await processWatchdogArticles();
+        events.length = 0;
+        const mark = () => request(`/matches/mark-all-read?${params}`, 'POST', { throughId: page.matches[0].id });
+        assert.deepEqual(await mark(), { status: 200, body: { updated: 51 } });
+        assert.equal((await mark()).body.updated, 0);
+        assert.deepEqual(events, [{ event: 'watchdogs.updated', data: { action: 'matches-read', count: 51 } }]);
+        assert.equal((await request(`/matches/${read.id}`)).body.readAt, '2026-10-20 11:00:00');
+        assert.equal((await request(`/matches/${archived.id}`)).body.readAt, null);
+        assert.equal((await request(`/matches?${params}`)).body.hasMoreUnread, false);
+        const summary = (await request()).body;
+        assert.equal(summary.watchdogs.find(rule => rule.id === selected).unreadCount, 2);
+        assert.equal(summary.watchdogs.find(rule => rule.id === other).unreadCount, 55);
+        assert.equal(summary.unreadCount, 57);
+
+        const archive = params.replace('archived=false', 'archived=true').replace('status=all', 'status=unread');
+        assert.equal((await request(`/matches/mark-all-read?${archive}`, 'POST', { throughId: archived.id })).body.updated, 1);
+        assert.ok((await request(`/matches/${archived.id}`)).body.archivedAt);
+        assert.equal((await request()).body.unreadCount, 57);
+    } finally {
+        unsubscribe();
+        await request(`/${selected}`, 'DELETE');
+        await request(`/${other}`, 'DELETE');
+    }
 });
 
 test('rolling time windows clamp calendar boundaries and combine with read/archive/watchdog filters', async () => {

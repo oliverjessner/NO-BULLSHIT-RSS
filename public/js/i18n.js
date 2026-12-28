@@ -7,6 +7,7 @@ const en = Object.fromEntries(Object.keys(de).map(key => [key, key]));
 Object.assign(en, {
     articlesExported_one: 'Exported {{total}} article.', articlesExported_other: 'Exported {{total}} articles.',
     storiesExported_one: 'Exported {{total}} story.', storiesExported_other: 'Exported {{total}} stories.',
+    matchesRead_one: 'Marked {{total}} match as read.', matchesRead_other: 'Marked {{total}} matches as read.',
     importing_one: 'Importing {{total}} article…', importing_other: 'Importing {{total}} articles…',
     sources_one: '{{total}} source', sources_other: '{{total}} sources',
     validTopics_one: 'Valid ({{total}} topic)', validTopics_other: 'Valid ({{total}} topics)',

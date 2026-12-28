@@ -1869,7 +1869,7 @@ body:has(.view-watchdog.is-active) { block-size: 100dvh; overflow: hidden; }
 .watchdog-rule .watchdog-actions .oj-button { font-size: var(--oj-text-xs); padding-inline: var(--oj-space-2); min-inline-size: 0; }
 .watchdog-filters { display: flex; flex-wrap: wrap; align-items: center; gap: var(--oj-space-3); padding: var(--oj-space-4); flex-shrink: 0; }
 .watchdog-filters > .select-dropdown { min-inline-size: 10rem; flex: 1 1 10rem; }
-.watchdog-filters > #watchdog-toggle-layout { flex-basis: 100%; }
+.watchdog-inbox-actions { display: flex; flex: 1 1 100%; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--oj-space-2); }
 .watchdog-matches.is-list { display: block; }
 .watchdog-match.watchdog-table-row { padding: 0; border-inline-start: 0; }
 .watchdog-table-row.is-unread > td:first-child { box-shadow: inset 3px 0 var(--oj-accent); }

@@ -25,7 +25,14 @@ import {
     searchFromSelection,
 } from './js/views/feed.js';
 import { initFeedImport } from './js/views/feed-import.js';
-import { initWatchdog, translateWatchdog, activateWatchdog, deactivateWatchdog, refreshWatchdogs, consumeWatchdogTarget } from './js/views/watchdog.js';
+import {
+    initWatchdog,
+    translateWatchdog,
+    activateWatchdog,
+    deactivateWatchdog,
+    refreshWatchdogs,
+    consumeWatchdogTarget,
+} from './js/views/watchdog.js';
 
 const controllers = new Map([
     ['main', { translate: translateFeed, activate: activateFeed, deactivate: deactivateFeed }],
@@ -60,8 +67,10 @@ async function ensureController(name) {
         const module = await import('./js/views/analytics.js');
         const controller = {
             translate: module.translateAnalytics,
-            activate: module.activateAnalytics, deactivate: module.deactivateAnalytics,
-            dirty: module.markAnalyticsDirty, refresh: module.activateAnalytics,
+            activate: module.activateAnalytics,
+            deactivate: module.deactivateAnalytics,
+            dirty: module.markAnalyticsDirty,
+            refresh: module.activateAnalytics,
         };
         controllers.set(name, controller);
         return controller;
@@ -143,10 +152,15 @@ function markAnalyticsDirty() {
 
 function setupLiveUpdates() {
     initEvents({
-        fetcharyErrorsUpdated: () => { void settingsModule?.refreshFetcharyErrors(); },
+        fetcharyErrorsUpdated: () => {
+            void settingsModule?.refreshFetcharyErrors();
+        },
         watchdogsUpdated: event => {
             void refreshWatchdogs(event);
-            if (store.ui.activeView === 'settings') void settingsModule?.refreshWatchdogNotifications({ checkPermission: false }).catch(error => toast.error(error.message));
+            if (store.ui.activeView === 'settings')
+                void settingsModule
+                    ?.refreshWatchdogNotifications({ checkPermission: false })
+                    .catch(error => toast.error(error.message));
         },
         fetchCompleted: () => {
             markAnalyticsDirty();
@@ -156,7 +170,10 @@ function setupLiveUpdates() {
             if (store.ui.activeView === 'main') void loadArticles({ force: true, showLoading: false });
             void settingsModule?.refreshSettingsMeta();
         },
-        rankingsUpdated: () => { markRankingsDirty(); markAnalyticsDirty(); },
+        rankingsUpdated: () => {
+            markRankingsDirty();
+            markAnalyticsDirty();
+        },
         feedsUpdated: () => {
             markAnalyticsDirty();
             void refreshReferences('feeds');

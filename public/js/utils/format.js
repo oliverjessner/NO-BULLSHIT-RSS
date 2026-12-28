@@ -2,10 +2,11 @@ import { locale, t } from '../i18n.js';
 const formats = new Map();
 function dates() {
     const key = locale();
-    if (!formats.has(key)) formats.set(key, {
-        dateTime: new Intl.DateTimeFormat(key, { dateStyle: 'medium', timeStyle: 'short' }),
-        shortDate: new Intl.DateTimeFormat(key, { month: 'short', day: 'numeric' }),
-    });
+    if (!formats.has(key))
+        formats.set(key, {
+            dateTime: new Intl.DateTimeFormat(key, { dateStyle: 'medium', timeStyle: 'short' }),
+            shortDate: new Intl.DateTimeFormat(key, { month: 'short', day: 'numeric' }),
+        });
     return formats.get(key);
 }
 const clock = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit' });

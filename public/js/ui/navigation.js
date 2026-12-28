@@ -5,7 +5,9 @@ import { closeViewer, renderViewer } from '../services/article-viewer.js';
 let activateView = async () => {};
 let scrollScheduled = false;
 
-export function isViewActive(name) { return store.ui.activeView === name; }
+export function isViewActive(name) {
+    return store.ui.activeView === name;
+}
 
 export async function navigate(name) {
     if (!Object.hasOwn(dom.views, name) || !dom.views[name]) return;
@@ -52,7 +54,10 @@ export function initNavigation(onActivate) {
     const scheduleStickyUi = () => {
         if (scrollScheduled) return;
         scrollScheduled = true;
-        queueMicrotask(() => { scrollScheduled = false; updateStickyUi(); });
+        queueMicrotask(() => {
+            scrollScheduled = false;
+            updateStickyUi();
+        });
     };
     window.addEventListener('scroll', scheduleStickyUi, { passive: true });
     dom.feed.scroll?.addEventListener('scroll', scheduleStickyUi, { passive: true });

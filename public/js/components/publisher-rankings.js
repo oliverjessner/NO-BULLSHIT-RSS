@@ -4,7 +4,7 @@ import { createArticleCard } from './article-card.js';
 import { createArticleTable } from './article-table.js';
 
 const rankingLabels = { most_read: 'Most read', most_commented: 'Most commented', top_news: 'Top-News' };
-const positiveId = value => Number.isSafeInteger(Number(value)) && Number(value) > 0 ? Number(value) : null;
+const positiveId = value => (Number.isSafeInteger(Number(value)) && Number(value) > 0 ? Number(value) : null);
 const topRowFingerprints = new WeakMap();
 
 function rankingUrl(value) {
@@ -19,8 +19,13 @@ function rankingUrl(value) {
 }
 
 function rankingLabel(group) {
-    const providerLabel = ['top_news', 'most_read'].includes(group.rankingKey) && typeof group.label === 'string'
-        ? group.label.replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]/gu, ' ').trim().slice(0, 80) : '';
+    const providerLabel =
+        ['top_news', 'most_read'].includes(group.rankingKey) && typeof group.label === 'string'
+            ? group.label
+                  .replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]/gu, ' ')
+                  .trim()
+                  .slice(0, 80)
+            : '';
     return providerLabel || rankingLabels[group.rankingKey];
 }
 
@@ -30,36 +35,53 @@ function displayLabel(group) {
 }
 
 export function normalizePublisherRankings(rankings) {
-    return (Array.isArray(rankings) ? rankings : []).flatMap(group => {
-        if (!group || !Object.hasOwn(rankingLabels, group.rankingKey)) return [];
-        const items = (Array.isArray(group.items) ? group.items : []).flatMap(item => {
-            if (!item) return [];
-            const canonicalUrl = rankingUrl(item.canonicalUrl);
-            const rank = positiveId(item.rank);
-            if (!canonicalUrl || !rank) return [];
-            const articleId = positiveId(item.articleId);
-            const article = articleId && positiveId(item.article?.id) === articleId ? {
-                ...item.article,
-                id: articleId,
-                url: rankingUrl(item.article.url) || canonicalUrl,
-            } : null;
-            return [{
-                id: positiveId(item.id), rank, canonicalUrl, article,
-                articleId: article?.id || null,
-                title: String(item.title || article?.title || canonicalUrl),
-            }];
-        }).sort((left, right) => left.rank - right.rank);
-        if (!items.length) return [];
-        const captured = new Date(group.capturedAt);
-        return [{
-            sourceId: positiveId(group.sourceId),
-            sourceName: String(group.sourceName || 'Unknown source'),
-            rankingKey: group.rankingKey,
-            label: rankingLabel(group),
-            capturedAt: group.capturedAt && Number.isFinite(captured.getTime()) ? captured.toISOString() : null,
-            items,
-        }];
-    }).sort((left, right) => Number(left.rankingKey === 'most_commented') - Number(right.rankingKey === 'most_commented'));
+    return (Array.isArray(rankings) ? rankings : [])
+        .flatMap(group => {
+            if (!group || !Object.hasOwn(rankingLabels, group.rankingKey)) return [];
+            const items = (Array.isArray(group.items) ? group.items : [])
+                .flatMap(item => {
+                    if (!item) return [];
+                    const canonicalUrl = rankingUrl(item.canonicalUrl);
+                    const rank = positiveId(item.rank);
+                    if (!canonicalUrl || !rank) return [];
+                    const articleId = positiveId(item.articleId);
+                    const article =
+                        articleId && positiveId(item.article?.id) === articleId
+                            ? {
+                                  ...item.article,
+                                  id: articleId,
+                                  url: rankingUrl(item.article.url) || canonicalUrl,
+                              }
+                            : null;
+                    return [
+                        {
+                            id: positiveId(item.id),
+                            rank,
+                            canonicalUrl,
+                            article,
+                            articleId: article?.id || null,
+                            title: String(item.title || article?.title || canonicalUrl),
+                        },
+                    ];
+                })
+                .sort((left, right) => left.rank - right.rank);
+            if (!items.length) return [];
+            const captured = new Date(group.capturedAt);
+            return [
+                {
+                    sourceId: positiveId(group.sourceId),
+                    sourceName: String(group.sourceName || 'Unknown source'),
+                    rankingKey: group.rankingKey,
+                    label: rankingLabel(group),
+                    capturedAt: group.capturedAt && Number.isFinite(captured.getTime()) ? captured.toISOString() : null,
+                    items,
+                },
+            ];
+        })
+        .sort(
+            (left, right) =>
+                Number(left.rankingKey === 'most_commented') - Number(right.rankingKey === 'most_commented')
+        );
 }
 
 export function normalizeTopArticles(items) {
@@ -72,16 +94,32 @@ export function normalizeTopArticles(items) {
             if (!group || !Object.hasOwn(rankingLabels, group.rankingKey) || !positiveId(group.rank)) return [];
             return [{ ...group, rank: positiveId(group.rank), label: rankingLabel(group) }];
         });
-        return [{ ...item, id: positiveId(item.id), canonicalUrl, url: rankingUrl(item.url) || canonicalUrl, rankings }];
+        return [
+            { ...item, id: positiveId(item.id), canonicalUrl, url: rankingUrl(item.url) || canonicalUrl, rankings },
+        ];
     });
 }
 
-export function renderTopArticles(container, items, articleMap, { status, configured, media = [], compact = false, template = document.getElementById('article-card-template'), rowTemplate = document.getElementById('article-row-template') } = {}) {
+export function renderTopArticles(
+    container,
+    items,
+    articleMap,
+    {
+        status,
+        configured,
+        media = [],
+        compact = false,
+        template = document.getElementById('article-card-template'),
+        rowTemplate = document.getElementById('article-row-template'),
+    } = {}
+) {
     const articles = normalizeTopArticles(items);
     let list = container.querySelector('.publisher-top-list');
     if (!list || (list.tagName === 'TBODY') !== compact) {
         container.replaceChildren();
-        const collection = compact ? createArticleTable({ sticky: true, caption: t('Most read articles, newest first') }) : document.createElement('ul');
+        const collection = compact
+            ? createArticleTable({ sticky: true, caption: t('Most read articles, newest first') })
+            : document.createElement('ul');
         list = compact ? collection.querySelector('tbody') : collection;
         list.className = compact ? 'publisher-top-list' : 'publisher-top-list cards';
         const state = document.createElement('p');
@@ -94,9 +132,17 @@ export function renderTopArticles(container, items, articleMap, { status, config
     if (compact) list.closest('.feed-table-container').hidden = !articles.length;
     const state = container.querySelector('.publisher-rankings-status');
     state.classList.toggle('is-error', status?.state === 'error');
-    state.textContent = articles.length ? '' : configured === false ? t('Add a supported RSS feed in Settings.')
-        : status?.state === 'loading' ? t('Loading…') : status?.state === 'refreshing' ? t('Refreshing…')
-            : status?.state === 'error' ? t('Could not load articles. Retry refresh.') : t('No articles yet. Select Refresh.');
+    state.textContent = articles.length
+        ? ''
+        : configured === false
+          ? t('Add a supported RSS feed in Settings.')
+          : status?.state === 'loading'
+            ? t('Loading…')
+            : status?.state === 'refreshing'
+              ? t('Refreshing…')
+              : status?.state === 'error'
+                ? t('Could not load articles. Retry refresh.')
+                : t('No articles yet. Select Refresh.');
     state.hidden = !state.textContent;
     const existing = new Map([...list.children].map(row => [row.dataset.itemUrl, row]));
     const retained = new Set();
@@ -122,14 +168,16 @@ export function renderTopArticles(container, items, articleMap, { status, config
                 const separator = card.querySelector('.meta-separator');
                 if (separator) separator.hidden = !article.publishedAt;
                 card.querySelector('.btn-open-external').disabled = false;
-                for (const action of card.querySelectorAll('.article-save-btn, .article-dismiss-btn')) action.title = t('Available when this article is in your RSS feeds');
+                for (const action of card.querySelectorAll('.article-save-btn, .article-dismiss-btn'))
+                    action.title = t('Available when this article is in your RSS feeds');
             }
             const provenance = document.createElement('div');
             provenance.className = 'publisher-ranking-provenances';
             for (const ranking of article.rankings) {
                 const chip = document.createElement('span');
                 chip.className = 'publisher-ranking-provenance oj-badge';
-                const publisher = media.find(item => item.id === ranking.medium)?.name || ranking.medium || article.sourceName;
+                const publisher =
+                    media.find(item => item.id === ranking.medium)?.name || ranking.medium || article.sourceName;
                 chip.textContent = `${publisher} · ${displayLabel(ranking)} #${ranking.rank}`;
                 if (ranking.capturedAt) chip.title = t('Captured {{date}}', { date: ranking.capturedAt });
                 provenance.appendChild(chip);
@@ -151,7 +199,20 @@ export function publisherRankingsFingerprint(rankings, status, configured) {
     return JSON.stringify({ rankings: Array.isArray(rankings) ? rankings : [], status: status || null, configured });
 }
 
-export function renderPublisherRankings(container, rankings, articleMap, { status, configured, publisherName = 'Golem', compact = false, template = document.getElementById('article-card-template'), rowTemplate = document.getElementById('article-row-template'), activeTopic = '' } = {}) {
+export function renderPublisherRankings(
+    container,
+    rankings,
+    articleMap,
+    {
+        status,
+        configured,
+        publisherName = 'Golem',
+        compact = false,
+        template = document.getElementById('article-card-template'),
+        rowTemplate = document.getElementById('article-row-template'),
+        activeTopic = '',
+    } = {}
+) {
     const groups = normalizePublisherRankings(rankings);
     container.replaceChildren();
     container.hidden = false;
@@ -160,18 +221,24 @@ export function renderPublisherRankings(container, rankings, articleMap, { statu
     state.className = 'publisher-rankings-status oj-muted';
     state.setAttribute('role', 'status');
     state.setAttribute('aria-live', 'polite');
-    if (configured === false) state.textContent = t('Add a {{publisher}} RSS feed in Settings.', { publisher: publisherName });
+    if (configured === false)
+        state.textContent = t('Add a {{publisher}} RSS feed in Settings.', { publisher: publisherName });
     else if (status?.state === 'loading' && !groups.length) state.textContent = t('Loading…');
     else if (status?.state === 'refreshing' && !groups.length) state.textContent = t('Refreshing…');
     else if (status?.state === 'error') {
         state.classList.add('is-error');
-        state.textContent = groups.length ? ''
-            : status.errorCode === 'GOLEM_CONSENT_REQUIRED' ? t('Consent could not be completed. Retry refresh.') : t('Could not load rankings. Retry refresh.');
-        if (status.errorCode === 'GOLEM_CONSENT_REQUIRED') state.title = t("Golem's cookie consent could not be completed automatically.");
-    }
-    else if (!groups.length) state.textContent = status?.state === 'ready' || (Array.isArray(rankings) && rankings.length)
-        ? t('No articles available.')
-        : t('No rankings yet. Select Refresh.');
+        state.textContent = groups.length
+            ? ''
+            : status.errorCode === 'GOLEM_CONSENT_REQUIRED'
+              ? t('Consent could not be completed. Retry refresh.')
+              : t('Could not load rankings. Retry refresh.');
+        if (status.errorCode === 'GOLEM_CONSENT_REQUIRED')
+            state.title = t("Golem's cookie consent could not be completed automatically.");
+    } else if (!groups.length)
+        state.textContent =
+            status?.state === 'ready' || (Array.isArray(rankings) && rankings.length)
+                ? t('No articles available.')
+                : t('No rankings yet. Select Refresh.');
     state.hidden = !state.textContent;
     container.appendChild(state);
     if (!groups.length) return;
@@ -196,11 +263,25 @@ export function renderPublisherRankings(container, rankings, articleMap, { statu
         } else {
             captured.textContent = t('Capture time unavailable');
         }
-        const collection = compact ? createArticleTable({ label: `${publisherName} ${title.textContent}`, caption: t('{{publisher}} · {{label}}, by publisher rank', { publisher: publisherName, label: title.textContent }) }) : document.createElement('ol');
+        const collection = compact
+            ? createArticleTable({
+                  label: `${publisherName} ${title.textContent}`,
+                  caption: t('{{publisher}} · {{label}}, by publisher rank', {
+                      publisher: publisherName,
+                      label: title.textContent,
+                  }),
+              })
+            : document.createElement('ol');
         const list = compact ? collection.querySelector('tbody') : collection;
         list.className = compact ? 'publisher-ranking-list' : 'publisher-ranking-list cards';
         for (const item of group.items) {
-            const article = item.article || { title: item.title, url: item.canonicalUrl, sourceName: group.sourceName, teaser: '', topics: [] };
+            const article = item.article || {
+                title: item.title,
+                url: item.canonicalUrl,
+                sourceName: group.sourceName,
+                teaser: '',
+                topics: [],
+            };
             const fragment = createArticleCard(article, compact ? rowTemplate : template, activeTopic);
             const card = fragment.querySelector('.feed-card');
             const row = compact ? card : document.createElement('li');

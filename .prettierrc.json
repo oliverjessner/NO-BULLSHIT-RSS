@@ -6,6 +6,10 @@
     "arrowParens": "avoid",
     "overrides": [
         {
+            "files": ["public/**/*.html"],
+            "options": { "htmlWhitespaceSensitivity": "strict" }
+        },
+        {
             "files": ["*.md", "*.yml", "*.yaml"],
             "options": { "tabWidth": 2 }
         }

@@ -12,12 +12,17 @@ let unavailable = false;
 let refreshId = 0;
 let cachedPermission = '';
 
-export async function refreshWatchdogNotifications({ permission: knownPermission, force = false, checkPermission = true } = {}) {
+export async function refreshWatchdogNotifications({
+    permission: knownPermission,
+    force = false,
+    checkPermission = true,
+} = {}) {
     if (busy && !force) return;
     const request = ++refreshId;
     const { enabled } = await api.watchdogNotifications();
     let permission = knownPermission || (!checkPermission ? cachedPermission : '');
-    if (isDesktop && !permission) permission = await invokeDesktop('watchdog_notification_permission', { request: false });
+    if (isDesktop && !permission)
+        permission = await invokeDesktop('watchdog_notification_permission', { request: false });
     if (request !== refreshId) return;
     cachedPermission = permission;
     unavailable = permission === 'unavailable';
@@ -28,7 +33,11 @@ export async function refreshWatchdogNotifications({ permission: knownPermission
 export function renderWatchdogNotifications() {
     const button = byId('watchdog-notifications');
     if (!button.dataset.enabled) return;
-    const status = watchdogNotificationStatus({ desktop: isDesktop, enabled: button.dataset.enabled === 'true', permission: cachedPermission });
+    const status = watchdogNotificationStatus({
+        desktop: isDesktop,
+        enabled: button.dataset.enabled === 'true',
+        permission: cachedPermission,
+    });
     button.textContent = status.label;
     button.disabled = busy || status.disabled;
     byId('watchdog-notification-status').textContent = status.message;
@@ -36,7 +45,8 @@ export function renderWatchdogNotifications() {
 async function toggleNotifications() {
     const trigger = byId('watchdog-notifications');
     if (!isDesktop || busy) return;
-    busy = true; ++refreshId;
+    busy = true;
+    ++refreshId;
     trigger.disabled = true;
     try {
         if (trigger.dataset.enabled === 'true' && cachedPermission !== 'prompt') {
@@ -44,10 +54,20 @@ async function toggleNotifications() {
             await refreshWatchdogNotifications({ force: true });
             return;
         }
-        if (!await confirmDialog({ title: t('Enable Watchdog notifications?'), message: t('Allow macOS notifications for new matches? You will receive at most one summary per watchdog and three notifications per fetch. Historical matches and the first feed import stay silent. Watching continues while the app process is running, even with its window closed.'), confirmLabel: t('Allow notifications'), cancelLabel: t('Not now') })) return;
+        if (
+            !(await confirmDialog({
+                title: t('Enable Watchdog notifications?'),
+                message: t(
+                    'Allow macOS notifications for new matches? You will receive at most one summary per watchdog and three notifications per fetch. Historical matches and the first feed import stay silent. Watching continues while the app process is running, even with its window closed.'
+                ),
+                confirmLabel: t('Allow notifications'),
+                cancelLabel: t('Not now'),
+            }))
+        )
+            return;
         const permission = await enableWatchdogNotifications(
             () => invokeDesktop('watchdog_notification_permission', { request: true }),
-            enabled => api.setWatchdogNotifications(enabled),
+            enabled => api.setWatchdogNotifications(enabled)
         );
         await refreshWatchdogNotifications({ permission, force: true });
     } catch (error) {

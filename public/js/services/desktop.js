@@ -5,14 +5,18 @@ export const isDesktop = Boolean(native);
 export function normalizeDesktopError(error, command = t('desktop operation')) {
     if (error instanceof Error) return error;
     const message = typeof error === 'string' ? error : error?.message;
-    return new Error(typeof message === 'string' && message.trim() ? message : t('Native command {{command}} failed.', { command }));
+    return new Error(
+        typeof message === 'string' && message.trim() ? message : t('Native command {{command}} failed.', { command })
+    );
 }
 
 export function invokeDesktop(command, args = {}) {
     if (!native) return Promise.resolve();
-    return Promise.resolve().then(() => native.invoke(command, args)).catch(error => {
-        throw normalizeDesktopError(error, command);
-    });
+    return Promise.resolve()
+        .then(() => native.invoke(command, args))
+        .catch(error => {
+            throw normalizeDesktopError(error, command);
+        });
 }
 
 export function openBrowser(url) {
@@ -74,8 +78,14 @@ export function createViewerSync(send) {
             while (pending) {
                 const current = pending;
                 pending = undefined;
-                try { await send(current); } catch (error) { console.error('Article viewer failed:', error); }
+                try {
+                    await send(current);
+                } catch (error) {
+                    console.error('Article viewer failed:', error);
+                }
             }
-        } finally { running = false; }
+        } finally {
+            running = false;
+        }
     };
 }

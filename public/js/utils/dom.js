@@ -1,7 +1,15 @@
-export function show(element) { element?.classList.remove('hide'); }
-export function hide(element) { element?.classList.add('hide'); }
-export function clear(element) { element?.replaceChildren(); }
-export function text(element, value = '') { if (element) element.textContent = value == null ? '' : String(value); }
+export function show(element) {
+    element?.classList.remove('hide');
+}
+export function hide(element) {
+    element?.classList.add('hide');
+}
+export function clear(element) {
+    element?.replaceChildren();
+}
+export function text(element, value = '') {
+    if (element) element.textContent = value == null ? '' : String(value);
+}
 
 export function option(select, value, label) {
     const node = document.createElement('option');

@@ -3,11 +3,28 @@ import test from 'node:test';
 import { parseHTML } from 'linkedom';
 import { createFetcharyErrorConsole } from '../views/fetchary-errors.js';
 
-const entry = id => ({ id, timestamp: '2026-12-03T13:00:00.000Z', operation: 'extractSelector', code: 'FetcharyFetchError', url: 'https://example.test/', message: `Failure ${id}`, phase: 'http', status: 403 });
+const entry = id => ({
+    id,
+    timestamp: '2026-12-03T13:00:00.000Z',
+    operation: 'extractSelector',
+    code: 'FetcharyFetchError',
+    url: 'https://example.test/',
+    message: `Failure ${id}`,
+    phase: 'http',
+    status: 403,
+});
 function fixture(read) {
-    const { document } = parseHTML('<html><body><pre id="output">Previous output</pre><span id="count"></span><p id="status"></p><button id="refresh">Refresh</button></body></html>');
-    const elements = Object.fromEntries(['output', 'count', 'status', 'refresh'].map(id => [id, document.getElementById(id)]));
-    Object.defineProperties(elements.output, { scrollHeight: { value: 1000, writable: true }, clientHeight: { value: 200, writable: true }, scrollTop: { value: 300, writable: true } });
+    const { document } = parseHTML(
+        '<html><body><pre id="output">Previous output</pre><span id="count"></span><p id="status"></p><button id="refresh">Refresh</button></body></html>'
+    );
+    const elements = Object.fromEntries(
+        ['output', 'count', 'status', 'refresh'].map(id => [id, document.getElementById(id)])
+    );
+    Object.defineProperties(elements.output, {
+        scrollHeight: { value: 1000, writable: true },
+        clientHeight: { value: 200, writable: true },
+        scrollTop: { value: 300, writable: true },
+    });
     return { ...elements, console: createFetcharyErrorConsole({ ...elements, read }) };
 }
 
@@ -28,7 +45,11 @@ test('error console retains at most 100 entries, renders untrusted text inertly 
 
 test('inactive consoles do not request logs and failed refreshes preserve output and allow recovery', async () => {
     let calls = 0;
-    const f = fixture(() => { calls++; if (calls === 1) throw new Error('Backend unavailable'); return { errors: [], limit: 100 }; });
+    const f = fixture(() => {
+        calls++;
+        if (calls === 1) throw new Error('Backend unavailable');
+        return { errors: [], limit: 100 };
+    });
     await f.console.refresh();
     assert.equal(calls, 0);
     await f.console.setActive(true);
@@ -45,7 +66,12 @@ test('inactive consoles do not request logs and failed refreshes preserve output
 
 test('leaving the console aborts a pending request and ignores its late response', async () => {
     let finish, signal;
-    const f = fixture(value => { signal = value; return new Promise(resolve => { finish = resolve; }); });
+    const f = fixture(value => {
+        signal = value;
+        return new Promise(resolve => {
+            finish = resolve;
+        });
+    });
     const pending = f.console.setActive(true);
     await Promise.resolve();
     await f.console.setActive(false);
@@ -58,10 +84,15 @@ test('leaving the console aborts a pending request and ignores its late response
 });
 
 test('concurrent live updates coalesce into one follow-up request and disposal stops future requests', async () => {
-    let finish, calls = 0;
+    let finish,
+        calls = 0;
     const f = fixture(() => {
         calls++;
-        return calls === 1 ? new Promise(resolve => { finish = resolve; }) : Promise.resolve({ errors: [entry(2)] });
+        return calls === 1
+            ? new Promise(resolve => {
+                  finish = resolve;
+              })
+            : Promise.resolve({ errors: [entry(2)] });
     });
     const initial = f.console.setActive(true);
     await Promise.resolve();

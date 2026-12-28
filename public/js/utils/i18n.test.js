@@ -15,7 +15,9 @@ test('all translated copy keeps the interpolation variables', () => {
 });
 
 test('locale changes affect dates, counts and labels without translating reader data', () => {
-    const { document } = parseHTML('<html><body><label>Settings</label><input placeholder="Search articles…"><div></div></body></html>');
+    const { document } = parseHTML(
+        '<html><body><label>Settings</label><input placeholder="Search articles…"><div></div></body></html>'
+    );
     const translate = bindMarkup(document.body);
     const input = document.querySelector('input');
     input.value = 'Settings';
@@ -28,7 +30,10 @@ test('locale changes affect dates, counts and labels without translating reader 
     assert.equal(input.placeholder, 'Artikel suchen…');
     assert.equal(input.value, 'Settings');
     assert.equal(document.querySelector('div').textContent, 'Settings');
-    assert.equal(t('Open {{title}}', { title: '<em>{{title}} & $t(Settings)</em>' }), '„<em>{{title}} & $t(Settings)</em>“ öffnen');
+    assert.equal(
+        t('Open {{title}}', { title: '<em>{{title}} & $t(Settings)</em>' }),
+        '„<em>{{title}} & $t(Settings)</em>“ öffnen'
+    );
     assert.equal(localizeMessage('Feed URL already exists'), 'Diese Feed-URL ist bereits vorhanden.');
     assert.equal(localizeMessage('Publisher: $t(Settings)'), 'Publisher: $t(Settings)');
     assert.equal(countText('sources', 1), '1 Quelle');

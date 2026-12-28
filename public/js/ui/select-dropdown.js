@@ -40,12 +40,17 @@ function enhance(select) {
     menu.hidden = true;
 
     const labels = [...select.labels];
-    const labelState = labels.map(label => ({ label, id: label.getAttribute('id'), target: label.getAttribute('for') }));
+    const labelState = labels.map(label => ({
+        label,
+        id: label.getAttribute('id'),
+        target: label.getAttribute('for'),
+    }));
     labels.forEach((label, index) => {
         label.id ||= `${select.id}-label-${index}`;
         label.htmlFor = trigger.id;
     });
-    if (labels.length) trigger.setAttribute('aria-labelledby', [...labels.map(label => label.id), valueLabel.id].join(' '));
+    if (labels.length)
+        trigger.setAttribute('aria-labelledby', [...labels.map(label => label.id), valueLabel.id].join(' '));
     const hidden = select.hidden;
     const autofocus = select.autofocus;
     trigger.autofocus = autofocus;
@@ -59,10 +64,20 @@ function enhance(select) {
         if (trigger.getAttribute('aria-expanded') === 'true') trigger.click();
     }
     function sync() {
-        const name = select.getAttribute('aria-label') || labels.map(label => (label.querySelector('.oj-sr-only') || label).textContent.trim()).join(' ') || t('Choose option');
+        const name =
+            select.getAttribute('aria-label') ||
+            labels.map(label => (label.querySelector('.oj-sr-only') || label).textContent.trim()).join(' ') ||
+            t('Choose option');
         menu.setAttribute('aria-label', name);
         const options = [...select.options];
-        const nextKey = JSON.stringify(options.map(option => [option.value, option.textContent, option.disabled || option.parentElement.disabled, option.hidden]));
+        const nextKey = JSON.stringify(
+            options.map(option => [
+                option.value,
+                option.textContent,
+                option.disabled || option.parentElement.disabled,
+                option.hidden,
+            ])
+        );
         let focusAfterSync;
         if (optionsKey !== nextKey) {
             const focused = [...menu.children].find(item => item === document.activeElement);
@@ -88,12 +103,15 @@ function enhance(select) {
             optionsKey = nextKey;
             if (focused) {
                 const enabled = [...menu.children].filter(item => !item.disabled && !item.hidden);
-                focusAfterSync = enabled.find(item => item.dataset.ojValue === focused.dataset.ojValue) || enabled[0] || trigger;
+                focusAfterSync =
+                    enabled.find(item => item.dataset.ojValue === focused.dataset.ojValue) || enabled[0] || trigger;
             }
         }
         valueLabel.textContent = select.selectedOptions[0]?.textContent || t('Choose option');
         if (!labels.length) trigger.setAttribute('aria-label', `${name}: ${valueLabel.textContent}`);
-        [...menu.children].forEach((item, index) => item.setAttribute('aria-checked', String(index === select.selectedIndex)));
+        [...menu.children].forEach((item, index) =>
+            item.setAttribute('aria-checked', String(index === select.selectedIndex))
+        );
         if (select.disabled) close();
         trigger.disabled = select.disabled;
         focusAfterSync?.focus({ preventScroll: true });
@@ -148,14 +166,21 @@ function enhance(select) {
         select.hidden = hidden;
         select.autofocus = autofocus;
         for (const { label, id, target } of labelState) {
-            if (id === null) label.removeAttribute('id'); else label.id = id;
-            if (target === null) label.removeAttribute('for'); else label.setAttribute('for', target);
+            if (id === null) label.removeAttribute('id');
+            else label.id = id;
+            if (target === null) label.removeAttribute('for');
+            else label.setAttribute('for', target);
         }
     };
 }
 
 export function initSelectDropdowns(root = document) {
     const cleanups = [...root.querySelectorAll('select[data-oj-select-dropdown]')]
-        .filter(select => !dropdowns.has(select)).map(enhance);
-    return () => cleanups.splice(0).reverse().forEach(cleanup => cleanup());
+        .filter(select => !dropdowns.has(select))
+        .map(enhance);
+    return () =>
+        cleanups
+            .splice(0)
+            .reverse()
+            .forEach(cleanup => cleanup());
 }

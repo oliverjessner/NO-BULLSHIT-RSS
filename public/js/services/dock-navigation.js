@@ -6,7 +6,9 @@ const sections = new Set(['main', 'digest', 'rankings', 'watchdog', 'analytics',
 
 export function initDockNavigation(navigate) {
     if (!isDesktop) return () => {};
-    let disposed = false, running = false, pending = false;
+    let disposed = false,
+        running = false,
+        pending = false;
     const report = error => {
         if (!disposed) toast.error(t('Could not open Dock section: {{error}}', { error: error.message }));
     };
@@ -20,13 +22,21 @@ export function initDockNavigation(navigate) {
                 try {
                     const destination = await invokeDesktop('dock_take_request');
                     // Loading one section must not delay a later menu selection.
-                    if (!disposed && sections.has(destination)) void Promise.resolve(navigate(destination)).catch(report);
-                } catch (error) { report(error); }
+                    if (!disposed && sections.has(destination))
+                        void Promise.resolve(navigate(destination)).catch(report);
+                } catch (error) {
+                    report(error);
+                }
             }
-        } finally { running = false; }
+        } finally {
+            running = false;
+        }
     }
     window.addEventListener('nbs:dock-navigation', consume);
     // Called after frontend initialization; requests made during startup remain native.
     void consume();
-    return () => { disposed = true; window.removeEventListener('nbs:dock-navigation', consume); };
+    return () => {
+        disposed = true;
+        window.removeEventListener('nbs:dock-navigation', consume);
+    };
 }

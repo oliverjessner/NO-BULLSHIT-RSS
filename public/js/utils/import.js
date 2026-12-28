@@ -12,7 +12,10 @@ function normalizeUrl(value) {
 }
 
 export function parseArticleImportText(value, { maxUrls = MAX_ARTICLE_IMPORT_URLS } = {}) {
-    const lines = String(value || '').split(/\r?\n/u).map(line => line.trim()).filter(Boolean);
+    const lines = String(value || '')
+        .split(/\r?\n/u)
+        .map(line => line.trim())
+        .filter(Boolean);
     const urls = [];
     const seen = new Set();
     let invalid = 0;
@@ -21,10 +24,19 @@ export function parseArticleImportText(value, { maxUrls = MAX_ARTICLE_IMPORT_URL
 
     for (const line of lines) {
         const url = normalizeUrl(line);
-        if (!url) { invalid += 1; continue; }
-        if (seen.has(url)) { duplicates += 1; continue; }
+        if (!url) {
+            invalid += 1;
+            continue;
+        }
+        if (seen.has(url)) {
+            duplicates += 1;
+            continue;
+        }
         seen.add(url);
-        if (urls.length >= maxUrls) { overflow += 1; continue; }
+        if (urls.length >= maxUrls) {
+            overflow += 1;
+            continue;
+        }
         urls.push(url);
     }
 

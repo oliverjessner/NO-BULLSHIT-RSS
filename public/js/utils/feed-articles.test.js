@@ -9,21 +9,45 @@ function fixture(t) {
     const previous = globalThis.document;
     const { document } = parseHTML(html);
     globalThis.document = document;
-    t.after(() => { globalThis.document = previous; });
+    t.after(() => {
+        globalThis.document = previous;
+    });
     return {
         container: document.querySelector('#articles-list'),
         options: {
-            compact: true, cardTemplate: document.querySelector('#article-card-template'),
-            rowTemplate: document.querySelector('#article-row-template'), tableTemplate: document.querySelector('#article-table-template'),
+            compact: true,
+            cardTemplate: document.querySelector('#article-card-template'),
+            rowTemplate: document.querySelector('#article-row-template'),
+            tableTemplate: document.querySelector('#article-table-template'),
         },
     };
 }
-const article = (id, values = {}) => ({ id, feedId: 7, title: `Article ${id}`, sourceName: 'Publisher', publishedAt: '2026-12-01T10:00:00Z', teaser: 'Card summary', ...values });
+const article = (id, values = {}) => ({
+    id,
+    feedId: 7,
+    title: `Article ${id}`,
+    sourceName: 'Publisher',
+    publishedAt: '2026-12-01T10:00:00Z',
+    teaser: 'Card summary',
+    ...values,
+});
 
 test('compact Feed uses semantic table rows and preserves safe metadata, filter controls and article actions', t => {
     const { container, options } = fixture(t);
     const title = '<img src=x onerror=alert(1)> & a headline';
-    renderFeedArticles(container, [article(1, { title, bullshit: true, bullshitRules: ['Sponsored'], saved: true, topics: [{ slug: 'security', label: 'Security' }] })], { ...options, activeTopic: 'security' });
+    renderFeedArticles(
+        container,
+        [
+            article(1, {
+                title,
+                bullshit: true,
+                bullshitRules: ['Sponsored'],
+                saved: true,
+                topics: [{ slug: 'security', label: 'Security' }],
+            }),
+        ],
+        { ...options, activeTopic: 'security' }
+    );
     assert.ok(container.querySelector('table.feed-table.oj-table.oj-table-compact.oj-table-hover.oj-table-sticky'));
     assert.equal(container.querySelector('caption').textContent, 'Feed articles, newest first');
     assert.equal(container.querySelectorAll('th[scope="col"]').length, 4);
@@ -75,5 +99,6 @@ test('compact Feed handles missing metadata and disables actions for invalid art
     assert.equal(row.querySelector('time').textContent, '—');
     assert.equal(row.querySelector('.source-name').textContent, '—');
     assert.equal(row.querySelector('.feed-table-labels').children.length, 0);
-    for (const action of ['save', 'dismiss', 'external', 'filter-source']) assert.ok(row.querySelector(`[data-action="${action}"]`).disabled);
+    for (const action of ['save', 'dismiss', 'external', 'filter-source'])
+        assert.ok(row.querySelector(`[data-action="${action}"]`).disabled);
 });

@@ -7,7 +7,12 @@ import { normalizeArticleUrl } from '../utils/format.js';
 import { createViewerSync, invokeDesktop, isDesktop, openBrowser } from './desktop.js';
 
 const viewerState = { open: false, url: null, articleId: null, title: t('Article viewer'), message: '' };
-const viewerContexts = { main: dom.viewer.feed, digest: dom.viewer.digest, rankings: dom.viewer.rankings, analytics: dom.viewer.analytics };
+const viewerContexts = {
+    main: dom.viewer.feed,
+    digest: dom.viewer.digest,
+    rankings: dom.viewer.rankings,
+    analytics: dom.viewer.analytics,
+};
 let lastNativePayload;
 let nativeViewportRevision = 0;
 const syncNative = createViewerSync(async payload => {
@@ -20,7 +25,14 @@ let layoutScheduled = false;
 
 function sizeViewer(context) {
     // The three reader panes size the frame with their grid. Analytics is in page flow.
-    if (!viewerState.open || !viewerState.url || !context || context !== viewerContexts.analytics || context.panel.classList.contains('hide')) return;
+    if (
+        !viewerState.open ||
+        !viewerState.url ||
+        !context ||
+        context !== viewerContexts.analytics ||
+        context.panel.classList.contains('hide')
+    )
+        return;
     const panel = context.panel.getBoundingClientRect();
     const frame = context.frame.getBoundingClientRect();
     if (!panel.width || !frame.width) return;
@@ -31,8 +43,10 @@ function sizeViewer(context) {
     let trailing = 0;
     for (let ancestor = context.layout; ancestor; ancestor = ancestor.parentElement) {
         const outer = getComputedStyle(ancestor);
-        trailing += (parseFloat(outer.paddingBottom) || 0) + (parseFloat(outer.borderBottomWidth) || 0)
-            + (parseFloat(outer.marginBottom) || 0);
+        trailing +=
+            (parseFloat(outer.paddingBottom) || 0) +
+            (parseFloat(outer.borderBottomWidth) || 0) +
+            (parseFloat(outer.marginBottom) || 0);
     }
     const split = panel.left >= primary.right;
     // A stacked viewer follows the article list. Keep it reachable in page flow
@@ -54,30 +68,47 @@ function scheduleViewerLayout() {
         const context = viewerContexts[store.ui.activeView];
         sizeViewer(context);
         if (!isDesktop) return;
-        if (!context) { void syncNative({ url: null, bounds: null }); return; }
+        if (!context) {
+            void syncNative({ url: null, bounds: null });
+            return;
+        }
         const rect = context.frame.getBoundingClientRect();
-        const visible = viewerState.open && viewerState.url
-            && !document.querySelector('dialog[open]') && !context.panel.classList.contains('hide');
-        const x = Math.max(0, rect.left), y = Math.max(0, rect.top);
+        const visible =
+            viewerState.open &&
+            viewerState.url &&
+            !document.querySelector('dialog[open]') &&
+            !context.panel.classList.contains('hide');
+        const x = Math.max(0, rect.left),
+            y = Math.max(0, rect.top);
         const width = Math.min(window.innerWidth, rect.right) - x;
         const height = Math.min(window.innerHeight, rect.bottom) - y;
-        void syncNative(visible && width > 0 && height > 0
-            ? { url: viewerState.url, bounds: { x, y, width, height } }
-            : { url: null, bounds: null });
+        void syncNative(
+            visible && width > 0 && height > 0
+                ? { url: viewerState.url, bounds: { x, y, width, height } }
+                : { url: null, bounds: null }
+        );
     });
 }
 
 function articleById(id) {
     const normalized = Number(id);
     const active = store.ui.activeView === 'main' ? store.feed : store[store.ui.activeView];
-    return active?.articlesById?.get(normalized) || store.feed.articlesById.get(normalized)
-        || store.digest.articlesById.get(normalized) || store.rankings.articlesById.get(normalized) || null;
+    return (
+        active?.articlesById?.get(normalized) ||
+        store.feed.articlesById.get(normalized) ||
+        store.digest.articlesById.get(normalized) ||
+        store.rankings.articlesById.get(normalized) ||
+        null
+    );
 }
 
 function setActiveCards() {
     for (const card of document.querySelectorAll('[data-article-id].feed-card, [data-article-id].digest-item-card')) {
         const inActiveView = card.closest(`#view-${store.ui.activeView}`);
-        card.classList.toggle('is-active', viewerState.open && Boolean(inActiveView) && Number(card.dataset.articleId) === viewerState.articleId);
+        card.classList.toggle(
+            'is-active',
+            viewerState.open && Boolean(inActiveView) && Number(card.dataset.articleId) === viewerState.articleId
+        );
     }
 }
 
@@ -89,8 +120,11 @@ export function renderViewer() {
         context.layout.classList.toggle('is-viewer-open', visible);
         text(context.title, viewerState.title);
         if (!visible) {
-            hide(context.panel); hide(context.frame); hide(context.message);
-            context.frame.removeAttribute('src'); context.frame.removeAttribute('data-loaded-url');
+            hide(context.panel);
+            hide(context.frame);
+            hide(context.message);
+            context.frame.removeAttribute('src');
+            context.frame.removeAttribute('data-loaded-url');
             context.frame.style.removeProperty('block-size');
             continue;
         }
@@ -100,11 +134,15 @@ export function renderViewer() {
                 if (!isDesktop) context.frame.src = viewerState.url;
                 context.frame.dataset.loadedUrl = viewerState.url;
             }
-            hide(context.message); show(context.frame);
+            hide(context.message);
+            show(context.frame);
         } else {
-            context.frame.removeAttribute('src'); context.frame.removeAttribute('data-loaded-url');
+            context.frame.removeAttribute('src');
+            context.frame.removeAttribute('data-loaded-url');
             context.frame.style.removeProperty('block-size');
-            hide(context.frame); text(context.message, viewerState.message || t('No article selected.')); show(context.message);
+            hide(context.frame);
+            text(context.message, viewerState.message || t('No article selected.'));
+            show(context.message);
         }
     }
     setPressed(dom.viewer.widthOptions, option => option.dataset.viewerWidth === store.ui.viewerWidth);
@@ -124,16 +162,24 @@ export function openArticle(id) {
     renderViewer();
     // Opening the viewer can reflow the selected row out of the visible list.
     if (enteringFeed) {
-        dom.feed.list.querySelector(`[data-article-id="${viewerState.articleId}"]`)?.scrollIntoView?.({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
+        dom.feed.list
+            .querySelector(`[data-article-id="${viewerState.articleId}"]`)
+            ?.scrollIntoView?.({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
     }
 }
 
 export function openExternal(id, fallbackUrl = '') {
     const article = articleById(id);
     const url = normalizeArticleUrl(article?.url || fallbackUrl);
-    if (url) { void openBrowser(url).catch(console.error); return; }
-    viewerState.open = true; viewerState.articleId = Number(article?.id) || null; viewerState.url = null;
-    viewerState.title = article?.title || t('Untitled'); viewerState.message = t('This article has no valid URL to open externally.');
+    if (url) {
+        void openBrowser(url).catch(console.error);
+        return;
+    }
+    viewerState.open = true;
+    viewerState.articleId = Number(article?.id) || null;
+    viewerState.url = null;
+    viewerState.title = article?.title || t('Untitled');
+    viewerState.message = t('This article has no valid URL to open externally.');
     renderViewer();
 }
 
@@ -142,7 +188,9 @@ export function closeViewer() {
     renderViewer();
 }
 
-export function isViewerOpen() { return viewerState.open; }
+export function isViewerOpen() {
+    return viewerState.open;
+}
 
 export function initArticleViewer() {
     if (isDesktop) {
@@ -164,7 +212,10 @@ export function initArticleViewer() {
     }
     // Ignore our frame style writes so sizing does not trigger itself.
     new MutationObserver(scheduleViewerLayout).observe(document.body, {
-        subtree: true, childList: true, attributes: true, attributeFilter: ['open', 'class', 'hidden'],
+        subtree: true,
+        childList: true,
+        attributes: true,
+        attributeFilter: ['open', 'class', 'hidden'],
     });
     window.addEventListener('resize', () => {
         // The native safe area can change even when CSS client bounds do not.
@@ -173,11 +224,13 @@ export function initArticleViewer() {
     });
     document.addEventListener('scroll', scheduleViewerLayout, true);
     Object.values(viewerContexts).forEach(context => context.hide?.addEventListener('click', closeViewer));
-    dom.viewer.widthOptions.forEach(option => option.addEventListener('click', () => {
-        const width = ['35', '50'].includes(option.dataset.viewerWidth) ? option.dataset.viewerWidth : '50';
-        store.ui.viewerWidth = width;
-        localStorage.setItem(STORAGE_KEYS.viewerWidth, width);
-        renderViewer();
-    }));
+    dom.viewer.widthOptions.forEach(option =>
+        option.addEventListener('click', () => {
+            const width = ['35', '50'].includes(option.dataset.viewerWidth) ? option.dataset.viewerWidth : '50';
+            store.ui.viewerWidth = width;
+            localStorage.setItem(STORAGE_KEYS.viewerWidth, width);
+            renderViewer();
+        })
+    );
     renderViewer();
 }

@@ -14,7 +14,9 @@ export function bindExportMenu({ root, trigger, popover, onSelect }) {
         if (loading) close();
         trigger.disabled = loading;
         trigger.setAttribute('aria-disabled', String(loading));
-        formatButtons.forEach(button => { button.disabled = loading; });
+        formatButtons.forEach(button => {
+            button.disabled = loading;
+        });
         if (label) label.textContent = loading ? t('Exporting…') : t('Export');
     }
 
@@ -24,8 +26,11 @@ export function bindExportMenu({ root, trigger, popover, onSelect }) {
         event.preventDefault();
         close();
         setLoading(true);
-        try { await onSelect(option.dataset.exportFormat); }
-        finally { setLoading(false); }
+        try {
+            await onSelect(option.dataset.exportFormat);
+        } finally {
+            setLoading(false);
+        }
     });
 
     return Object.freeze({ close, setLoading });

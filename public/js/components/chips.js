@@ -1,12 +1,14 @@
 import { t } from '../i18n.js';
 export function createTopicChip(topic, { digest = false, activeSlug = '' } = {}) {
-    const slug = String(topic?.slug || '').trim().toLowerCase();
+    const slug = String(topic?.slug || '')
+        .trim()
+        .toLowerCase();
     const label = String(topic?.label || slug || 'topic');
     const chip = document.createElement('button');
     chip.type = 'button';
     chip.className = digest ? 'digest-topic-chip oj-tag' : 'article-topic-chip oj-tag';
     chip.textContent = label;
-    chip.title = topic?.score == null ? (slug || label) : `${label} (${Number(topic.score || 0).toFixed(2)})`;
+    chip.title = topic?.score == null ? slug || label : `${label} (${Number(topic.score || 0).toFixed(2)})`;
     chip.dataset.action = 'filter-topic';
     if (slug) {
         chip.dataset.topicSlug = slug;
@@ -19,7 +21,10 @@ export function createTopicChip(topic, { digest = false, activeSlug = '' } = {})
     return chip;
 }
 
-export function createSourceChip({ name = t('Unknown source'), logo = '', feedId = null } = {}, { digest = true } = {}) {
+export function createSourceChip(
+    { name = t('Unknown source'), logo = '', feedId = null } = {},
+    { digest = true } = {}
+) {
     const chip = document.createElement('button');
     chip.type = 'button';
     chip.className = digest
@@ -47,7 +52,9 @@ export function collectTopics(items) {
     const topics = new Map();
     for (const item of Array.isArray(items) ? items : []) {
         for (const topic of Array.isArray(item?.topics) ? item.topics : []) {
-            const slug = String(topic?.slug || '').trim().toLowerCase();
+            const slug = String(topic?.slug || '')
+                .trim()
+                .toLowerCase();
             const label = String(topic?.label || slug).trim();
             const key = slug || label.toLowerCase();
             const score = Number(topic?.score || 0);

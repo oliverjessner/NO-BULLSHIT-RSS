@@ -22,7 +22,8 @@ export const api = Object.freeze({
     updateWatchdog: (id, body) => apiFetch(`/api/watchdogs/${id}`, json('PATCH', body)),
     deleteWatchdog: id => apiFetch(`/api/watchdogs/${id}`, { method: 'DELETE' }),
     watchdogMatches: params => apiFetch(`/api/watchdogs/matches?${params}`),
-    markAllWatchdogMatchesRead: (params, throughId) => apiFetch(`/api/watchdogs/matches/mark-all-read?${params}`, json('POST', { throughId })),
+    markAllWatchdogMatchesRead: (params, throughId) =>
+        apiFetch(`/api/watchdogs/matches/mark-all-read?${params}`, json('POST', { throughId })),
     watchdogExport: params => apiFetch(`/api/watchdogs/export?${params}`),
     watchdogMatch: id => apiFetch(`/api/watchdogs/matches/${id}`),
     updateWatchdogMatch: (id, body) => apiFetch(`/api/watchdogs/matches/${id}`, json('PATCH', body)),
@@ -39,7 +40,8 @@ export const api = Object.freeze({
     deleteList: id => apiFetch(`/api/lists/${id}`, { method: 'DELETE' }),
     articleLists: ids => apiFetch('/api/articles/lists/bulk', json('POST', { articleIds: ids })),
     addToList: (listId, ids) => apiFetch(`/api/lists/${listId}/items/bulk`, json('POST', { articleIds: ids })),
-    removeFromList: (listId, ids) => apiFetch(`/api/lists/${listId}/items/bulk-delete`, json('POST', { articleIds: ids })),
+    removeFromList: (listId, ids) =>
+        apiFetch(`/api/lists/${listId}/items/bulk-delete`, json('POST', { articleIds: ids })),
     topics: () => apiFetch('/api/topics'),
     topicRules: () => apiFetch('/api/topics/rules'),
     createTopic: body => apiFetch('/api/topics', json('POST', body)),
@@ -57,18 +59,27 @@ export const api = Object.freeze({
     importArticles: urls => apiFetch('/api/articles/import', json('POST', { urls })),
     articleStats: () => apiFetch('/api/articles/stats'),
     statistics: signal => apiFetch('/api/articles/statistics', { signal }),
-    analytics: (section, params, signal) => apiFetch(`/api/analytics/${section}?${new URLSearchParams(params)}`, { signal }),
-    analyticsHistory: (params, signal) => apiFetch(`/api/analytics/most-read/history?${new URLSearchParams(params)}`, { signal }),
+    analytics: (section, params, signal) =>
+        apiFetch(`/api/analytics/${section}?${new URLSearchParams(params)}`, { signal }),
+    analyticsHistory: (params, signal) =>
+        apiFetch(`/api/analytics/most-read/history?${new URLSearchParams(params)}`, { signal }),
     analyticsFilters: signal => apiFetch('/api/analytics/filters', { signal }),
     dismissArticle: (id, dismissed) => apiFetch(`/api/articles/${id}/dismissed`, json('PATCH', { dismissed })),
     digest: (range, signal) => apiFetch(`/api/articles/digest?${new URLSearchParams({ variant: range })}`, { signal }),
     rankings: (medium = 'golem', signal) => apiFetch(`/api/rankings?${new URLSearchParams({ medium })}`, { signal }),
-    topArticles: ({ medium = 'all', limit = 40, cursor, signal } = {}) => apiFetch(`/api/rankings/top?${new URLSearchParams({ medium, limit: String(limit), ...(cursor ? { cursor } : {}) })}`, { signal }),
+    topArticles: ({ medium = 'all', limit = 40, cursor, signal } = {}) =>
+        apiFetch(
+            `/api/rankings/top?${new URLSearchParams({ medium, limit: String(limit), ...(cursor ? { cursor } : {}) })}`,
+            { signal }
+        ),
     refreshRankings: (medium = 'golem') => apiFetch('/api/rankings/refresh', json('POST', { medium })),
-    markDigested: (ids, variant = 'day') => apiFetch('/api/articles/digest/state', json('POST', { articleIds: ids, variant, completed: true })),
-    restoreDigested: (ids, variant = 'day') => apiFetch('/api/articles/digest/state', json('POST', { articleIds: ids, variant, completed: false })),
+    markDigested: (ids, variant = 'day') =>
+        apiFetch('/api/articles/digest/state', json('POST', { articleIds: ids, variant, completed: true })),
+    restoreDigested: (ids, variant = 'day') =>
+        apiFetch('/api/articles/digest/state', json('POST', { articleIds: ids, variant, completed: false })),
     digestSettings: () => apiFetch('/api/digest-settings'),
-    setFeedExcluded: (id, excluded) => apiFetch(`/api/digest-settings/excluded-feeds/${id}`, json('PATCH', { excluded })),
+    setFeedExcluded: (id, excluded) =>
+        apiFetch(`/api/digest-settings/excluded-feeds/${id}`, json('PATCH', { excluded })),
     fetchStatus: () => apiFetch('/api/fetch/status'),
     runFetch: () => apiFetch('/api/fetch/run', { method: 'POST' }),
 });

@@ -23,7 +23,9 @@ export function createArticleCard(article, template, activeTopic = '') {
         const chip = document.createElement('span');
         chip.className = 'article-bullshit-chip oj-badge oj-badge-danger';
         chip.textContent = 'Bullshit';
-        const reasons = ruleNames.length ? t('Matched rules:\n- {{rules}}', { rules: ruleNames.join('\n- ') }) : t('Matched by a bullshit rule');
+        const reasons = ruleNames.length
+            ? t('Matched rules:\n- {{rules}}', { rules: ruleNames.join('\n- ') })
+            : t('Matched by a bullshit rule');
         chip.title = reasons;
         chip.setAttribute('aria-label', reasons.replace(/\n/g, ' '));
         fragment.querySelector('.meta').appendChild(chip);
@@ -39,8 +41,10 @@ export function createArticleCard(article, template, activeTopic = '') {
     if (article?.feedId) source.dataset.feedId = String(article.feedId);
     source.disabled = !article?.feedId && !article?.sourceName;
     source.classList.toggle('is-clickable', !source.disabled);
-    if (article?.sourceLogoDataUrl) { sourceLogo.src = article.sourceLogoDataUrl; show(sourceLogo); }
-    else hide(sourceLogo);
+    if (article?.sourceLogoDataUrl) {
+        sourceLogo.src = article.sourceLogoDataUrl;
+        show(sourceLogo);
+    } else hide(sourceLogo);
 
     const title = fragment.querySelector('.article-title-button');
     (title.querySelector('.feed-table-title-text') || title).textContent = article?.title || t('Untitled');
@@ -57,7 +61,9 @@ export function createArticleCard(article, template, activeTopic = '') {
     }
 
     const actions = [
-        ['.article-save-btn', 'save'], ['.article-dismiss-btn', 'dismiss'], ['.btn-open-external', 'external'],
+        ['.article-save-btn', 'save'],
+        ['.article-dismiss-btn', 'dismiss'],
+        ['.btn-open-external', 'external'],
     ];
     for (const [selector, action] of actions) {
         const button = fragment.querySelector(selector);
@@ -71,12 +77,20 @@ export function createArticleCard(article, template, activeTopic = '') {
     saveIcon.className = `${article?.saved ? 'fa-solid' : 'fa-regular'} fa-bookmark`;
     saveIcon.setAttribute('aria-hidden', 'true');
     save.replaceChildren(saveIcon);
-    if (!card.classList.contains('feed-table-row')) save.appendChild(document.createTextNode(article?.saved ? t(' Saved') : t(' Save')));
-    save.setAttribute('aria-label', t(article?.saved ? 'Manage lists for {{title}}' : 'Save {{title}} to a list', { title: article?.title || t('article') }));
+    if (!card.classList.contains('feed-table-row'))
+        save.appendChild(document.createTextNode(article?.saved ? t(' Saved') : t(' Save')));
+    save.setAttribute(
+        'aria-label',
+        t(article?.saved ? 'Manage lists for {{title}}' : 'Save {{title}} to a list', {
+            title: article?.title || t('article'),
+        })
+    );
     save.title = save.getAttribute('aria-label');
     const dismiss = fragment.querySelector('.article-dismiss-btn');
     dismiss.setAttribute('aria-label', t('Dismiss {{title}}', { title: article?.title || t('article') }));
     dismiss.title = dismiss.getAttribute('aria-label');
-    fragment.querySelector('.btn-open-external').setAttribute('aria-label', t('Open {{title}} externally', { title: article?.title || t('article') }));
+    fragment
+        .querySelector('.btn-open-external')
+        .setAttribute('aria-label', t('Open {{title}} externally', { title: article?.title || t('article') }));
     return fragment;
 }

@@ -5,7 +5,9 @@ import { toast } from './toast.js';
 
 export function initAbout(identity) {
     let modalLanguage;
-    let modal, pending, disposed = false;
+    let modal,
+        pending,
+        disposed = false;
     const report = error => toast.error(t('Could not open About: {{error}}', { error: error?.message || error }));
 
     async function open(trigger = document.activeElement) {
@@ -16,33 +18,44 @@ export function initAbout(identity) {
                 modal = null;
             }
             if (!modal) {
-                pending ||= (identity.version ? Promise.resolve(identity) : getAppMetadata()).then(metadata => {
-                    if (disposed) return;
-                    modalLanguage = language();
-                    modal = createAboutModal({
-                        ...metadata,
-                        logo: identity.logo,
-                        language: modalLanguage,
-                        description: t('A local RSS reader for news, digests and Watchdog alerts.'),
-                        author: 'Oliver Jessner',
-                        license: 'MIT',
-                        website: 'https://oliverjessner.at/NO-BULLSHIT-RSS',
-                        sourceCode: 'https://github.com/oliverjessner/NO-BULLSHIT-RSS',
-                        accent: getComputedStyle(document.documentElement).getPropertyValue('--oj-accent').trim(),
-                        onOpenExternal: openBrowser,
+                pending ||= (identity.version ? Promise.resolve(identity) : getAppMetadata())
+                    .then(metadata => {
+                        if (disposed) return;
+                        modalLanguage = language();
+                        modal = createAboutModal({
+                            ...metadata,
+                            logo: identity.logo,
+                            language: modalLanguage,
+                            description: t('A local RSS reader for news, digests and Watchdog alerts.'),
+                            author: 'Oliver Jessner',
+                            license: 'MIT',
+                            website: 'https://oliverjessner.at/NO-BULLSHIT-RSS',
+                            sourceCode: 'https://github.com/oliverjessner/NO-BULLSHIT-RSS',
+                            accent: getComputedStyle(document.documentElement).getPropertyValue('--oj-accent').trim(),
+                            onOpenExternal: openBrowser,
+                        });
+                        modal.node.addEventListener('oj:openerror', () =>
+                            toast.error(t('Could not open the link in your browser.'))
+                        );
+                        document.body.append(modal.node);
+                    })
+                    .finally(() => {
+                        pending = null;
                     });
-                    modal.node.addEventListener('oj:openerror', () => toast.error(t('Could not open the link in your browser.')));
-                    document.body.append(modal.node);
-                }).finally(() => { pending = null; });
                 await pending;
             }
             if (!disposed) modal.open(trigger);
-        } catch (error) { report(error); }
+        } catch (error) {
+            report(error);
+        }
     }
 
     async function consumeNativeRequest() {
-        try { if (await invokeDesktop('about_take_request')) await open(); }
-        catch (error) { report(error); }
+        try {
+            if (await invokeDesktop('about_take_request')) await open();
+        } catch (error) {
+            report(error);
+        }
     }
     if (isDesktop) {
         window.addEventListener('nbs:about', consumeNativeRequest);
@@ -52,7 +65,8 @@ export function initAbout(identity) {
     function dispose() {
         disposed = true;
         window.removeEventListener('nbs:about', consumeNativeRequest);
-        modal?.dispose(); modal?.node.remove();
+        modal?.dispose();
+        modal?.node.remove();
     }
     return { open, dispose };
 }

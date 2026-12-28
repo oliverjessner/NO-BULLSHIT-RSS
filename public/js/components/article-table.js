@@ -1,5 +1,10 @@
 import { t } from '../i18n.js';
-export function createArticleTable({ template = document.getElementById('article-table-template'), label = t('Feed articles'), caption = t('Feed articles, newest first'), sticky = false } = {}) {
+export function createArticleTable({
+    template = document.getElementById('article-table-template'),
+    label = t('Feed articles'),
+    caption = t('Feed articles, newest first'),
+    sticky = false,
+} = {}) {
     const region = template.content.firstElementChild.cloneNode(true);
     if (sticky) {
         // The surrounding results region owns both scroll axes and the tab stop.
@@ -13,7 +18,14 @@ export function createArticleTable({ template = document.getElementById('article
 }
 
 export function handleArticleTableKeydown(event) {
-    if (!event.target.matches('.feed-table-container, .reader-scroll') || event.metaKey || event.ctrlKey || event.altKey || !['ArrowLeft', 'ArrowRight'].includes(event.key)) return;
+    if (
+        !event.target.matches('.feed-table-container, .reader-scroll') ||
+        event.metaKey ||
+        event.ctrlKey ||
+        event.altKey ||
+        !['ArrowLeft', 'ArrowRight'].includes(event.key)
+    )
+        return;
     event.preventDefault();
     event.target.scrollBy({ left: event.key === 'ArrowRight' ? 100 : -100, behavior: 'instant' });
 }

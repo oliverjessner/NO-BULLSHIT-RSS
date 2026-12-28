@@ -33,7 +33,9 @@ function localTime(value) {
 }
 
 function singleLine(value, fallback = '') {
-    return String(value || fallback).replace(/\s+/g, ' ').trim();
+    return String(value || fallback)
+        .replace(/\s+/g, ' ')
+        .trim();
 }
 
 function textValue(value, fallback = '') {
@@ -58,7 +60,9 @@ function articleForExport(article) {
         publishedAt: article?.publishedAt || null,
         topics: topicLabels(article?.topics),
         bullshit: Boolean(article?.bullshit),
-        bullshitRules: (Array.isArray(article?.bullshitRules) ? article.bullshitRules : []).map(rule => singleLine(rule)).filter(Boolean),
+        bullshitRules: (Array.isArray(article?.bullshitRules) ? article.bullshitRules : [])
+            .map(rule => singleLine(rule))
+            .filter(Boolean),
     };
 }
 
@@ -136,7 +140,13 @@ function feedMarkdown(articles, filters, filterLabels, exportedAt) {
     const lines = [filters.watchdog ? '# Watchdog Export' : '# Feed Export', '', `Exported: ${localDate(exportedAt)}`];
     if (filters.watchdog) {
         const selection = filters.watchdog;
-        lines.push(`Watchdog: ${singleLine(selection.name || 'All')}`, `Status: ${selection.status}`, `Archive: ${selection.archived ? 'yes' : 'no'}`, `Time range: ${selection.range}`, `As of: ${selection.asOf}`);
+        lines.push(
+            `Watchdog: ${singleLine(selection.name || 'All')}`,
+            `Status: ${selection.status}`,
+            `Archive: ${selection.archived ? 'yes' : 'no'}`,
+            `Time range: ${selection.range}`,
+            `As of: ${selection.asOf}`
+        );
     }
     if (filters.query) lines.push(`Search: ${singleLine(filters.query)}`);
     if (filters.topic) lines.push(`Topic: ${singleLine(filterLabels.topic || filters.topic)}`);
@@ -146,7 +156,13 @@ function feedMarkdown(articles, filters, filterLabels, exportedAt) {
     if (filters.bullshit) lines.push(`Bullshit: ${singleLine(filters.bullshit)}`);
 
     for (const article of articles) {
-        lines.push('', `## ${singleLine(article.title)}`, '', `Source: ${singleLine(article.sourceName)}`, `Published: ${localDateTime(article.publishedAt)}`);
+        lines.push(
+            '',
+            `## ${singleLine(article.title)}`,
+            '',
+            `Source: ${singleLine(article.sourceName)}`,
+            `Published: ${localDateTime(article.publishedAt)}`
+        );
         if (article.topics.length) lines.push(`Topics: ${article.topics.join(', ')}`);
         if (article.url) lines.push('', article.url);
     }
@@ -156,7 +172,13 @@ function feedMarkdown(articles, filters, filterLabels, exportedAt) {
 function feedCsv(articles) {
     return `${csv([
         ['title', 'url', 'source', 'published_at', 'topics'],
-        ...articles.map(article => [article.title, article.url, article.sourceName, article.publishedAt || '', article.topics.join(', ')]),
+        ...articles.map(article => [
+            article.title,
+            article.url,
+            article.sourceName,
+            article.publishedAt || '',
+            article.topics.join(', '),
+        ]),
     ])}\r\n`;
 }
 
@@ -165,7 +187,10 @@ function linkList(articles) {
     return links.length ? `${links.join('\n')}\n` : '';
 }
 
-export function createFeedExport(format, { articles = [], filters = {}, filterLabels = {}, exportedAt = new Date() } = {}) {
+export function createFeedExport(
+    format,
+    { articles = [], filters = {}, filterLabels = {}, exportedAt = new Date() } = {}
+) {
     const config = exportConfig(format);
     const normalizedArticles = articles.map(articleForExport);
     const normalizedFilters = {
@@ -179,7 +204,8 @@ export function createFeedExport(format, { articles = [], filters = {}, filterLa
     };
     let content;
     if (format === 'markdown') content = feedMarkdown(normalizedArticles, normalizedFilters, filterLabels, exportedAt);
-    else if (format === 'json') content = `${JSON.stringify({ exportedAt: new Date(exportedAt).toISOString(), filters: normalizedFilters, articles: normalizedArticles }, null, 2)}\n`;
+    else if (format === 'json')
+        content = `${JSON.stringify({ exportedAt: new Date(exportedAt).toISOString(), filters: normalizedFilters, articles: normalizedArticles }, null, 2)}\n`;
     else if (format === 'csv') content = feedCsv(normalizedArticles);
     else content = linkList(normalizedArticles);
 
@@ -203,7 +229,7 @@ function digestStories(clusters) {
         const items = Array.isArray(cluster?.items) ? cluster.items : [];
         const representative = cluster?.representative || items[0] || {};
         const sources = new Set(items.map(item => singleLine(item?.sourceName, 'Unknown source')));
-        const topics = topicLabels(items.flatMap(item => Array.isArray(item?.topics) ? item.topics : []));
+        const topics = topicLabels(items.flatMap(item => (Array.isArray(item?.topics) ? item.topics : [])));
         return {
             title: textValue(cluster?.clusterTitle || representative?.title, 'Untitled'),
             topics,
@@ -217,7 +243,11 @@ function digestStories(clusters) {
 function digestMarkdown(variant, stories, exportedAt) {
     const labels = { day: 'Daily', week: 'Weekly', month: 'Monthly' };
     const totalArticles = stories.reduce((sum, story) => sum + story.articles.length, 0);
-    const lines = [`# ${labels[variant] || labels.day} Digest – ${localDate(exportedAt)}`, '', `${stories.length} stories · ${totalArticles} sources`];
+    const lines = [
+        `# ${labels[variant] || labels.day} Digest – ${localDate(exportedAt)}`,
+        '',
+        `${stories.length} stories · ${totalArticles} sources`,
+    ];
     for (const story of stories) {
         lines.push('', `## ${singleLine(story.title)}`, '', `Sources: ${story.sourceCount}`);
         if (story.topics.length) lines.push(`Topics: ${story.topics.join(', ')}`);
@@ -231,10 +261,21 @@ function digestMarkdown(variant, stories, exportedAt) {
 }
 
 function digestCsv(stories) {
-    const rows = [['story_title', 'story_index', 'story_sources', 'article_title', 'source', 'url', 'published_at', 'topics']];
+    const rows = [
+        ['story_title', 'story_index', 'story_sources', 'article_title', 'source', 'url', 'published_at', 'topics'],
+    ];
     stories.forEach((story, index) => {
         story.articles.forEach(article => {
-            rows.push([story.title, index + 1, story.sourceCount, article.title, article.sourceName, article.url, article.publishedAt || '', article.topics.join(', ')]);
+            rows.push([
+                story.title,
+                index + 1,
+                story.sourceCount,
+                article.title,
+                article.sourceName,
+                article.url,
+                article.publishedAt || '',
+                article.topics.join(', '),
+            ]);
         });
     });
     return `${csv(rows)}\r\n`;
@@ -246,7 +287,8 @@ export function createDigestExport(format, { variant = 'day', clusters = [], exp
     const stories = digestStories(clusters);
     let content;
     if (format === 'markdown') content = digestMarkdown(normalizedVariant, stories, exportedAt);
-    else if (format === 'json') content = `${JSON.stringify({ variant: normalizedVariant, exportedAt: new Date(exportedAt).toISOString(), stories }, null, 2)}\n`;
+    else if (format === 'json')
+        content = `${JSON.stringify({ variant: normalizedVariant, exportedAt: new Date(exportedAt).toISOString(), stories }, null, 2)}\n`;
     else if (format === 'csv') content = digestCsv(stories);
     else content = linkList(stories.flatMap(story => story.articles));
     return {

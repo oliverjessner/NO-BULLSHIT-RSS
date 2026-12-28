@@ -17,14 +17,29 @@
                 <span>NO BULLSHIT RSS</span>
             </a>
             <nav class="oj-sidebar-nav" aria-label="Main views">
-                <a class="nav-link oj-nav-link is-active" href="#main" data-view="main" aria-current="page"><i class="fa-solid fa-rss" aria-hidden="true"></i><span>Feed</span></a>
-                <a class="nav-link oj-nav-link" href="#digest" data-view="digest"><i class="fa-solid fa-newspaper" aria-hidden="true"></i><span>Digest</span></a>
-                <a class="nav-link oj-nav-link" href="#rankings" data-view="rankings"><i class="fa-solid fa-ranking-star" aria-hidden="true"></i><span>Most read</span></a>
-                <a class="nav-link oj-nav-link" href="#watchdog" data-view="watchdog"><i class="fa-solid fa-binoculars" aria-hidden="true"></i><span>Watchdog</span><span id="watchdog-nav-badge" class="watchdog-nav-badge oj-badge oj-badge-accent" hidden>0</span></a>
-                <a class="nav-link oj-nav-link" href="#analytics" data-view="analytics"><i class="fa-solid fa-chart-line" aria-hidden="true"></i><span>Analytics</span></a>
+                <a class="nav-link oj-nav-link is-active" href="#main" data-view="main" aria-current="page"
+                    ><i class="fa-solid fa-rss" aria-hidden="true"></i><span>Feed</span></a
+                >
+                <a class="nav-link oj-nav-link" href="#digest" data-view="digest"
+                    ><i class="fa-solid fa-newspaper" aria-hidden="true"></i><span>Digest</span></a
+                >
+                <a class="nav-link oj-nav-link" href="#rankings" data-view="rankings"
+                    ><i class="fa-solid fa-ranking-star" aria-hidden="true"></i><span>Most read</span></a
+                >
+                <a class="nav-link oj-nav-link" href="#watchdog" data-view="watchdog"
+                    ><i class="fa-solid fa-binoculars" aria-hidden="true"></i><span>Watchdog</span
+                    ><span id="watchdog-nav-badge" class="watchdog-nav-badge oj-badge oj-badge-accent" hidden
+                        >0</span
+                    ></a
+                >
+                <a class="nav-link oj-nav-link" href="#analytics" data-view="analytics"
+                    ><i class="fa-solid fa-chart-line" aria-hidden="true"></i><span>Analytics</span></a
+                >
             </nav>
             <div class="oj-sidebar-footer">
-                <a class="nav-link oj-nav-link" href="#settings" data-view="settings"><i class="fa-solid fa-gear" aria-hidden="true"></i><span>Settings</span></a>
+                <a class="nav-link oj-nav-link" href="#settings" data-view="settings"
+                    ><i class="fa-solid fa-gear" aria-hidden="true"></i><span>Settings</span></a
+                >
                 <button class="oj-nav-link" type="button" data-oj-sidebar-toggle>
                     <i class="fa-solid fa-angles-left" aria-hidden="true"></i>
                     <span class="oj-sidebar-collapse-label">Collapse sidebar</span>
@@ -45,15 +60,60 @@
                             <p id="feed-count" class="feed-count" aria-live="polite">Loading…</p>
                             <div class="feed-heading-actions">
                                 <div id="feed-export-menu" class="bulk-actions-menu oj-dropdown" data-oj-dropdown>
-                                    <button id="feed-export-trigger" class="bulk-actions-trigger oj-icon-button" type="button" data-oj-dropdown-trigger aria-label="Feed actions" data-oj-tooltip="Actions"><i class="fa-solid fa-ellipsis" aria-hidden="true"></i></button>
-                                    <div id="feed-export-popover" class="bulk-actions-popover export-popover oj-menu" data-oj-dropdown-menu role="menu" aria-label="Article actions" hidden>
-                                        <button id="feed-import-trigger" class="oj-menu-item" type="button" role="menuitem">Import articles</button>
+                                    <button
+                                        id="feed-export-trigger"
+                                        class="bulk-actions-trigger oj-icon-button"
+                                        type="button"
+                                        data-oj-dropdown-trigger
+                                        aria-label="Feed actions"
+                                        data-oj-tooltip="Actions"
+                                        ><i class="fa-solid fa-ellipsis" aria-hidden="true"></i
+                                    ></button>
+                                    <div
+                                        id="feed-export-popover"
+                                        class="bulk-actions-popover export-popover oj-menu"
+                                        data-oj-dropdown-menu
+                                        role="menu"
+                                        aria-label="Article actions"
+                                        hidden
+                                    >
+                                        <button
+                                            id="feed-import-trigger"
+                                            class="oj-menu-item"
+                                            type="button"
+                                            role="menuitem"
+                                            >Import articles</button
+                                        >
                                         <div class="action-menu-divider oj-menu-divider" role="presentation"></div>
                                         <p class="export-popover-title oj-heading-3">Export</p>
-                                        <button class="oj-menu-item" type="button" role="menuitem" data-export-format="markdown">Markdown</button>
-                                        <button class="oj-menu-item" type="button" role="menuitem" data-export-format="json">JSON</button>
-                                        <button class="oj-menu-item" type="button" role="menuitem" data-export-format="csv">CSV</button>
-                                        <button class="oj-menu-item" type="button" role="menuitem" data-export-format="links">Link list</button>
+                                        <button
+                                            class="oj-menu-item"
+                                            type="button"
+                                            role="menuitem"
+                                            data-export-format="markdown"
+                                            >Markdown</button
+                                        >
+                                        <button
+                                            class="oj-menu-item"
+                                            type="button"
+                                            role="menuitem"
+                                            data-export-format="json"
+                                            >JSON</button
+                                        >
+                                        <button
+                                            class="oj-menu-item"
+                                            type="button"
+                                            role="menuitem"
+                                            data-export-format="csv"
+                                            >CSV</button
+                                        >
+                                        <button
+                                            class="oj-menu-item"
+                                            type="button"
+                                            role="menuitem"
+                                            data-export-format="links"
+                                            >Link list</button
+                                        >
                                     </div>
                                 </div>
                             </div>
@@ -61,7 +121,12 @@
                     </div>
                     <div class="toolbar-actions">
                         <label class="oj-sr-only" for="search-input">Search articles</label>
-                        <input id="search-input" class="search-input oj-input" type="search" placeholder="Search articles…" />
+                        <input
+                            id="search-input"
+                            class="search-input oj-input"
+                            type="search"
+                            placeholder="Search articles…"
+                        />
                         <select id="filter-topic" data-oj-select-dropdown aria-label="Filter by topic">
                             <option value="">Topic: All</option>
                             <option value=":none">Topic: None</option>
@@ -80,7 +145,14 @@
                         <div id="toggle-layout" class="view-toggle" role="group" aria-label="Feed layout">
                             <span class="layout-option-label" data-layout="list">Compact</span>
                             <label class="oj-switch">
-                                <input id="feed-layout-switch" type="checkbox" role="switch" aria-label="Feed cards" aria-controls="articles-list" checked />
+                                <input
+                                    id="feed-layout-switch"
+                                    type="checkbox"
+                                    role="switch"
+                                    aria-label="Feed cards"
+                                    aria-controls="articles-list"
+                                    checked
+                                />
                                 <span class="oj-switch-track" aria-hidden="true"></span>
                                 <span class="layout-option-label is-active" data-layout="cards">Cards</span>
                             </label>
@@ -88,18 +160,29 @@
                     </div>
                     <div id="active-filter-row" class="active-filter-row hide">
                         <div id="active-filter-chips" class="active-filter-chips" aria-label="Active filters"></div>
-                        <button id="run-fetch" class="clear-filters oj-button oj-button-danger" type="button">Clear filters</button>
+                        <button id="run-fetch" class="clear-filters oj-button oj-button-danger" type="button"
+                            >Clear filters</button
+                        >
                     </div>
                 </div>
                 <div id="dashboard-layout" class="dashboard-layout">
-                    <div class="dashboard-primary articles-scroll reader-scroll oj-scroll-area" role="region" aria-label="Feed articles" tabindex="0">
+                    <div
+                        class="dashboard-primary articles-scroll reader-scroll oj-scroll-area"
+                        role="region"
+                        aria-label="Feed articles"
+                        tabindex="0"
+                    >
                         <div id="loading-row" class="loading-row hide">
                             <span class="oj-spinner" aria-hidden="true"></span>
                             <span role="status">Loading articles…</span>
                         </div>
                         <h2 id="articles-state" class="state oj-status">Loading…</h2>
                         <div id="articles-list" class="cards"></div>
-                        <button id="articles-load-more" class="articles-load-more oj-button oj-button-ghost hide" type="button">
+                        <button
+                            id="articles-load-more"
+                            class="articles-load-more oj-button oj-button-ghost hide"
+                            type="button"
+                        >
                             Load more
                         </button>
                     </div>
@@ -130,7 +213,12 @@
                                         50%
                                     </button>
                                 </div>
-                                <button id="article-viewer-hide" class="btn ghost oj-button oj-button-ghost" type="button">Hide</button>
+                                <button
+                                    id="article-viewer-hide"
+                                    class="btn ghost oj-button oj-button-ghost"
+                                    type="button"
+                                    >Hide</button
+                                >
                             </div>
                         </div>
                         <p id="article-viewer-message" class="article-viewer-message hide"></p>
@@ -206,28 +294,68 @@
                                 </button>
                             </div>
                             <div id="digest-bulk-menu" class="bulk-actions-menu oj-dropdown" data-oj-dropdown>
-                                <button id="digest-export-trigger" class="bulk-actions-trigger oj-icon-button" type="button" data-oj-dropdown-trigger aria-label="Digest actions" data-oj-tooltip="Actions"><i class="fa-solid fa-ellipsis" aria-hidden="true"></i></button>
-                                <div id="digest-export-popover" class="bulk-actions-popover export-popover oj-menu" data-oj-dropdown-menu role="menu" aria-label="Article actions" hidden>
-                                    <button id="digest-mark-all" class="oj-menu-item" type="button" role="menuitem">Mark visible as digested</button>
+                                <button
+                                    id="digest-export-trigger"
+                                    class="bulk-actions-trigger oj-icon-button"
+                                    type="button"
+                                    data-oj-dropdown-trigger
+                                    aria-label="Digest actions"
+                                    data-oj-tooltip="Actions"
+                                    ><i class="fa-solid fa-ellipsis" aria-hidden="true"></i
+                                ></button>
+                                <div
+                                    id="digest-export-popover"
+                                    class="bulk-actions-popover export-popover oj-menu"
+                                    data-oj-dropdown-menu
+                                    role="menu"
+                                    aria-label="Article actions"
+                                    hidden
+                                >
+                                    <button id="digest-mark-all" class="oj-menu-item" type="button" role="menuitem"
+                                        >Mark visible as digested</button
+                                    >
                                     <div class="action-menu-divider oj-menu-divider" role="presentation"></div>
                                     <p class="export-popover-title oj-heading-3">Export</p>
-                                    <button class="oj-menu-item" type="button" role="menuitem" data-export-format="markdown">Markdown</button>
-                                    <button class="oj-menu-item" type="button" role="menuitem" data-export-format="json">JSON</button>
-                                    <button class="oj-menu-item" type="button" role="menuitem" data-export-format="csv">CSV</button>
-                                    <button class="oj-menu-item" type="button" role="menuitem" data-export-format="links">Link list</button>
+                                    <button
+                                        class="oj-menu-item"
+                                        type="button"
+                                        role="menuitem"
+                                        data-export-format="markdown"
+                                        >Markdown</button
+                                    >
+                                    <button class="oj-menu-item" type="button" role="menuitem" data-export-format="json"
+                                        >JSON</button
+                                    >
+                                    <button class="oj-menu-item" type="button" role="menuitem" data-export-format="csv"
+                                        >CSV</button
+                                    >
+                                    <button
+                                        class="oj-menu-item"
+                                        type="button"
+                                        role="menuitem"
+                                        data-export-format="links"
+                                        >Link list</button
+                                    >
                                 </div>
                             </div>
                         </div>
                     </div>
 
                     <div id="digest-layout" class="dashboard-layout digest-layout">
-                        <div class="dashboard-primary digest-scroll reader-scroll oj-scroll-area" role="region" aria-label="Digest" tabindex="0">
+                        <div
+                            class="dashboard-primary digest-scroll reader-scroll oj-scroll-area"
+                            role="region"
+                            aria-label="Digest"
+                            tabindex="0"
+                        >
                             <h2 id="digest-state" class="state oj-status">Loading…</h2>
                             <div id="digest-list" class="digest-clusters"></div>
                         </div>
                         <aside id="digest-article-viewer" class="article-viewer oj-panel hide" aria-live="polite">
                             <div class="article-viewer-header">
-                                <h2 id="digest-article-viewer-title" class="article-viewer-title oj-heading-3">Article viewer</h2>
+                                <h2 id="digest-article-viewer-title" class="article-viewer-title oj-heading-3"
+                                    >Article viewer</h2
+                                >
                                 <div class="article-viewer-controls">
                                     <div
                                         id="digest-article-viewer-width-toggle"
@@ -252,7 +380,12 @@
                                             50%
                                         </button>
                                     </div>
-                                    <button id="digest-article-viewer-hide" class="btn ghost oj-button oj-button-ghost" type="button">Hide</button>
+                                    <button
+                                        id="digest-article-viewer-hide"
+                                        class="btn ghost oj-button oj-button-ghost"
+                                        type="button"
+                                        >Hide</button
+                                    >
                                 </div>
                             </div>
                             <p id="digest-article-viewer-message" class="article-viewer-message hide"></p>
@@ -269,7 +402,12 @@
                 </div>
             </section>
 
-            <section id="view-rankings" class="view view-rankings reader-view" hidden aria-labelledby="rankings-heading">
+            <section
+                id="view-rankings"
+                class="view view-rankings reader-view"
+                hidden
+                aria-labelledby="rankings-heading"
+            >
                 <div class="reader-content">
                     <header id="rankings-header" class="rankings-header oj-panel">
                         <div class="feed-heading rankings-heading-row">
@@ -280,52 +418,171 @@
                             <div class="feed-heading-meta">
                                 <p id="rankings-count" class="feed-count" aria-live="polite">Loading…</p>
                                 <div class="feed-heading-actions">
-                                    <div id="rankings-export-menu" class="bulk-actions-menu oj-dropdown" data-oj-dropdown>
-                                        <button id="rankings-export-trigger" class="bulk-actions-trigger oj-icon-button" type="button" data-oj-dropdown-trigger aria-label="Most read actions" data-oj-tooltip="Actions"><i class="fa-solid fa-ellipsis" aria-hidden="true"></i></button>
-                                        <div id="rankings-export-popover" class="bulk-actions-popover export-popover oj-menu" data-oj-dropdown-menu role="menu" aria-label="Export Most read" hidden>
+                                    <div
+                                        id="rankings-export-menu"
+                                        class="bulk-actions-menu oj-dropdown"
+                                        data-oj-dropdown
+                                    >
+                                        <button
+                                            id="rankings-export-trigger"
+                                            class="bulk-actions-trigger oj-icon-button"
+                                            type="button"
+                                            data-oj-dropdown-trigger
+                                            aria-label="Most read actions"
+                                            data-oj-tooltip="Actions"
+                                            ><i class="fa-solid fa-ellipsis" aria-hidden="true"></i
+                                        ></button>
+                                        <div
+                                            id="rankings-export-popover"
+                                            class="bulk-actions-popover export-popover oj-menu"
+                                            data-oj-dropdown-menu
+                                            role="menu"
+                                            aria-label="Export Most read"
+                                            hidden
+                                        >
                                             <p class="export-popover-title oj-heading-3">Export</p>
-                                            <button class="oj-menu-item" type="button" role="menuitem" data-export-format="markdown">Markdown</button>
-                                            <button class="oj-menu-item" type="button" role="menuitem" data-export-format="json">JSON</button>
-                                            <button class="oj-menu-item" type="button" role="menuitem" data-export-format="csv">CSV</button>
-                                            <button class="oj-menu-item" type="button" role="menuitem" data-export-format="links">Link list</button>
+                                            <button
+                                                class="oj-menu-item"
+                                                type="button"
+                                                role="menuitem"
+                                                data-export-format="markdown"
+                                                >Markdown</button
+                                            >
+                                            <button
+                                                class="oj-menu-item"
+                                                type="button"
+                                                role="menuitem"
+                                                data-export-format="json"
+                                                >JSON</button
+                                            >
+                                            <button
+                                                class="oj-menu-item"
+                                                type="button"
+                                                role="menuitem"
+                                                data-export-format="csv"
+                                                >CSV</button
+                                            >
+                                            <button
+                                                class="oj-menu-item"
+                                                type="button"
+                                                role="menuitem"
+                                                data-export-format="links"
+                                                >Link list</button
+                                            >
                                         </div>
                                     </div>
                                 </div>
                             </div>
                         </div>
                         <div class="rankings-controls">
-                            <div id="rankings-toggle-layout" class="view-toggle" role="group" aria-label="Most read layout">
+                            <div
+                                id="rankings-toggle-layout"
+                                class="view-toggle"
+                                role="group"
+                                aria-label="Most read layout"
+                            >
                                 <span class="layout-option-label" data-layout="list">Compact</span>
                                 <label class="oj-switch">
-                                    <input id="rankings-layout-switch" type="checkbox" role="switch" aria-label="Most read cards" aria-controls="publisher-rankings" checked />
+                                    <input
+                                        id="rankings-layout-switch"
+                                        type="checkbox"
+                                        role="switch"
+                                        aria-label="Most read cards"
+                                        aria-controls="publisher-rankings"
+                                        checked
+                                    />
                                     <span class="oj-switch-track" aria-hidden="true"></span>
                                     <span class="layout-option-label is-active" data-layout="cards">Cards</span>
                                 </label>
                             </div>
-                            <label class="rankings-medium"><span class="oj-sr-only">Medium</span><select id="rankings-medium" data-oj-select-dropdown><option value="all">All media</option><option value="golem">Golem</option><option value="winfuture">WinFuture</option><option value="computerbase">ComputerBase</option><option value="heise-ix">heise iX</option><option value="t3n">t3n</option><option value="techcrunch">TechCrunch</option><option value="arstechnica">Ars Technica</option><option value="wired">WIRED</option><option value="theverge">The Verge</option></select></label>
-                            <button id="rankings-refresh" class="oj-button oj-button-primary" type="button" title="Refresh all media"><i class="fa-solid fa-arrows-rotate" aria-hidden="true"></i> Refresh</button>
+                            <label class="rankings-medium"
+                                ><span class="oj-sr-only">Medium</span
+                                ><select id="rankings-medium" data-oj-select-dropdown
+                                    ><option value="all">All media</option
+                                    ><option value="golem">Golem</option
+                                    ><option value="winfuture">WinFuture</option
+                                    ><option value="computerbase">ComputerBase</option
+                                    ><option value="heise-ix">heise iX</option
+                                    ><option value="t3n">t3n</option
+                                    ><option value="techcrunch">TechCrunch</option
+                                    ><option value="arstechnica">Ars Technica</option
+                                    ><option value="wired">WIRED</option
+                                    ><option value="theverge">The Verge</option></select
+                                ></label
+                            >
+                            <button
+                                id="rankings-refresh"
+                                class="oj-button oj-button-primary"
+                                type="button"
+                                title="Refresh all media"
+                                ><i class="fa-solid fa-arrows-rotate" aria-hidden="true"></i> Refresh</button
+                            >
                         </div>
                     </header>
                     <div id="rankings-layout" class="dashboard-layout rankings-layout">
-                        <div id="rankings-scroll" class="dashboard-primary rankings-scroll reader-scroll oj-scroll-area" role="region" aria-label="Most read articles" tabindex="0">
-                            <section id="publisher-rankings" class="publisher-rankings" aria-label="Publisher selections">
-                                <p class="publisher-rankings-status oj-muted" role="status" aria-live="polite">Loading…</p>
+                        <div
+                            id="rankings-scroll"
+                            class="dashboard-primary rankings-scroll reader-scroll oj-scroll-area"
+                            role="region"
+                            aria-label="Most read articles"
+                            tabindex="0"
+                        >
+                            <section
+                                id="publisher-rankings"
+                                class="publisher-rankings"
+                                aria-label="Publisher selections"
+                            >
+                                <p class="publisher-rankings-status oj-muted" role="status" aria-live="polite"
+                                    >Loading…</p
+                                >
                             </section>
-                            <button id="rankings-load-more" class="oj-button oj-button-ghost rankings-load-more" type="button" hidden>Load more</button>
+                            <button
+                                id="rankings-load-more"
+                                class="oj-button oj-button-ghost rankings-load-more"
+                                type="button"
+                                hidden
+                                >Load more</button
+                            >
                         </div>
                         <aside id="rankings-article-viewer" class="article-viewer oj-panel hide" aria-live="polite">
                             <div class="article-viewer-header">
-                                <h2 id="rankings-article-viewer-title" class="article-viewer-title oj-heading-3">Article viewer</h2>
+                                <h2 id="rankings-article-viewer-title" class="article-viewer-title oj-heading-3"
+                                    >Article viewer</h2
+                                >
                                 <div class="article-viewer-controls">
                                     <div class="article-viewer-width-toggle" role="group" aria-label="Viewer width">
-                                        <button class="article-viewer-width-option oj-button oj-button-ghost" data-viewer-width="35" type="button" aria-pressed="false">35%</button>
-                                        <button class="article-viewer-width-option oj-button oj-button-ghost" data-viewer-width="50" type="button" aria-pressed="true">50%</button>
+                                        <button
+                                            class="article-viewer-width-option oj-button oj-button-ghost"
+                                            data-viewer-width="35"
+                                            type="button"
+                                            aria-pressed="false"
+                                            >35%</button
+                                        >
+                                        <button
+                                            class="article-viewer-width-option oj-button oj-button-ghost"
+                                            data-viewer-width="50"
+                                            type="button"
+                                            aria-pressed="true"
+                                            >50%</button
+                                        >
                                     </div>
-                                    <button id="rankings-article-viewer-hide" class="btn ghost oj-button oj-button-ghost" type="button">Hide</button>
+                                    <button
+                                        id="rankings-article-viewer-hide"
+                                        class="btn ghost oj-button oj-button-ghost"
+                                        type="button"
+                                        >Hide</button
+                                    >
                                 </div>
                             </div>
                             <p id="rankings-article-viewer-message" class="article-viewer-message hide"></p>
-                            <iframe id="rankings-article-viewer-frame" class="article-viewer-frame hide" title="In-app article viewer" src="about:blank" sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox" referrerpolicy="no-referrer"></iframe>
+                            <iframe
+                                id="rankings-article-viewer-frame"
+                                class="article-viewer-frame hide"
+                                title="In-app article viewer"
+                                src="about:blank"
+                                sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox"
+                                referrerpolicy="no-referrer"
+                            ></iframe>
                         </aside>
                     </div>
                 </div>
@@ -336,126 +593,449 @@
                     <div><p class="eyebrow">Your personal news radar</p><h1 id="watchdog-heading">Watchdog</h1></div>
                     <div class="watchdog-header-actions">
                         <div id="watchdog-export-menu" class="bulk-actions-menu oj-dropdown" data-oj-dropdown>
-                            <button id="watchdog-export-trigger" class="bulk-actions-trigger oj-icon-button" type="button" data-oj-dropdown-trigger aria-label="Watchdog actions" data-oj-tooltip="Actions"><i class="fa-solid fa-ellipsis" aria-hidden="true"></i></button>
-                            <div id="watchdog-export-popover" class="bulk-actions-popover export-popover oj-menu" data-oj-dropdown-menu role="menu" aria-label="Watchdog article actions" hidden>
+                            <button
+                                id="watchdog-export-trigger"
+                                class="bulk-actions-trigger oj-icon-button"
+                                type="button"
+                                data-oj-dropdown-trigger
+                                aria-label="Watchdog actions"
+                                data-oj-tooltip="Actions"
+                                ><i class="fa-solid fa-ellipsis" aria-hidden="true"></i
+                            ></button>
+                            <div
+                                id="watchdog-export-popover"
+                                class="bulk-actions-popover export-popover oj-menu"
+                                data-oj-dropdown-menu
+                                role="menu"
+                                aria-label="Watchdog article actions"
+                                hidden
+                            >
                                 <p class="export-popover-title oj-heading-3">Export</p>
-                                <button class="oj-menu-item" type="button" role="menuitem" data-export-format="markdown">Markdown</button>
-                                <button class="oj-menu-item" type="button" role="menuitem" data-export-format="json">JSON</button>
-                                <button class="oj-menu-item" type="button" role="menuitem" data-export-format="csv">CSV</button>
-                                <button class="oj-menu-item" type="button" role="menuitem" data-export-format="links">Link list</button>
+                                <button class="oj-menu-item" type="button" role="menuitem" data-export-format="markdown"
+                                    >Markdown</button
+                                >
+                                <button class="oj-menu-item" type="button" role="menuitem" data-export-format="json"
+                                    >JSON</button
+                                >
+                                <button class="oj-menu-item" type="button" role="menuitem" data-export-format="csv"
+                                    >CSV</button
+                                >
+                                <button class="oj-menu-item" type="button" role="menuitem" data-export-format="links"
+                                    >Link list</button
+                                >
                             </div>
                         </div>
-                        <button id="watchdog-new" class="oj-button oj-button-primary" type="button" aria-haspopup="dialog" aria-controls="watchdog-dialog">New watchdog</button>
+                        <button
+                            id="watchdog-new"
+                            class="oj-button oj-button-primary"
+                            type="button"
+                            aria-haspopup="dialog"
+                            aria-controls="watchdog-dialog"
+                            >New watchdog</button
+                        >
                     </div>
                 </header>
                 <div class="watchdog-layout">
-                    <aside class="watchdog-sidebar" aria-label="Your watchdogs"><h2 class="oj-heading-3">Watchdogs</h2><div id="watchdog-rules"></div></aside>
-                    <section id="watchdog-results" class="watchdog-results" aria-label="Watchdog matches" aria-busy="false">
+                    <aside class="watchdog-sidebar" aria-label="Your watchdogs"
+                        ><h2 class="oj-heading-3">Watchdogs</h2><div id="watchdog-rules"></div
+                    ></aside>
+                    <section
+                        id="watchdog-results"
+                        class="watchdog-results"
+                        aria-label="Watchdog matches"
+                        aria-busy="false"
+                    >
                         <div class="watchdog-filters oj-panel">
-                            <select id="watchdog-status-filter" data-oj-select-dropdown aria-label="Match read status"><option value="all">All</option><option value="unread">Unread</option><option value="read">Read</option></select>
-                            <select id="watchdog-filter" data-oj-select-dropdown aria-label="Filter matches by watchdog"><option value="">Watchdog: All</option></select>
-                            <select id="watchdog-range-filter" data-oj-select-dropdown aria-label="Article time range"><option value="24h">Last 24h</option><option value="7d">Last 7 days</option><option value="month">Last month</option><option value="year">Last year</option><option value="all" selected>All</option></select>
-                            <label class="watchdog-checkbox"><input id="watchdog-archived" type="checkbox" /> Show archive</label>
+                            <select id="watchdog-status-filter" data-oj-select-dropdown aria-label="Match read status"
+                                ><option value="all">All</option
+                                ><option value="unread">Unread</option
+                                ><option value="read">Read</option></select
+                            >
+                            <select id="watchdog-filter" data-oj-select-dropdown aria-label="Filter matches by watchdog"
+                                ><option value="">Watchdog: All</option></select
+                            >
+                            <select id="watchdog-range-filter" data-oj-select-dropdown aria-label="Article time range"
+                                ><option value="24h">Last 24h</option
+                                ><option value="7d">Last 7 days</option
+                                ><option value="month">Last month</option
+                                ><option value="year">Last year</option
+                                ><option value="all" selected>All</option></select
+                            >
+                            <label class="watchdog-checkbox"
+                                ><input id="watchdog-archived" type="checkbox" /> Show archive</label
+                            >
                             <div class="watchdog-inbox-actions">
-                                <div id="watchdog-toggle-layout" class="view-toggle" role="group" aria-label="Watchdog layout">
+                                <div
+                                    id="watchdog-toggle-layout"
+                                    class="view-toggle"
+                                    role="group"
+                                    aria-label="Watchdog layout"
+                                >
                                     <span class="layout-option-label" data-layout="list">Compact</span>
                                     <label class="oj-switch">
-                                        <input id="watchdog-layout-switch" type="checkbox" role="switch" aria-label="Watchdog cards" aria-controls="watchdog-matches" checked />
+                                        <input
+                                            id="watchdog-layout-switch"
+                                            type="checkbox"
+                                            role="switch"
+                                            aria-label="Watchdog cards"
+                                            aria-controls="watchdog-matches"
+                                            checked
+                                        />
                                         <span class="oj-switch-track" aria-hidden="true"></span>
                                         <span class="layout-option-label is-active" data-layout="cards">Cards</span>
                                     </label>
                                 </div>
-                                <button id="watchdog-mark-all-read" class="oj-button oj-button-secondary oj-button-compact" type="button" aria-controls="watchdog-matches" data-oj-tooltip="Includes all filtered matches, even on other pages" disabled>
+                                <button
+                                    id="watchdog-mark-all-read"
+                                    class="oj-button oj-button-secondary oj-button-compact"
+                                    type="button"
+                                    aria-controls="watchdog-matches"
+                                    data-oj-tooltip="Includes all filtered matches, even on other pages"
+                                    disabled
+                                >
                                     <i class="fa-solid fa-envelope-open" aria-hidden="true"></i> Mark all as read
                                 </button>
                             </div>
                         </div>
-                        <div id="watchdog-inbox" class="watchdog-inbox" role="region" aria-label="Watchdog article list" tabindex="0">
-                            <p id="watchdog-state" class="oj-status" role="status" aria-live="polite">No matches yet.</p>
+                        <div
+                            id="watchdog-inbox"
+                            class="watchdog-inbox"
+                            role="region"
+                            aria-label="Watchdog article list"
+                            tabindex="0"
+                        >
+                            <p id="watchdog-state" class="oj-status" role="status" aria-live="polite"
+                                >No matches yet.</p
+                            >
                             <div id="watchdog-matches" class="watchdog-matches"></div>
-                            <button id="watchdog-more" class="oj-button oj-button-ghost watchdog-more" type="button" hidden>Load more matches</button>
+                            <button
+                                id="watchdog-more"
+                                class="oj-button oj-button-ghost watchdog-more"
+                                type="button"
+                                hidden
+                                >Load more matches</button
+                            >
                         </div>
                     </section>
                 </div>
             </section>
 
-            <section id="view-analytics" class="view view-analytics oj-tabs" data-oj-tabs hidden aria-labelledby="analytics-heading">
+            <section
+                id="view-analytics"
+                class="view view-analytics oj-tabs"
+                data-oj-tabs
+                hidden
+                aria-labelledby="analytics-heading"
+            >
                 <header class="analytics-header oj-panel">
-                    <div class="analytics-heading"><h1 id="analytics-heading">Analytics</h1><button id="analytics-refresh" class="oj-button oj-button-secondary" type="button"><i class="fa-solid fa-arrows-rotate" aria-hidden="true"></i> Refresh</button></div>
+                    <div class="analytics-heading"
+                        ><h1 id="analytics-heading">Analytics</h1
+                        ><button id="analytics-refresh" class="oj-button oj-button-secondary" type="button"
+                            ><i class="fa-solid fa-arrows-rotate" aria-hidden="true"></i> Refresh</button
+                        ></div
+                    >
                     <div class="analytics-filters">
-                        <div class="oj-field"><label class="oj-label" for="analytics-period">Period</label><select id="analytics-period" data-oj-select-dropdown><option value="7d">Last 7 days</option><option value="30d" selected>Last 30 days</option><option value="90d">Last 90 days</option><option value="all">All time</option></select></div>
-                        <div class="oj-field"><label class="oj-label" for="analytics-publisher">Publisher</label><select id="analytics-publisher" data-oj-select-dropdown><option value="">All publishers</option></select></div>
-                        <div class="oj-field"><label class="oj-label" for="analytics-topic">Topic</label><select id="analytics-topic" data-oj-select-dropdown><option value="">All topics</option></select></div>
-                        <div class="oj-field"><label class="oj-label" for="analytics-group">Group by</label><select id="analytics-group" data-oj-select-dropdown><option value="day">Day</option><option value="week">Week</option><option value="month">Month</option></select></div>
+                        <div class="oj-field"
+                            ><label class="oj-label" for="analytics-period">Period</label
+                            ><select id="analytics-period" data-oj-select-dropdown
+                                ><option value="7d">Last 7 days</option
+                                ><option value="30d" selected>Last 30 days</option
+                                ><option value="90d">Last 90 days</option
+                                ><option value="all">All time</option></select
+                            ></div
+                        >
+                        <div class="oj-field"
+                            ><label class="oj-label" for="analytics-publisher">Publisher</label
+                            ><select id="analytics-publisher" data-oj-select-dropdown
+                                ><option value="">All publishers</option></select
+                            ></div
+                        >
+                        <div class="oj-field"
+                            ><label class="oj-label" for="analytics-topic">Topic</label
+                            ><select id="analytics-topic" data-oj-select-dropdown
+                                ><option value="">All topics</option></select
+                            ></div
+                        >
+                        <div class="oj-field"
+                            ><label class="oj-label" for="analytics-group">Group by</label
+                            ><select id="analytics-group" data-oj-select-dropdown
+                                ><option value="day">Day</option
+                                ><option value="week">Week</option
+                                ><option value="month">Month</option></select
+                            ></div
+                        >
                     </div>
                 </header>
                 <div class="analytics-tabs oj-tab-list" role="tablist" aria-label="Analytics sections">
-                    <button id="analytics-overview-tab" class="analytics-tab oj-tab is-active" data-analytics-section="overview" type="button" role="tab" aria-selected="true" aria-controls="analytics-overview">Overview</button>
-                    <button id="analytics-trends-tab" class="analytics-tab oj-tab" data-analytics-section="trends" type="button" role="tab" aria-selected="false" aria-controls="analytics-trends">Trends</button>
-                    <button id="analytics-publishers-tab" class="analytics-tab oj-tab" data-analytics-section="publishers" type="button" role="tab" aria-selected="false" aria-controls="analytics-publishers">Publishers</button>
-                    <button id="analytics-most-read-tab" class="analytics-tab oj-tab" data-analytics-section="most-read" type="button" role="tab" aria-selected="false" aria-controls="analytics-most-read">Most Read</button>
-                    <button id="analytics-topics-tab" class="analytics-tab oj-tab" data-analytics-section="topics" type="button" role="tab" aria-selected="false" aria-controls="analytics-topics">Topics</button>
+                    <button
+                        id="analytics-overview-tab"
+                        class="analytics-tab oj-tab is-active"
+                        data-analytics-section="overview"
+                        type="button"
+                        role="tab"
+                        aria-selected="true"
+                        aria-controls="analytics-overview"
+                        >Overview</button
+                    >
+                    <button
+                        id="analytics-trends-tab"
+                        class="analytics-tab oj-tab"
+                        data-analytics-section="trends"
+                        type="button"
+                        role="tab"
+                        aria-selected="false"
+                        aria-controls="analytics-trends"
+                        >Trends</button
+                    >
+                    <button
+                        id="analytics-publishers-tab"
+                        class="analytics-tab oj-tab"
+                        data-analytics-section="publishers"
+                        type="button"
+                        role="tab"
+                        aria-selected="false"
+                        aria-controls="analytics-publishers"
+                        >Publishers</button
+                    >
+                    <button
+                        id="analytics-most-read-tab"
+                        class="analytics-tab oj-tab"
+                        data-analytics-section="most-read"
+                        type="button"
+                        role="tab"
+                        aria-selected="false"
+                        aria-controls="analytics-most-read"
+                        >Most Read</button
+                    >
+                    <button
+                        id="analytics-topics-tab"
+                        class="analytics-tab oj-tab"
+                        data-analytics-section="topics"
+                        type="button"
+                        role="tab"
+                        aria-selected="false"
+                        aria-controls="analytics-topics"
+                        >Topics</button
+                    >
                 </div>
                 <p id="analytics-status" class="analytics-status oj-status" role="status" aria-live="polite"></p>
                 <div id="analytics-layout" class="dashboard-layout analytics-layout">
                     <div class="dashboard-primary">
-                        <div id="analytics-overview" class="analytics-section oj-tab-panel" role="tabpanel" aria-labelledby="analytics-overview-tab"></div>
-                        <div id="analytics-trends" class="analytics-section oj-tab-panel" role="tabpanel" aria-labelledby="analytics-trends-tab" hidden></div>
-                        <div id="analytics-publishers" class="analytics-section oj-tab-panel" role="tabpanel" aria-labelledby="analytics-publishers-tab" hidden></div>
-                        <div id="analytics-most-read" class="analytics-section oj-tab-panel" role="tabpanel" aria-labelledby="analytics-most-read-tab" hidden></div>
-                        <div id="analytics-topics" class="analytics-section oj-tab-panel" role="tabpanel" aria-labelledby="analytics-topics-tab" hidden></div>
+                        <div
+                            id="analytics-overview"
+                            class="analytics-section oj-tab-panel"
+                            role="tabpanel"
+                            aria-labelledby="analytics-overview-tab"
+                        ></div>
+                        <div
+                            id="analytics-trends"
+                            class="analytics-section oj-tab-panel"
+                            role="tabpanel"
+                            aria-labelledby="analytics-trends-tab"
+                            hidden
+                        ></div>
+                        <div
+                            id="analytics-publishers"
+                            class="analytics-section oj-tab-panel"
+                            role="tabpanel"
+                            aria-labelledby="analytics-publishers-tab"
+                            hidden
+                        ></div>
+                        <div
+                            id="analytics-most-read"
+                            class="analytics-section oj-tab-panel"
+                            role="tabpanel"
+                            aria-labelledby="analytics-most-read-tab"
+                            hidden
+                        ></div>
+                        <div
+                            id="analytics-topics"
+                            class="analytics-section oj-tab-panel"
+                            role="tabpanel"
+                            aria-labelledby="analytics-topics-tab"
+                            hidden
+                        ></div>
                     </div>
                     <aside id="analytics-article-viewer" class="article-viewer oj-panel hide" aria-live="polite">
-                        <div class="article-viewer-header"><h2 id="analytics-article-viewer-title" class="article-viewer-title oj-heading-3">Article viewer</h2><div class="article-viewer-controls"><div class="article-viewer-width-toggle" role="group" aria-label="Viewer width"><button class="article-viewer-width-option oj-button oj-button-ghost" data-viewer-width="35" type="button" aria-pressed="false">35%</button><button class="article-viewer-width-option oj-button oj-button-ghost" data-viewer-width="50" type="button" aria-pressed="true">50%</button></div><button id="analytics-article-viewer-hide" class="oj-button oj-button-ghost" type="button">Hide</button></div></div>
+                        <div class="article-viewer-header"
+                            ><h2 id="analytics-article-viewer-title" class="article-viewer-title oj-heading-3"
+                                >Article viewer</h2
+                            ><div class="article-viewer-controls"
+                                ><div class="article-viewer-width-toggle" role="group" aria-label="Viewer width"
+                                    ><button
+                                        class="article-viewer-width-option oj-button oj-button-ghost"
+                                        data-viewer-width="35"
+                                        type="button"
+                                        aria-pressed="false"
+                                        >35%</button
+                                    ><button
+                                        class="article-viewer-width-option oj-button oj-button-ghost"
+                                        data-viewer-width="50"
+                                        type="button"
+                                        aria-pressed="true"
+                                        >50%</button
+                                    ></div
+                                ><button
+                                    id="analytics-article-viewer-hide"
+                                    class="oj-button oj-button-ghost"
+                                    type="button"
+                                    >Hide</button
+                                ></div
+                            ></div
+                        >
                         <p id="analytics-article-viewer-message" class="article-viewer-message hide"></p>
-                        <iframe id="analytics-article-viewer-frame" class="article-viewer-frame hide" title="In-app article viewer" src="about:blank" sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox" referrerpolicy="no-referrer"></iframe>
+                        <iframe
+                            id="analytics-article-viewer-frame"
+                            class="article-viewer-frame hide"
+                            title="In-app article viewer"
+                            src="about:blank"
+                            sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox"
+                            referrerpolicy="no-referrer"
+                        ></iframe>
                     </aside>
                 </div>
             </section>
 
-
             <section id="view-settings" class="view view-settings oj-tabs" data-oj-tabs hidden>
                 <div class="settings-tabs-wrap">
                     <div class="settings-tabs oj-tab-list" role="tablist" aria-label="Settings sections">
-                        <button class="settings-tab oj-tab is-active" id="settings-cosmetics-tab" data-settings="cosmetics" type="button" role="tab" aria-selected="true" aria-controls="settings-cosmetics">General</button>
-                        <button class="settings-tab oj-tab" id="settings-feeds-tab" data-settings="feeds" type="button" role="tab" aria-selected="false" aria-controls="settings-feeds">
+                        <button
+                            class="settings-tab oj-tab is-active"
+                            id="settings-cosmetics-tab"
+                            data-settings="cosmetics"
+                            type="button"
+                            role="tab"
+                            aria-selected="true"
+                            aria-controls="settings-cosmetics"
+                            >General</button
+                        >
+                        <button
+                            class="settings-tab oj-tab"
+                            id="settings-feeds-tab"
+                            data-settings="feeds"
+                            type="button"
+                            role="tab"
+                            aria-selected="false"
+                            aria-controls="settings-feeds"
+                        >
                             RSS Feeds
                         </button>
-                        <button class="settings-tab oj-tab" id="settings-topics-tab" data-settings="topics" type="button" role="tab" aria-selected="false" aria-controls="settings-topics">Topics</button>
-                        <button class="settings-tab oj-tab" id="settings-bullshit-tab" data-settings="bullshit" type="button" role="tab" aria-selected="false" aria-controls="settings-bullshit">Bullshit Rules</button>
-                        <button class="settings-tab oj-tab" id="settings-lists-tab" data-settings="lists" type="button" role="tab" aria-selected="false" aria-controls="settings-lists">Lists</button>
-                        <button class="settings-tab oj-tab" id="settings-notifications-tab" data-settings="notifications" type="button" role="tab" aria-selected="false" aria-controls="settings-notifications">Notifications</button>
-                        <button class="settings-tab oj-tab" id="settings-fetchary-tab" data-settings="fetchary" type="button" role="tab" aria-selected="false" aria-controls="settings-fetchary">Logs</button>
+                        <button
+                            class="settings-tab oj-tab"
+                            id="settings-topics-tab"
+                            data-settings="topics"
+                            type="button"
+                            role="tab"
+                            aria-selected="false"
+                            aria-controls="settings-topics"
+                            >Topics</button
+                        >
+                        <button
+                            class="settings-tab oj-tab"
+                            id="settings-bullshit-tab"
+                            data-settings="bullshit"
+                            type="button"
+                            role="tab"
+                            aria-selected="false"
+                            aria-controls="settings-bullshit"
+                            >Bullshit Rules</button
+                        >
+                        <button
+                            class="settings-tab oj-tab"
+                            id="settings-lists-tab"
+                            data-settings="lists"
+                            type="button"
+                            role="tab"
+                            aria-selected="false"
+                            aria-controls="settings-lists"
+                            >Lists</button
+                        >
+                        <button
+                            class="settings-tab oj-tab"
+                            id="settings-notifications-tab"
+                            data-settings="notifications"
+                            type="button"
+                            role="tab"
+                            aria-selected="false"
+                            aria-controls="settings-notifications"
+                            >Notifications</button
+                        >
+                        <button
+                            class="settings-tab oj-tab"
+                            id="settings-fetchary-tab"
+                            data-settings="fetchary"
+                            type="button"
+                            role="tab"
+                            aria-selected="false"
+                            aria-controls="settings-fetchary"
+                            >Logs</button
+                        >
                     </div>
                 </div>
 
-                <div id="settings-feeds" class="settings-panel oj-tab-panel" role="tabpanel" aria-labelledby="settings-feeds-tab" hidden>
+                <div
+                    id="settings-feeds"
+                    class="settings-panel oj-tab-panel"
+                    role="tabpanel"
+                    aria-labelledby="settings-feeds-tab"
+                    hidden
+                >
                     <div class="settings-feeds-left">
                         <form id="feed-form" class="card form oj-panel">
                             <div class="form-row oj-field">
                                 <label class="oj-label" for="feed-name">Feed name</label>
-                                <input class="oj-input" type="text" id="feed-name" placeholder="e.g. Business Insider Tech" required />
+                                <input
+                                    class="oj-input"
+                                    type="text"
+                                    id="feed-name"
+                                    placeholder="e.g. Business Insider Tech"
+                                    required
+                                />
                             </div>
                             <div class="form-row oj-field">
                                 <label class="oj-label" for="feed-website">Website URL</label>
-                                <input class="oj-input" type="url" id="feed-website" placeholder="https://example.com" required />
+                                <input
+                                    class="oj-input"
+                                    type="url"
+                                    id="feed-website"
+                                    placeholder="https://example.com"
+                                    required
+                                />
                             </div>
                             <div class="form-row oj-field">
                                 <label class="oj-label" for="feed-url">Feed URL</label>
-                                <input class="oj-input" type="url" id="feed-url" placeholder="https://example.com/feed.xml" required />
+                                <input
+                                    class="oj-input"
+                                    type="url"
+                                    id="feed-url"
+                                    placeholder="https://example.com/feed.xml"
+                                    required
+                                />
                             </div>
                             <div class="form-actions">
-                                <button type="submit" class="btn success oj-button oj-button-primary" id="feed-submit">Save feed</button>
-                                <button type="button" class="btn ghost oj-button oj-button-ghost" id="feed-cancel">cancel</button>
-                                <button type="button" class="btn oj-button oj-button-secondary" id="feed-test">test feed</button>
+                                <button type="submit" class="btn success oj-button oj-button-primary" id="feed-submit"
+                                    >Save feed</button
+                                >
+                                <button type="button" class="btn ghost oj-button oj-button-ghost" id="feed-cancel"
+                                    >cancel</button
+                                >
+                                <button type="button" class="btn oj-button oj-button-secondary" id="feed-test"
+                                    >test feed</button
+                                >
                             </div>
                             <div id="feed-form-status" class="form-status oj-status"></div>
                         </form>
                         <div id="fetch-status" class="status-line oj-panel oj-soft oj-status">Last fetch: —</div>
-                        <div id="article-count-status" class="status-line oj-panel oj-soft oj-status">Saved articles: —</div>
-                        <div id="feed-count-status" class="status-line oj-panel oj-soft oj-status" role="status">Saved RSS feeds: —</div>
+                        <div id="article-count-status" class="status-line oj-panel oj-soft oj-status"
+                            >Saved articles: —</div
+                        >
+                        <div id="feed-count-status" class="status-line oj-panel oj-soft oj-status" role="status"
+                            >Saved RSS feeds: —</div
+                        >
                         <div class="form-actions">
-                            <button type="button" class="btn oj-button oj-button-secondary" id="settings-fetch-now">fetch now</button>
+                            <button type="button" class="btn oj-button oj-button-secondary" id="settings-fetch-now"
+                                >fetch now</button
+                            >
                         </div>
                     </div>
 
@@ -465,14 +1045,30 @@
                     </div>
                 </div>
 
-                <div id="settings-bullshit" class="settings-panel oj-tab-panel" role="tabpanel" aria-labelledby="settings-bullshit-tab" hidden>
+                <div
+                    id="settings-bullshit"
+                    class="settings-panel oj-tab-panel"
+                    role="tabpanel"
+                    aria-labelledby="settings-bullshit-tab"
+                    hidden
+                >
                     <div class="settings-bullshit-left">
                         <form id="bullshit-rule-form" class="card form oj-panel">
                             <h3 class="title oj-heading-3">Bullshit Rules</h3>
-                            <p class="teaser oj-muted">Matching articles are excluded from Digest. Use the Clean filter in Feed to hide them there.</p>
+                            <p class="teaser oj-muted"
+                                >Matching articles are excluded from Digest. Use the Clean filter in Feed to hide them
+                                there.</p
+                            >
                             <div class="form-row oj-field">
                                 <label class="oj-label" for="bullshit-rule-name">Name</label>
-                                <input class="oj-input" type="text" id="bullshit-rule-name" placeholder="e.g. Black Friday" maxlength="200" required />
+                                <input
+                                    class="oj-input"
+                                    type="text"
+                                    id="bullshit-rule-name"
+                                    placeholder="e.g. Black Friday"
+                                    maxlength="200"
+                                    required
+                                />
                             </div>
                             <div class="form-row oj-field">
                                 <label class="oj-label" for="bullshit-rule-field">Field</label>
@@ -494,15 +1090,32 @@
                             </div>
                             <div class="form-row oj-field">
                                 <label class="oj-label" for="bullshit-rule-value">Value</label>
-                                <input class="oj-input" type="text" id="bullshit-rule-value" placeholder="e.g. Black Friday" maxlength="500" required />
+                                <input
+                                    class="oj-input"
+                                    type="text"
+                                    id="bullshit-rule-value"
+                                    placeholder="e.g. Black Friday"
+                                    maxlength="500"
+                                    required
+                                />
                             </div>
                             <label class="settings-checkbox-row" for="bullshit-rule-enabled">
                                 <input type="checkbox" class="oj-checkbox" id="bullshit-rule-enabled" checked />
                                 <span>Enabled</span>
                             </label>
                             <div class="form-actions">
-                                <button type="submit" class="btn success oj-button oj-button-primary" id="bullshit-rule-submit">+ Add rule</button>
-                                <button type="button" class="btn ghost oj-button oj-button-ghost" id="bullshit-rule-cancel">cancel</button>
+                                <button
+                                    type="submit"
+                                    class="btn success oj-button oj-button-primary"
+                                    id="bullshit-rule-submit"
+                                    >+ Add rule</button
+                                >
+                                <button
+                                    type="button"
+                                    class="btn ghost oj-button oj-button-ghost"
+                                    id="bullshit-rule-cancel"
+                                    >cancel</button
+                                >
                             </div>
                             <div id="bullshit-rule-form-status" class="form-status oj-status"></div>
                         </form>
@@ -513,7 +1126,12 @@
                             <h3 class="title oj-heading-3">Re-evaluate Articles</h3>
                             <p class="teaser oj-muted">Re-run all enabled local rules against existing articles.</p>
                             <div class="form-actions">
-                                <button type="button" class="btn oj-button oj-button-secondary" id="bullshit-rules-reevaluate">re-evaluate articles</button>
+                                <button
+                                    type="button"
+                                    class="btn oj-button oj-button-secondary"
+                                    id="bullshit-rules-reevaluate"
+                                    >re-evaluate articles</button
+                                >
                             </div>
                             <div id="bullshit-rules-reevaluate-status" class="form-status oj-status"></div>
                         </section>
@@ -529,12 +1147,24 @@
                     </section>
                 </div>
 
-                <div id="settings-lists" class="settings-panel oj-tab-panel" role="tabpanel" aria-labelledby="settings-lists-tab" hidden>
+                <div
+                    id="settings-lists"
+                    class="settings-panel oj-tab-panel"
+                    role="tabpanel"
+                    aria-labelledby="settings-lists-tab"
+                    hidden
+                >
                     <div class="settings-lists-left">
                         <form id="list-form" class="card form oj-panel">
                             <div class="form-row oj-field">
                                 <label class="oj-label" for="list-name">Name</label>
-                                <input class="oj-input" type="text" id="list-name" placeholder="e. g. Readinglist" required />
+                                <input
+                                    class="oj-input"
+                                    type="text"
+                                    id="list-name"
+                                    placeholder="e. g. Readinglist"
+                                    required
+                                />
                             </div>
                             <div class="form-row oj-field">
                                 <label class="oj-label" for="list-description">Description</label>
@@ -545,8 +1175,12 @@
                                 <input type="color" class="color-picker oj-input" id="list-color" value="#1d1d1f" />
                             </div>
                             <div class="form-actions">
-                                <button type="submit" class="btn success oj-button oj-button-primary" id="list-submit">Save list</button>
-                                <button type="button" class="btn ghost oj-button oj-button-ghost" id="list-cancel">cancel</button>
+                                <button type="submit" class="btn success oj-button oj-button-primary" id="list-submit"
+                                    >Save list</button
+                                >
+                                <button type="button" class="btn ghost oj-button oj-button-ghost" id="list-cancel"
+                                    >cancel</button
+                                >
                             </div>
                             <div id="list-form-status" class="form-status oj-status"></div>
                         </form>
@@ -558,7 +1192,13 @@
                     </div>
                 </div>
 
-                <div id="settings-topics" class="settings-panel oj-tab-panel" role="tabpanel" aria-labelledby="settings-topics-tab" hidden>
+                <div
+                    id="settings-topics"
+                    class="settings-panel oj-tab-panel"
+                    role="tabpanel"
+                    aria-labelledby="settings-topics-tab"
+                    hidden
+                >
                     <div class="settings-topics-left">
                         <form id="topic-form" class="card form oj-panel">
                             <div class="form-row oj-field">
@@ -597,8 +1237,12 @@
                                 ></textarea>
                             </div>
                             <div class="form-actions">
-                                <button type="submit" class="btn success oj-button oj-button-primary" id="topic-submit">save topic</button>
-                                <button type="button" class="btn ghost oj-button oj-button-ghost" id="topic-cancel">cancel</button>
+                                <button type="submit" class="btn success oj-button oj-button-primary" id="topic-submit"
+                                    >save topic</button
+                                >
+                                <button type="button" class="btn ghost oj-button oj-button-ghost" id="topic-cancel"
+                                    >cancel</button
+                                >
                             </div>
                             <div id="topic-form-status" class="form-status oj-status"></div>
                         </form>
@@ -615,8 +1259,18 @@
                                 ></textarea>
                             </div>
                             <div class="form-actions">
-                                <button type="button" class="btn oj-button oj-button-secondary" id="topics-json-validate">validate json</button>
-                                <button type="button" class="btn success oj-button oj-button-primary" id="topics-json-save">save json</button>
+                                <button
+                                    type="button"
+                                    class="btn oj-button oj-button-secondary"
+                                    id="topics-json-validate"
+                                    >validate json</button
+                                >
+                                <button
+                                    type="button"
+                                    class="btn success oj-button oj-button-primary"
+                                    id="topics-json-save"
+                                    >save json</button
+                                >
                             </div>
                             <div id="topics-json-status" class="form-status oj-status"></div>
                         </section>
@@ -627,7 +1281,11 @@
                             <h3 class="title oj-heading-3">Reprocess Articles</h3>
                             <p class="teaser oj-muted">Re-run topic classification for all existing articles.</p>
                             <div class="form-actions">
-                                <button type="button" class="btn danger oj-button oj-button-danger" id="topics-reprocess">
+                                <button
+                                    type="button"
+                                    class="btn danger oj-button oj-button-danger"
+                                    id="topics-reprocess"
+                                >
                                     re-run classification
                                 </button>
                             </div>
@@ -638,43 +1296,95 @@
                     </div>
                 </div>
 
-                <div id="settings-notifications" class="settings-panel settings-panel-single oj-tab-panel" role="tabpanel" aria-labelledby="settings-notifications-tab" hidden>
-                    <section class="card settings-notifications-card oj-panel" aria-labelledby="watchdog-notification-heading">
+                <div
+                    id="settings-notifications"
+                    class="settings-panel settings-panel-single oj-tab-panel"
+                    role="tabpanel"
+                    aria-labelledby="settings-notifications-tab"
+                    hidden
+                >
+                    <section
+                        class="card settings-notifications-card oj-panel"
+                        aria-labelledby="watchdog-notification-heading"
+                    >
                         <h3 id="watchdog-notification-heading" class="title oj-heading-3">Watchdog notifications</h3>
-                        <p class="teaser oj-muted">Receive native macOS notifications for new Watchdog matches. Watching continues while the app runs, including with its window closed.</p>
-                        <p id="watchdog-notification-status" class="oj-status" role="status" aria-live="polite">Notifications are off. Matches are still saved locally.</p>
-                        <div class="form-actions"><button id="watchdog-notifications" class="oj-button oj-button-secondary" type="button" disabled>Enable notifications</button></div>
+                        <p class="teaser oj-muted"
+                            >Receive native macOS notifications for new Watchdog matches. Watching continues while the
+                            app runs, including with its window closed.</p
+                        >
+                        <p id="watchdog-notification-status" class="oj-status" role="status" aria-live="polite"
+                            >Notifications are off. Matches are still saved locally.</p
+                        >
+                        <div class="form-actions"
+                            ><button
+                                id="watchdog-notifications"
+                                class="oj-button oj-button-secondary"
+                                type="button"
+                                disabled
+                                >Enable notifications</button
+                            ></div
+                        >
                     </section>
                 </div>
 
-                <div id="settings-fetchary" class="settings-panel settings-panel-single oj-tab-panel" role="tabpanel" aria-labelledby="settings-fetchary-tab" hidden>
+                <div
+                    id="settings-fetchary"
+                    class="settings-panel settings-panel-single oj-tab-panel"
+                    role="tabpanel"
+                    aria-labelledby="settings-fetchary-tab"
+                    hidden
+                >
                     <section class="card fetchary-errors-card oj-panel" aria-labelledby="fetchary-errors-heading">
                         <h3 id="fetchary-errors-heading" class="title oj-heading-3">Fetch logs</h3>
-                        <p id="fetchary-error-description" class="teaser oj-muted">Latest 100 errors from this app session. Cleared when the app restarts.</p>
+                        <p id="fetchary-error-description" class="teaser oj-muted"
+                            >Latest 100 errors from this app session. Cleared when the app restarts.</p
+                        >
                         <div class="fetchary-errors-toolbar">
                             <span id="fetchary-error-count" class="oj-muted oj-mono" role="status">0 / 100 errors</span>
-                            <button id="fetchary-errors-refresh" class="oj-button oj-button-secondary oj-button-compact" type="button"><i class="fa-solid fa-rotate" aria-hidden="true"></i> Refresh</button>
+                            <button
+                                id="fetchary-errors-refresh"
+                                class="oj-button oj-button-secondary oj-button-compact"
+                                type="button"
+                                ><i class="fa-solid fa-rotate" aria-hidden="true"></i> Refresh</button
+                            >
                         </div>
-                        <pre id="fetchary-error-output" class="fetchary-error-output oj-mono" tabindex="0" role="region" aria-label="Fetch error log" aria-describedby="fetchary-error-description">No fetch errors in this app session.</pre>
+                        <pre
+                            id="fetchary-error-output"
+                            class="fetchary-error-output oj-mono"
+                            tabindex="0"
+                            role="region"
+                            aria-label="Fetch error log"
+                            aria-describedby="fetchary-error-description"
+                        >
+No fetch errors in this app session.</pre>
                         <p id="fetchary-error-status" class="oj-status" role="status"></p>
                     </section>
                 </div>
 
-                <div id="settings-cosmetics" class="settings-panel settings-panel-single is-active oj-tab-panel" role="tabpanel" aria-labelledby="settings-cosmetics-tab">
+                <div
+                    id="settings-cosmetics"
+                    class="settings-panel settings-panel-single is-active oj-tab-panel"
+                    role="tabpanel"
+                    aria-labelledby="settings-cosmetics-tab"
+                >
                     <div class="settings-cosmetics-content">
                         <div id="app-settings"></div>
                         <section class="card oj-panel">
                             <h3 class="title oj-heading-3">Web Version</h3>
                             <p class="teaser oj-muted">Open NO BULLSHIT RSS in your default browser.</p>
                             <div class="oj-inline">
-                                <a class="btn settings-open-web oj-button oj-button-secondary" href="/" target="_blank" rel="noopener noreferrer">
+                                <a
+                                    class="btn settings-open-web oj-button oj-button-secondary"
+                                    href="/"
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                >
                                     open web version
                                 </a>
                             </div>
                         </section>
                     </div>
                 </div>
-
             </section>
         </main>
 
@@ -689,16 +1399,19 @@
                     <time class="meta-date oj-mono"></time>
                 </div>
                 <div class="content">
-                    <h3 class="title oj-heading-3"><button class="article-title-button btn-read" type="button"></button></h3>
+                    <h3 class="title oj-heading-3"
+                        ><button class="article-title-button btn-read" type="button"></button
+                    ></h3>
                     <p class="teaser oj-muted"></p>
                 </div>
                 <div class="actions">
                     <button class="btn oj-button oj-button-secondary article-save-btn" type="button">Save</button>
-                    <button class="btn ghost oj-button oj-button-ghost article-dismiss-btn" type="button">Dismiss</button>
+                    <button class="btn ghost oj-button oj-button-ghost article-dismiss-btn" type="button"
+                        >Dismiss</button
+                    >
                     <button
                         class="oj-icon-button article-action-btn btn-open-external"
                         type="button"
-
                         aria-label="Open article externally"
                     >
                         <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>
@@ -708,7 +1421,12 @@
         </template>
 
         <template id="article-table-template">
-            <div class="feed-table-container oj-table-container oj-scroll-area" role="region" aria-label="Feed articles" tabindex="0">
+            <div
+                class="feed-table-container oj-table-container oj-scroll-area"
+                role="region"
+                aria-label="Feed articles"
+                tabindex="0"
+            >
                 <table class="feed-table oj-table oj-table-compact oj-table-hover">
                     <caption class="oj-sr-only">Feed articles, newest first</caption>
                     <thead>
@@ -727,7 +1445,9 @@
         <template id="article-row-template">
             <tr class="feed-card feed-table-row" tabindex="0">
                 <td class="feed-table-title">
-                    <button class="article-title-button btn-read" type="button"><span class="feed-table-title-text"></span></button>
+                    <button class="article-title-button btn-read" type="button"
+                        ><span class="feed-table-title-text"></span
+                    ></button>
                     <div class="content meta feed-table-labels"></div>
                 </td>
                 <td class="feed-table-source">
@@ -739,9 +1459,20 @@
                 <td class="feed-table-published"><time class="meta-date oj-mono"></time></td>
                 <td class="feed-table-actions">
                     <div class="feed-table-action-group">
-                        <button class="oj-icon-button article-save-btn" type="button" aria-label="Save article to a list"></button>
-                        <button class="oj-icon-button article-dismiss-btn" type="button" aria-label="Dismiss article"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
-                        <button class="oj-icon-button btn-open-external" type="button" aria-label="Open article externally"><i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i></button>
+                        <button
+                            class="oj-icon-button article-save-btn"
+                            type="button"
+                            aria-label="Save article to a list"
+                        ></button>
+                        <button class="oj-icon-button article-dismiss-btn" type="button" aria-label="Dismiss article"
+                            ><i class="fa-solid fa-xmark" aria-hidden="true"></i
+                        ></button>
+                        <button
+                            class="oj-icon-button btn-open-external"
+                            type="button"
+                            aria-label="Open article externally"
+                            ><i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i
+                        ></button>
                     </div>
                 </td>
             </tr>
@@ -763,68 +1494,181 @@
             </div>
         </template>
 
-        <dialog id="analytics-history-dialog" class="oj-dialog modal analytics-history-dialog" data-oj-dialog aria-labelledby="analytics-history-dialog-title" aria-describedby="analytics-history-dialog-help">
+        <dialog
+            id="analytics-history-dialog"
+            class="oj-dialog modal analytics-history-dialog"
+            data-oj-dialog
+            aria-labelledby="analytics-history-dialog-title"
+            aria-describedby="analytics-history-dialog-help"
+        >
             <div class="oj-dialog-header modal-header">
                 <h2 id="analytics-history-dialog-title" class="oj-dialog-title">Ranking history</h2>
-                <button id="analytics-history-close" class="oj-icon-button" type="button" aria-label="Close ranking history" autofocus><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+                <button
+                    id="analytics-history-close"
+                    class="oj-icon-button"
+                    type="button"
+                    aria-label="Close ranking history"
+                    autofocus
+                    ><i class="fa-solid fa-xmark" aria-hidden="true"></i
+                ></button>
             </div>
             <div class="oj-dialog-body modal-body">
-                <p id="analytics-history-dialog-help" class="oj-helper">Rank 1 appears at the top. Each ranking type has its own chart; gaps mark absence from an actual captured snapshot.</p>
+                <p id="analytics-history-dialog-help" class="oj-helper"
+                    >Rank 1 appears at the top. Each ranking type has its own chart; gaps mark absence from an actual
+                    captured snapshot.</p
+                >
                 <div id="analytics-history" class="analytics-history" aria-live="polite"></div>
             </div>
         </dialog>
 
-        <dialog id="watchdog-dialog" class="oj-dialog modal watchdog-dialog" data-oj-dialog aria-labelledby="watchdog-dialog-title" aria-describedby="watchdog-dialog-help">
+        <dialog
+            id="watchdog-dialog"
+            class="oj-dialog modal watchdog-dialog"
+            data-oj-dialog
+            aria-labelledby="watchdog-dialog-title"
+            aria-describedby="watchdog-dialog-help"
+        >
             <form id="watchdog-form">
-                <div class="oj-dialog-header modal-header"><h2 id="watchdog-dialog-title" class="oj-dialog-title">New watchdog</h2><button id="watchdog-close" class="oj-icon-button" type="button" aria-label="Close watchdog dialog">×</button></div>
+                <div class="oj-dialog-header modal-header"
+                    ><h2 id="watchdog-dialog-title" class="oj-dialog-title">New watchdog</h2
+                    ><button id="watchdog-close" class="oj-icon-button" type="button" aria-label="Close watchdog dialog"
+                        >×</button
+                    ></div
+                >
                 <div class="oj-dialog-body modal-body watchdog-form-fields">
-                    <p id="watchdog-dialog-help" class="oj-helper">Search title, teaser and stored article content. Matching ignores case. Enter one literal term or phrase per line, or separate terms with commas. Editing a watchdog affects future articles.</p>
-                    <label class="oj-label" for="watchdog-name">Name</label><input id="watchdog-name" class="oj-input" maxlength="200" required autofocus />
-                    <label class="oj-label" for="watchdog-any">Include any</label><textarea id="watchdog-any" class="oj-textarea" rows="2" placeholder="OpenAI, Anthropic" aria-describedby="watchdog-include-help"></textarea>
-                    <label class="oj-label" for="watchdog-all">Include all</label><textarea id="watchdog-all" class="oj-textarea" rows="2" placeholder="AI safety" aria-describedby="watchdog-include-help"></textarea>
-                    <p id="watchdog-include-help" class="oj-helper">Any term from the first field and every term from the second field must match. At least one include term is required.</p>
-                    <label class="oj-label" for="watchdog-exclude">Exclude</label><textarea id="watchdog-exclude" class="oj-textarea" rows="2" placeholder="sponsored, giveaway"></textarea>
-                    <p class="oj-helper">A match for any excluded term always wins. Up to 100 terms per field, 200 characters per term.</p>
-                    <fieldset class="watchdog-feed-scope"><legend>RSS feeds</legend><p class="oj-helper">Leave all unchecked to watch every feed.</p><div id="watchdog-feeds" class="watchdog-feed-options"></div></fieldset>
-                    <label class="watchdog-checkbox"><input id="watchdog-enabled" type="checkbox" checked /> Active</label>
-                    <label id="watchdog-history-row" class="watchdog-checkbox"><input id="watchdog-history" type="checkbox" /> Show historical matches, without notifications</label>
+                    <p id="watchdog-dialog-help" class="oj-helper"
+                        >Search title, teaser and stored article content. Matching ignores case. Enter one literal term
+                        or phrase per line, or separate terms with commas. Editing a watchdog affects future
+                        articles.</p
+                    >
+                    <label class="oj-label" for="watchdog-name">Name</label
+                    ><input id="watchdog-name" class="oj-input" maxlength="200" required autofocus />
+                    <label class="oj-label" for="watchdog-any">Include any</label
+                    ><textarea
+                        id="watchdog-any"
+                        class="oj-textarea"
+                        rows="2"
+                        placeholder="OpenAI, Anthropic"
+                        aria-describedby="watchdog-include-help"
+                    ></textarea>
+                    <label class="oj-label" for="watchdog-all">Include all</label
+                    ><textarea
+                        id="watchdog-all"
+                        class="oj-textarea"
+                        rows="2"
+                        placeholder="AI safety"
+                        aria-describedby="watchdog-include-help"
+                    ></textarea>
+                    <p id="watchdog-include-help" class="oj-helper"
+                        >Any term from the first field and every term from the second field must match. At least one
+                        include term is required.</p
+                    >
+                    <label class="oj-label" for="watchdog-exclude">Exclude</label
+                    ><textarea
+                        id="watchdog-exclude"
+                        class="oj-textarea"
+                        rows="2"
+                        placeholder="sponsored, giveaway"
+                    ></textarea>
+                    <p class="oj-helper"
+                        >A match for any excluded term always wins. Up to 100 terms per field, 200 characters per
+                        term.</p
+                    >
+                    <fieldset class="watchdog-feed-scope"
+                        ><legend>RSS feeds</legend><p class="oj-helper">Leave all unchecked to watch every feed.</p
+                        ><div id="watchdog-feeds" class="watchdog-feed-options"></div
+                    ></fieldset>
+                    <label class="watchdog-checkbox"
+                        ><input id="watchdog-enabled" type="checkbox" checked /> Active</label
+                    >
+                    <label id="watchdog-history-row" class="watchdog-checkbox"
+                        ><input id="watchdog-history" type="checkbox" /> Show historical matches, without
+                        notifications</label
+                    >
                     <p id="watchdog-form-status" class="oj-status" role="status" aria-live="polite"></p>
                 </div>
-                <div class="oj-dialog-footer modal-actions"><button id="watchdog-cancel" class="oj-button oj-button-ghost" type="button">Cancel</button><button id="watchdog-save" class="oj-button oj-button-primary" type="submit">Save watchdog</button></div>
+                <div class="oj-dialog-footer modal-actions"
+                    ><button id="watchdog-cancel" class="oj-button oj-button-ghost" type="button">Cancel</button
+                    ><button id="watchdog-save" class="oj-button oj-button-primary" type="submit"
+                        >Save watchdog</button
+                    ></div
+                >
             </form>
         </dialog>
-        <dialog id="watchdog-article-dialog" class="oj-dialog modal watchdog-article-dialog" data-oj-dialog aria-labelledby="watchdog-article-title">
-            <div class="oj-dialog-header modal-header"><h2 id="watchdog-article-title" class="oj-dialog-title">Watchdog match</h2><button id="watchdog-article-close" class="oj-icon-button" type="button" aria-label="Close match">×</button></div>
-            <div class="oj-dialog-body modal-body"><p id="watchdog-article-meta" class="oj-helper"></p><div id="watchdog-article-content" class="watchdog-article-content"></div></div>
-            <div class="oj-dialog-footer modal-actions"><button id="watchdog-article-original" class="oj-button oj-button-primary" type="button">Open original article</button></div>
+        <dialog
+            id="watchdog-article-dialog"
+            class="oj-dialog modal watchdog-article-dialog"
+            data-oj-dialog
+            aria-labelledby="watchdog-article-title"
+        >
+            <div class="oj-dialog-header modal-header"
+                ><h2 id="watchdog-article-title" class="oj-dialog-title">Watchdog match</h2
+                ><button id="watchdog-article-close" class="oj-icon-button" type="button" aria-label="Close match"
+                    >×</button
+                ></div
+            >
+            <div class="oj-dialog-body modal-body"
+                ><p id="watchdog-article-meta" class="oj-helper"></p
+                ><div id="watchdog-article-content" class="watchdog-article-content"></div
+            ></div>
+            <div class="oj-dialog-footer modal-actions"
+                ><button id="watchdog-article-original" class="oj-button oj-button-primary" type="button"
+                    >Open original article</button
+                ></div
+            >
         </dialog>
 
-        <dialog id="feed-import-backdrop" class="modal feed-import-modal oj-dialog" data-oj-dialog aria-labelledby="feed-import-title" aria-describedby="feed-import-help">
+        <dialog
+            id="feed-import-backdrop"
+            class="modal feed-import-modal oj-dialog"
+            data-oj-dialog
+            aria-labelledby="feed-import-title"
+            aria-describedby="feed-import-help"
+        >
             <div class="modal-header oj-dialog-header">
                 <h2 class="modal-title oj-dialog-title" id="feed-import-title">Import articles</h2>
-                <button class="oj-icon-button" id="feed-import-close" type="button" aria-label="Close import dialog"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+                <button class="oj-icon-button" id="feed-import-close" type="button" aria-label="Close import dialog"
+                    ><i class="fa-solid fa-xmark" aria-hidden="true"></i
+                ></button>
             </div>
             <div class="modal-body oj-dialog-body">
-                <p id="feed-import-help" class="feed-import-help oj-helper">Paste one article URL or one URL per line. You can also load a plain TXT link list.</p>
+                <p id="feed-import-help" class="feed-import-help oj-helper"
+                    >Paste one article URL or one URL per line. You can also load a plain TXT link list.</p
+                >
                 <label class="oj-label" for="feed-import-urls">Article links</label>
-                <textarea id="feed-import-urls" class="textarea feed-import-textarea oj-textarea oj-mono" autofocus aria-describedby="feed-import-help feed-import-status" rows="9" placeholder="https://example.com/article&#10;https://example.com/another-article"></textarea>
+                <textarea
+                    id="feed-import-urls"
+                    class="textarea feed-import-textarea oj-textarea oj-mono"
+                    autofocus
+                    aria-describedby="feed-import-help feed-import-status"
+                    rows="9"
+                    placeholder="https://example.com/article&#10;https://example.com/another-article"
+                ></textarea>
                 <input id="feed-import-file" class="hide" type="file" accept=".txt,text/plain" />
                 <div class="feed-import-file-row">
-                    <button id="feed-import-choose-file" class="btn ghost oj-button oj-button-ghost" type="button">Choose TXT file</button>
+                    <button id="feed-import-choose-file" class="btn ghost oj-button oj-button-ghost" type="button"
+                        >Choose TXT file</button
+                    >
                     <span id="feed-import-file-name">No file selected</span>
                 </div>
                 <div id="feed-import-status" class="form-status oj-status" role="status" aria-live="polite"></div>
             </div>
             <div class="modal-actions oj-dialog-footer">
-                <button class="btn ghost oj-button oj-button-ghost" id="feed-import-cancel" type="button">Cancel</button>
-                <button class="btn success oj-button oj-button-primary" id="feed-import-confirm" type="button">Import</button>
+                <button class="btn ghost oj-button oj-button-ghost" id="feed-import-cancel" type="button"
+                    >Cancel</button
+                >
+                <button class="btn success oj-button oj-button-primary" id="feed-import-confirm" type="button"
+                    >Import</button
+                >
             </div>
         </dialog>
 
         <dialog id="modal-backdrop" class="modal oj-dialog" data-oj-dialog aria-labelledby="modal-title">
             <div class="modal-header oj-dialog-header">
                 <h2 class="modal-title oj-dialog-title" id="modal-title">Add to list</h2>
-                <button class="oj-icon-button" id="modal-close" type="button" aria-label="Close dialog"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+                <button class="oj-icon-button" id="modal-close" type="button" aria-label="Close dialog"
+                    ><i class="fa-solid fa-xmark" aria-hidden="true"></i
+                ></button>
             </div>
             <div class="modal-body oj-dialog-body">
                 <label class="oj-label" for="modal-list-select">Choose list</label>
@@ -872,7 +1716,12 @@
             </article>
         </template>
 
-        <button id="feed-back-to-top" class="feed-back-to-top oj-icon-button hide" type="button" aria-label="Back to top">
+        <button
+            id="feed-back-to-top"
+            class="feed-back-to-top oj-icon-button hide"
+            type="button"
+            aria-label="Back to top"
+        >
             <i class="fa-solid fa-arrow-up" aria-hidden="true"></i>
         </button>
 

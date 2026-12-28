@@ -431,6 +431,16 @@ export function createDigestFingerprint(article) {
     };
 }
 
+// The strict Digest rule has no period limit. Keep the incoming hash first.
+export function strongDigestMatch(current, reference) {
+    if (current.canonicalUrl && current.canonicalUrl === reference.canonicalUrl) return true;
+    if (!current.hash || !reference.hash) return false;
+    const score = similarity(current.hash, reference.hash);
+    return score >= DIGEST_SIMILARITY_THRESHOLD_STRICT && isSoftDigestMatchAllowed(
+        current, reference, score, getTokenOverlapScore(current.tokenSet, reference.tokenSet),
+        getSetIntersectionCount(current.titleAnchorSet, reference.titleAnchorSet));
+}
+
 export function clusterDigestArticles(articles) {
     const clusters = [];
     const clusterByCanonicalUrl = new Map();

@@ -18,6 +18,7 @@ const migrationVersions = [
     '0007_watchdog_export_index.sql',
     '0008_most_read.sql',
     '0009_top_news.sql',
+    '0010_stories.sql',
 ];
 const migrationSql = version => readFile(new URL(`../../migrations/${version}`, import.meta.url), 'utf8');
 
@@ -28,7 +29,7 @@ test.after(async () => {
 
 test('upgrades version 8 ranking history atomically without changing IDs, values, relationships or sequence', async () => {
     // Build an actual version 8 library before invoking the current loader.
-    for (const version of migrationVersions.slice(0, -1)) {
+    for (const version of migrationVersions.slice(0, 8)) {
         await database.transaction(async () => {
             await database.exec(await migrationSql(version));
             await database.run("INSERT INTO schema_migrations (version, appliedAt) VALUES (?, datetime('now'))", [version]);
@@ -167,7 +168,7 @@ test('applies versioned migrations in order and only once', async () => {
 
     await database.initSchema();
 
-    assert.deepEqual(await database.get('SELECT COUNT(*) AS count FROM schema_migrations'), { count: 9 });
+    assert.deepEqual(await database.get('SELECT COUNT(*) AS count FROM schema_migrations'), { count: 10 });
     assert.deepEqual(await database.get('PRAGMA integrity_check'), { integrity_check: 'ok' });
     assert.deepEqual(await database.all('PRAGMA foreign_key_check'), []);
 });

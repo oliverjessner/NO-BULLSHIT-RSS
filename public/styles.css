@@ -751,7 +751,7 @@ body > .oj-sidebar {
     inline-size: 10.5rem;
 }
 .feed-table .feed-table-actions {
-    inline-size: 8rem;
+    inline-size: 10.5rem;
 }
 
 .feed-table-row {
@@ -1366,11 +1366,6 @@ body > .oj-sidebar {
 
 .digest-cluster-sources .digest-source-chip.is-active {
     color: var(--color-text-accent);
-}
-
-.digest-item-card:hover .digest-item-teaser,
-.digest-item-card:focus-within .digest-item-teaser {
-    display: block;
 }
 
 /* Settings */

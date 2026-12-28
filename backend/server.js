@@ -7,6 +7,7 @@ import feedsRouter from './routes/feeds.js';
 import rankingsRouter from './routes/rankings.js';
 import fetcharyErrorsRouter from './routes/fetchary-errors.js';
 import analyticsRouter from './routes/analytics.js';
+import storiesRouter from './routes/stories.js';
 import watchdogsRouter from './routes/watchdogs.js';
 import articlesRouter from './routes/articles.js';
 import listsRouter from './routes/lists.js';
@@ -150,6 +151,7 @@ app.use('/api', requireLocalApiClient, apiLimiter, writeLimiter);
 app.get('/api/app-info', (_req, res) => res.json({ appName: 'NO BULLSHIT RSS', version: packageInfo.version }));
 app.use('/api/feeds', feedsRouter);
 app.use('/api/fetchary', fetcharyErrorsRouter);
+app.use('/api/stories', storiesRouter);
 app.use('/api/watchdogs', watchdogsRouter);
 app.use('/api/rankings', (_req, res, next) => {
     if (shuttingDown) return res.status(503).json({ error: 'The app is shutting down.' });

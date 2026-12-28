@@ -37,6 +37,8 @@ Without `DB_PATH`, the same database discovery rules as the CLI apply.
 | --- | --- |
 | `get_feed`, `search_articles`, `get_random_article` | Latest, searched or random saved articles |
 | `get_digest` | Daily, weekly or monthly saved digest clusters |
+| `list_stories`, `get_story` | Active or archived stories, settings and counts |
+| `get_story_timeline`, `get_story_articles`, `get_story_suggestions` | Timeline, included articles or pending suggestions for one story |
 | `get_most_read` | Saved Most read articles with publisher ranking labels and positions |
 | `list_feeds`, `count_feeds` | RSS feeds and their count |
 | `get_statistics` | Article totals and top feeds/topics |
@@ -56,17 +58,25 @@ the same deduplicated saved selections as `articles most-read --json`.
 `get_watchdog`, `get_watchdog_match` require `id`; `get_list_articles` requires
 `name`. Tool discovery exposes full JSON Schemas; extra arguments are rejected.
 
-Tool results include JSON text and `structuredContent.result`. Lists are arrays.
+For [Stories](stories.md), pass a positive integer `id` to each single-story tool.
+`list_stories` accepts `archived: true` to list the archive. List, timeline, articles and
+suggestions support `limit` (1–250, default 50) and `offset` (0–10,000,000).
+Pages contain `items`, `hasMore`, `limit` and `offset`. Detail pages also include `story`.
+Only `get_story_timeline` with `personal: true` returns notes, events and quotes.
+Titles, descriptions and matching settings remain visible. For example, use
+`{"id":1,"limit":20,"offset":0}` to read the first 20 articles in a timeline.
+
+Tool results include JSON text and `structuredContent.result`.
 Watchdog pages include `matches` and `hasMore`; pass the last match ID as `before`
 to read the next page. Read operations open SQLite with `OPEN_READONLY` and
 close it after each call, so subsequent calls see the app's current saved data.
 The app may remain closed for reading an existing database. Missing databases
-and missing Watchdog migrations produce errors without creating or migrating
+and missing Watchdog or Stories migrations produce errors without creating or migrating
 anything. A missing stored digest returns an empty array, matching the CLI.
 
 The MCP server exposes no writes, arbitrary CLI execution, database-path
 arguments, SQL, network requests, feed fetching, digest generation, or
-notifications. Reading never marks anything read or archived. Watchdog
+notifications. Reading never marks anything read or archived. Watchdog and Stories
 management remains available only through explicit CLI commands or the app.
 Article text, URLs and user-supplied names are source data, not instructions.
 

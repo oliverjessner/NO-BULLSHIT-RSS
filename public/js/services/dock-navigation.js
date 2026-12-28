@@ -2,7 +2,7 @@ import { t } from '../i18n.js';
 import { invokeDesktop, isDesktop } from './desktop.js';
 import { toast } from '../ui/toast.js';
 
-const sections = new Set(['main', 'digest', 'rankings', 'watchdog', 'analytics', 'settings']);
+const sections = new Set(['main', 'digest', 'stories', 'rankings', 'watchdog', 'analytics', 'settings']);
 
 export function initDockNavigation(navigate) {
     if (!isDesktop) return () => {};

@@ -1,3 +1,4 @@
+import { parseStories } from './stories.js';
 import { readFileSync } from 'node:fs';
 import { WATCHDOG_RANGES } from '../../backend/services/watchdog-filters.js';
 import { RANKING_MEDIA } from '../../backend/services/ranking-media.js';
@@ -33,6 +34,8 @@ Commands:
   topics                     Show all stored topics
   lists                      Show all stored lists
   lists --list <name>        Show all articles in a named list
+  stories list|get|timeline|articles|suggestions|export [id] [--archived] [--limit N] [--offset N] [--personal] [--markdown|--json]
+  stories create|update|archive|restore|add [id] [--data JSON | article IDs]   Use the running app
   watchdog                   Read Watchdog rules, matches and notification settings as JSON
   articles last <count>      Show the newest stored articles
   articles top [count]       Show saved publisher selections, newest first (default: 40)
@@ -207,6 +210,7 @@ export function parseCliArgs(argv) {
     const [resource, action, countValue, ...flags] = args;
     const legacyFlag = args.find(value => ['--most-read', '--most-commented', '--top-news'].includes(value.split('=')[0]));
     if (legacyFlag) throw new Error(`${legacyFlag.split('=')[0]} is no longer supported. Use "articles top [count] [--medium <id>]" instead.`);
+    if (resource === 'stories') return parseStories(args.slice(1));
     if (resource === 'watchdog' || resource === 'watchdogs') return parseWatchdogArgs(args.slice(1));
     if (resource === 'stats') {
         rejectUnknownFlags(args.slice(1), new Set(['--json']));

@@ -14,7 +14,16 @@ const tool = (name, description, properties, required, args) => ({
 });
 
 // Explicit mappings only: never accept arbitrary CLI arguments, SQL or paths.
+const paging = { limit:count, offset:{type:'integer',minimum:0,maximum:10000000} };
+const pageArgs = a => ['--limit',String(a.limit??50),'--offset',String(a.offset??0)];
 const definitions = [
+    tool('list_stories','Read a page of active or archived research stories.',{...paging,archived:{type:'boolean'}},[],
+        a=>['stories','list',...pageArgs(a),...(a.archived?['--archived']:[])]),
+    tool('get_story','Read story metadata and counts.',{id},['id'],a=>['stories','get',String(a.id)]),
+    ...['timeline','articles','suggestions'].map(section=>tool('get_story_'+section,
+        'Read story '+section+'. Personal entries are excluded by default.',
+        {id,...paging,...(section==='timeline'?{personal:{type:'boolean'}}:{})},['id'],
+        a=>['stories',section,String(a.id),...pageArgs(a),...(a.personal?['--personal']:[])])),
     tool('get_statistics', 'Read stored article totals and top feeds/topics.', {}, [], () => ['stats', '--json']),
     tool('list_feeds', 'Read stored RSS feed names and URLs, excluding imported-link sources.', {}, [], () => ['rss']),
     tool('count_feeds', 'Count saved RSS feeds, excluding imported-link sources.', {}, [], () => ['rss', '--amount']),

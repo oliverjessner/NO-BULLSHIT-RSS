@@ -7,6 +7,7 @@ export const dom = Object.freeze({
     views: Object.freeze({
         main: byId('view-main'),
         digest: byId('view-digest'),
+        stories: byId('view-stories'),
         rankings: byId('view-rankings'),
         watchdog: byId('view-watchdog'),
         analytics: byId('view-analytics'),
@@ -84,6 +85,14 @@ export const dom = Object.freeze({
             message: byId('digest-article-viewer-message'),
             frame: byId('digest-article-viewer-frame'),
             hide: byId('digest-article-viewer-hide'),
+        }),
+        stories: Object.freeze({
+            layout: byId('stories-layout'),
+            panel: byId('stories-article-viewer'),
+            title: byId('stories-article-viewer-title'),
+            message: byId('stories-article-viewer-message'),
+            frame: byId('stories-article-viewer-frame'),
+            hide: byId('stories-article-viewer-hide'),
         }),
         rankings: Object.freeze({
             layout: byId('rankings-layout'),

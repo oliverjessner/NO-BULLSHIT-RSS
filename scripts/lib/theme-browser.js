@@ -34,7 +34,7 @@ export async function checkThemes({ page, engine, origin, screenshots }) {
     assert.equal(await page.evaluate(() => localStorage.getItem('oj-theme')), null, 'System mode does not write a preference');
     for (const scheme of ['light', 'dark']) {
         await page.emulateMedia({ colorScheme: scheme }); await theme(page, scheme);
-        for (const view of ['main', 'digest', 'rankings', 'watchdog', 'analytics', 'settings']) {
+        for (const view of ['main', 'digest', 'stories', 'rankings', 'watchdog', 'analytics', 'settings']) {
             await clickAppNav(page, view);
             assert.ok(await contrast(page, `#view-${view} h1, #view-${view} h2, #view-${view} h3`) >= 4.5, `${scheme}/${view} text contrast`);
             if (view === 'main') {
@@ -124,7 +124,7 @@ export async function checkThemes({ page, engine, origin, screenshots }) {
     } finally {
         await context?.close(); await rm(profile, { recursive: true, force: true });
     }
-    console.log(`Themes passed (${engine.name()}): six views, all Settings panels, forms/dialogs, text/chart contrast, keyboard switching, system preference, pre-paint selection and two real browser-process restarts.`);
+    console.log(`Themes passed (${engine.name()}): seven views, all Settings panels, forms/dialogs, text/chart contrast, keyboard switching, system preference, pre-paint selection and two real browser-process restarts.`);
 }
 
 async function checkLanguage(page, settings, screenshots) {

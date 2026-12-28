@@ -25,11 +25,12 @@ Choose **Web Version** there to open the local reader in your default browser.
 - Read articles in the built-in browser alongside your feed.
 - Search articles and filter by source, topic or reading list.
 - Group related coverage into daily, weekly and monthly digests.
+- Follow a story across months and add notes, events and quotes to its timeline.
 - Explore publisher rankings in Most read, mixing all supported media or choosing Golem, WinFuture, ComputerBase, heise iX, t3n, TechCrunch, Ars Technica, WIRED or The Verge.
 - Automatically tag articles with your own topic keywords and filter unwanted coverage with bullshit rules.
 - Track keyword matches in Watchdog, with optional macOS notifications.
 - Save articles to reading lists and dismiss finished articles or stories.
-- Open any of the six main views from the macOS Dock menu, even with the window closed.
+- Open any of the seven main views from the macOS Dock menu, even with the window closed.
 - Import article links and export results as Markdown, JSON, CSV or link lists.
 - Explore your library, coverage trends and observed publisher ranking history in Analytics, or query stored articles, feeds and digests through the CLI.
 
@@ -74,11 +75,12 @@ no-bullshit-rss articles top 100 --choose --url
 `articles top` returns up to 40 unique articles from all supported media by default, newest first. Supply a count for more results and `--medium` to choose a publisher. Choose one output format: `--list` for readable text, `--json` for JSON or `--url` for one URL per line. Add `--choose` to select an article interactively; `--choose --url` prints only the selected URL to stdout, with the chooser on stderr. These commands read saved rankings without fetching new data.
 
 Use `articles search` to find titles or URLs, or `articles random` to pick a story from Feed, today's digest or Most read.
+Use `no-bullshit-rss stories list` and `no-bullshit-rss stories timeline 1` to read saved research.
 With the app running, `watchdog` lets you manage rules, mark matches as read, archive them and toggle notifications.
 
 See the [CLI documentation](docs/CLI.md) for all commands, options and launcher setup for DMG users.
 
-Run `no-bullshit-rss mcp` for read-only access to articles, feeds, digests, rankings, topics, reading lists, statistics and Watchdog matches.
+Run `no-bullshit-rss mcp` for read-only access to articles, feeds, digests, stories, rankings, topics, reading lists, statistics and Watchdog matches.
 See the [MCP setup](docs/mcp.md) for configuration and tools.
 
 ## Manage your sources
@@ -94,7 +96,7 @@ Choose **fetch now** or let the app refresh feeds every five minutes while it ru
 Choose **Compact** or **Cards** separately for Feed, Most read and Watchdog.
 Search titles, teasers and stored article text, or right-click selected text in the app to search the feed.
 
-The native article viewer remembers your preferred width (35% or 50%) across Feed, Digest, Most read and Analytics.
+The native article viewer remembers your preferred width (35% or 50%) across Feed, Digest, Stories, Most read and Analytics.
 Save articles to reading lists or dismiss them. **Undo** restores dismissed articles in Feed and Most read.
 
 ![Card layout showing article previews, topic labels and Save and Dismiss controls](public/images/mockups/feed_cards.webp)
@@ -117,9 +119,19 @@ Digest excludes matches. In Feed, choose **Bullshit: Clean** to hide them or **B
 Choose Day, Week or Month to group related articles into stories, sorted newest or oldest first.
 Exclude individual feeds under **Settings → Bullshit Rules → Excluded RSS** without unsubscribing.
 
-Save a story to a reading list or mark it as digested. Use **Mark visible as digested** for the whole view and **Undo** to bring stories back.
+**Open story** previews the group without saving it. **Follow story** keeps it in Stories.
+Use **More actions** to add the group to a reading list, or mark it as digested. Use **Mark visible as digested** for the whole view and **Undo** to bring stories back.
 
 ![Monthly digest grouping related articles into stories with source links and save controls](public/images/mockups/digest_month.webp)
+
+## Follow a story
+
+Choose **Stories → New Story** to start with a title, or use **Add to story** on a saved article.
+Compare publication times in the timeline and open the article viewer alongside it.
+Add notes, dated events and attributed quotes as your research develops.
+
+By default, you review matches from incoming feeds. Choose **Manual** to curate every article or **Automatic** to include strong matches directly.
+[Learn how Stories works](docs/stories.md), including how to merge collections and export with or without personal entries.
 
 ## Explore publisher rankings
 

@@ -13,7 +13,9 @@ Search the overview by title, filter by topic or sort by activity, creation date
 
 ## Read the timeline
 
-Open a headline to read alongside the timeline. Expand **Details** for the teaser, first local capture and assignment time. **Back** returns to the previous list. **Load more** extends the current page. Switch **Oldest first** to reverse the timeline, or choose **Articles** to hide personal entries.
+Open a headline to read alongside the timeline. Expand **Details** for the teaser, first local capture and assignment time. **Back** returns to the previous list. **Load more** extends the current page. Switch **Oldest first** to reverse the timeline.
+
+Choose **Articles** to compare publishers, headlines, publication times and the time since the first known report in a table. Saved stories also show which articles are new. Open a headline in the viewer or use the row menu to manage the article. Notes, events and quotes stay in the timeline.
 
 - The timeline groups entries by local calendar day. Stored instants use UTC. Coverage and elapsed times start at the earliest known publication among the included articles. Earlier coverage outside the collection may exist.
 - For a missing or invalid publication time, the timeline labels the first local capture and excludes it from publication metrics. Repeated fetches can change `fetchedAt`. First capture uses `createdAt`. On older data, publication provenance is inferred conservatively from equality with capture or fetch time and from the import feed. That inference can be imprecise.

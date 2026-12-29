@@ -251,28 +251,67 @@ function actions(s) {
     return row;
 }
 
+function createArticleTable(story) {
+    const region = node('div', 'oj-table-container story-article-table');
+    const table = node('table', 'oj-table oj-table-compact oj-table-hover oj-table-sticky');
+    table.append(node('caption', 'oj-sr-only', t('Articles') + ' · ' + titleOf(story)));
+    const headerRow = table.createTHead().insertRow();
+    const columns = [
+        ['Publisher', 'publisher'],
+        ['Title', 'title'],
+        ['Published', 'date'],
+        ['Since first report', 'elapsed'],
+    ];
+    if (story.id) columns.push(['Status', 'status']);
+    columns.push(['Actions', 'actions']);
+    for (const [label, key] of columns) {
+        const th = node('th', 'story-col-' + key);
+        th.scope = 'col';
+        if (key === 'date') th.setAttribute('aria-sort', state.reverse ? 'descending' : 'ascending');
+        th.append(node('span', key === 'actions' ? 'oj-sr-only' : '', t(label)));
+        headerRow.append(th);
+    }
+    table.createTBody();
+    region.append(table);
+    return region;
+}
+
+function articleTableRow(x, s, { id, publisher, open, info, tools, first, difference }) {
+    const row = node('tr');
+    row.dataset.articleId = id;
+    const cell = (key, ...content) => {
+        const td = node('td', 'story-col-' + key);
+        td.append(...content);
+        row.append(td);
+    };
+    const time = node('time', '', formatDate(x.at));
+    time.dateTime = x.at;
+    const elapsed = first ? t('First') : difference || '—';
+    const status = s.id ? t(x.seenAt === null ? 'New' : 'Seen') : '';
+    const metadata = [publisher.textContent, status].filter(Boolean).join(' · ');
+    cell('publisher', publisher);
+    cell('title', node('span', 'story-compact-meta oj-muted', metadata), open, info);
+    if (x.publicationKnown) cell('date', time, node('span', 'story-compact-meta oj-muted', elapsed));
+    else cell('date', node('span', 'story-capture oj-muted', t('First captured · publication unknown')), time);
+    cell('elapsed', node('span', first ? 'oj-tag' : 'oj-mono', elapsed));
+    if (s.id) cell('status', node('span', x.seenAt === null ? 'oj-tag' : 'oj-muted', status));
+    cell('actions', tools);
+    return row;
+}
+
 function articleRow(x, s) {
-    const wrapper = node('article', 'story-entry');
     const id = x.articleId || -x.articleKey;
     store.stories.articlesById.set(id, { ...x, id });
-    wrapper.dataset.articleId = id;
-    const meta = line();
+    const meta = state.section === 'articles' ? node('span', 'story-source') : line();
     if (x.sourceLogoDataUrl) {
         const logo = node('img', 'digest-source-logo');
         logo.alt = '';
         logo.src = x.sourceLogoDataUrl;
         meta.append(logo);
     }
-    meta.append(node('strong', '', x.sourceName));
+    meta.append(node('strong', '', x.sourceName || t('Unknown source')));
     const first = x.at === s.firstAt && Boolean(x.publicationKnown);
     const difference = x.publicationKnown && s.firstAt && x.at > s.firstAt ? '+' + span(s.firstAt, x.at) : '';
-    const when = !x.publicationKnown
-        ? 'First captured · publication unknown'
-        : first
-          ? 'Earliest known publication'
-          : 'Published';
-    meta.append(node('span', first ? 'oj-tag' : 'oj-muted', t(when)), difference);
-    if (x.seenAt === null && x.state === 'included') meta.append(node('span', 'oj-tag', t('New')));
     const open = button('', () => openArticle(id), 'story-title');
     open.textContent = titleOf(x);
     const info = node('details', 'story-info');
@@ -306,6 +345,18 @@ function articleRow(x, s) {
             ])
         )
     );
+    if (state.section === 'articles') {
+        return articleTableRow(x, s, { id, publisher: meta, open, info, tools, first, difference });
+    }
+    const wrapper = node('article', 'story-entry');
+    wrapper.dataset.articleId = id;
+    const when = !x.publicationKnown
+        ? 'First captured · publication unknown'
+        : first
+          ? 'Earliest known publication'
+          : 'Published';
+    meta.append(node('span', first ? 'oj-tag' : 'oj-muted', t(when)), difference);
+    if (x.seenAt === null && x.state === 'included') meta.append(node('span', 'oj-tag', t('New')));
     const main = node('div', 'story-content');
     main.append(meta, open, info);
     if (x.state === 'pending') {
@@ -365,23 +416,32 @@ function entryRow(x, s) {
 }
 
 function appendRows(target, rows) {
+    const fragment = document.createDocumentFragment();
+    if (current && state.section === 'articles') {
+        if (!rows.length) return;
+        if (!depth) target.append(createArticleTable(current));
+        for (const x of rows) fragment.append(articleRow(x, current));
+        target.querySelector('tbody').append(fragment);
+        return;
+    }
     const date = new Intl.DateTimeFormat(locale(), { dateStyle: 'long' });
     const time = new Intl.DateTimeFormat(locale(), { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
     for (const x of rows) {
         if (!current) {
-            target.append(card(x));
+            fragment.append(card(x));
             continue;
         }
         const d = new Date(x.at);
         const day = date.format(d);
-        if (lastDay !== day) target.append(node('h2', 'story-day oj-heading-3', day));
+        if (lastDay !== day) fragment.append(node('h2', 'story-day oj-heading-3', day));
         lastDay = day;
         const row = node('div', 'story-moment');
         const clock = node('time', 'oj-mono', time.format(d));
         clock.dateTime = x.at;
         row.append(clock, x.kind === 'article' ? articleRow(x, current) : entryRow(x, current));
-        target.append(row);
+        fragment.append(row);
     }
+    target.append(fragment);
 }
 
 function settings(s) {
@@ -459,7 +519,7 @@ async function load(append = false, top = 0, pages = 1) {
             } else if (current.id) {
                 result = await api.stories(
                     '/' + current.id + '/' + state.section,
-                    { ...params, reverse: state.reverse, personal: true },
+                    { ...params, reverse: state.reverse, personal: state.section === 'timeline' },
                     signal
                 );
             } else {
@@ -471,9 +531,7 @@ async function load(append = false, top = 0, pages = 1) {
             }
             if (signal.aborted) return;
             target.querySelector('.story-more')?.remove();
-            const fragment = document.createDocumentFragment();
-            appendRows(fragment, result.items);
-            target.append(fragment);
+            appendRows(target, result.items);
             depth += result.items.length;
             moreRows = result.hasMore;
             if (!moreRows) break;

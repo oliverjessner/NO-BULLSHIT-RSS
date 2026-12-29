@@ -38,6 +38,18 @@ export async function checkStories({ page, origin, screenshots, engine }) {
         await page.screenshot({ path: path.join(screenshots, key + '.png'), animations: 'disabled' });
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), key + ' overflow');
     }
+    const table = page.locator('#story-panel-articles table');
+    const rows = table.locator('tbody tr[data-article-id]');
+    async function openArticles() {
+        await click('#story-tab-articles');
+        await rows.first().waitFor();
+        assert.equal(await table.count(), 1);
+        assert.equal(await table.locator('tbody tr').count(), 3);
+        assert.equal(await rows.locator('.story-title').count(), 3);
+        assert.equal(await rows.locator('time[datetime]').count(), 3);
+        assert.equal(await rows.locator('.oj-icon-button').count(), 3);
+    }
+    const articleDates = () => rows.locator('time[datetime]').evaluateAll(nodes => nodes.map(n => n.dateTime));
     const list = async () => (await (await page.request.get(origin + '/api/stories')).json()).items;
     await click('#articles-list .article-story-action');
     await btn('Create new story', modal()).waitFor();
@@ -59,6 +71,12 @@ export async function checkStories({ page, origin, screenshots, engine }) {
     await find('#story-panel-timeline .story-entry').waitFor();
     assert.equal((await list()).length, count);
     assert.equal(await page.locator('.story-moment').count(), 3);
+    await openArticles();
+    const published = await articleDates();
+    assert.deepEqual(published, [...published].sort());
+    assert.equal(await table.locator('th[aria-sort]').getAttribute('aria-sort'), 'ascending');
+    assert.equal(await table.locator('.story-col-status').count(), 0);
+    assert.equal((await list()).length, count);
     await btn('Follow story').click();
     await btn('Add entry').waitFor();
     assert.equal((await list()).length, count + 1);
@@ -85,6 +103,29 @@ export async function checkStories({ page, origin, screenshots, engine }) {
     const dates = () => page.locator('.story-moment time').evaluateAll(nodes => nodes.map(x => x.dateTime));
     const old = await dates();
     assert.deepEqual(old, [...old].sort());
+    await openArticles();
+    assert.deepEqual(await articleDates(), published);
+    assert.deepEqual(await rows.locator('.story-col-status').allTextContents(), ['Seen', 'Seen', 'Seen']);
+    assert.deepEqual(await rows.locator('.story-col-elapsed').allTextContents(), ['First', '+1h 1m', '+2h 2m']);
+    assert.doesNotMatch(await table.innerText(), /Personal (note|event|quote)/);
+    await shot('articles');
+    await btn('Oldest first').click();
+    await rows.last().waitFor();
+    assert.deepEqual(await articleDates(), [...published].reverse());
+    assert.equal(await table.locator('th[aria-sort]').getAttribute('aria-sort'), 'descending');
+    await rows.first().locator('.story-title').press('Enter');
+    await find('#stories-article-viewer-frame').waitFor();
+    assert.equal(await rows.first().evaluate(row => row.classList.contains('is-active')), true);
+    await click('#stories-article-viewer-hide');
+    await rows.first().locator('.oj-icon-button').click();
+    await btn('Remove article', modal()).waitFor();
+    await btn('Cancel', modal()).click();
+    await btn('Newest first').click();
+    await rows.first().waitFor();
+    assert.deepEqual(await articleDates(), published);
+    await click('#story-tab-timeline');
+    await find('.story-moment').waitFor();
+    assert.deepEqual(await dates(), old);
     await btn('Oldest first').click();
     await find('.story-moment').waitFor();
     assert.deepEqual(await dates(), old.reverse());
@@ -201,4 +242,13 @@ export async function checkStories({ page, origin, screenshots, engine }) {
         ];
     });
     assert.ok(bounds[0] <= bounds[1] + 1, engine.name() + ' timeline fits ' + JSON.stringify(bounds));
+    await openArticles();
+    await table.getByText('Lokal erfasst · Veröffentlichung unbekannt', { exact: true }).waitFor();
+    assert.equal(await table.locator('th.story-col-publisher').isVisible(), false);
+    assert.equal(await rows.first().locator('.story-col-title .story-compact-meta').isVisible(), true);
+    await shot('narrow-articles');
+    assert.ok(
+        await find('#stories-scroll').evaluate(el => el.scrollWidth <= el.clientWidth + 1),
+        engine.name() + ' article table fits the narrow reader'
+    );
 }

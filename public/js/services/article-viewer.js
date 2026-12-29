@@ -105,7 +105,10 @@ function articleById(id) {
 }
 
 function setActiveCards() {
-    for (const card of document.querySelectorAll('[data-article-id].feed-card, [data-article-id].digest-item-card')) {
+    const cards = document.querySelectorAll(
+        '[data-article-id].feed-card, [data-article-id].digest-item-card, .story-article-table tr[data-article-id]'
+    );
+    for (const card of cards) {
         const inActiveView = card.closest(`#view-${store.ui.activeView}`);
         card.classList.toggle(
             'is-active',

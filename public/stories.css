@@ -176,6 +176,80 @@
 .story-info p {
     margin-block-start: var(--oj-space-2);
 }
+#story-panel-articles {
+    container: story-articles / inline-size;
+}
+.story-article-table.oj-table-container {
+    /* Keep the sticky headings attached to the existing reader scroll area. */
+    overflow: clip;
+}
+.story-article-table table {
+    table-layout: fixed;
+}
+.story-article-table td {
+    overflow-wrap: anywhere;
+}
+.story-article-table .story-source {
+    flex-wrap: nowrap;
+}
+.story-article-table .story-source img {
+    flex: none;
+}
+.story-article-table .story-title {
+    display: block;
+    max-inline-size: 100%;
+}
+.story-article-table tr:is(:focus-within, .is-active) {
+    background: var(--oj-accent-soft);
+}
+.story-col-publisher {
+    inline-size: 18%;
+}
+.story-col-date {
+    inline-size: 11rem;
+    font-variant-numeric: tabular-nums;
+}
+.story-col-elapsed {
+    inline-size: 8.5rem;
+}
+.story-col-status {
+    inline-size: 6rem;
+}
+.story-col-actions {
+    inline-size: 4rem;
+}
+.story-capture {
+    display: block;
+    font-size: var(--oj-text-xs);
+}
+.story-compact-meta {
+    display: none;
+}
+/* Use the pane width because the viewer can take half of a wide window. */
+@container story-articles (max-width: 48rem) {
+    .story-col-publisher,
+    .story-col-elapsed,
+    .story-col-status {
+        display: none;
+    }
+    .story-compact-meta {
+        display: block;
+        font-size: var(--oj-text-xs);
+    }
+    .story-article-table :is(th, td) {
+        padding-inline: var(--oj-space-2);
+    }
+    .story-col-date {
+        inline-size: min(36%, 11rem);
+    }
+    .story-col-actions {
+        inline-size: 3.5rem;
+    }
+    .story-article-table th {
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+}
 .story-entry blockquote {
     margin: 0;
     padding-inline-start: var(--oj-space-3);

@@ -209,7 +209,7 @@ function detailHeader(s) {
     if (isEditable(s)) row.append(button('Add entry', () => addEntry(write), primary, 'plus'));
     if (s.id)
         row.append(
-            button('Export', () => exportDialog(s), secondary, 'download'),
+            button('Export', () => exportDialog(s), 'oj-button oj-button-secondary', 'download'),
             more(() => manage(s))
         );
     const h = node('h1', 'oj-heading-2', titleOf(s));

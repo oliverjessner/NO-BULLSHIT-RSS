@@ -131,7 +131,11 @@ async function checkLanguage(page, settings, screenshots) {
     const metadata = await (await page.request.get(new URL('/api/app-info', page.url()).href)).json();
     assert.equal(await settings.locator('.oj-app-settings').count(), 1);
     assert.ok((await settings.textContent()).includes(metadata.version));
-    assert.equal(await settings.locator('img').getAttribute('src'), '/images/logo/logo.png');
+    assert.equal(await page.locator('link[rel="icon"]').getAttribute('href'), '/assets/logo.svg');
+    for (const logo of [page.locator('.oj-sidebar-brand > img'), settings.locator('img')]) {
+        assert.equal(await logo.getAttribute('src'), '/assets/logo.svg');
+        await logo.evaluate(image => image.decode());
+    }
     assert.equal(await page.locator('[data-oj-theme-toggle], #settings-about').count(), 0);
     const article = await page.locator('#articles-list .article-title-button').first().textContent();
     await page.locator('#settings-feeds-tab').click();

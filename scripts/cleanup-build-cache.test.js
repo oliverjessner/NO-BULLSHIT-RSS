@@ -35,7 +35,7 @@ async function fixture(t) {
     ];
     const preserved = [
         'dist/NO.BULLSHIT.RSS-1.7.0-arm64.dmg', 'data-v2.db', 'publisher-sessions/nbs-golem.json',
-        'public/images/logo.svg', 'backend/server.js', 'topics.rules.json', 'node_modules/package/index.js',
+        'public/assets/logo.svg', 'backend/server.js', 'topics.rules.json', 'node_modules/package/index.js',
         'src-tauri/resources/personal.txt', 'src-tauri/binaries/other-tool',
         'src-tauri/vendor/glib/src/lib.rs', 'src-tauri/icons/icon.png', '.env', 'backups/saved.db',
         '.desktop-cache/desktop-resources.lock', '.desktop-cache/release-recovery-v1.5.0/release.dmg',

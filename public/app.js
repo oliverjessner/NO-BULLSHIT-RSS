@@ -238,7 +238,7 @@ async function init() {
     narrow.addEventListener('change', onResize);
     const translateMarkup = bindMarkup(document.body);
     const metadata = await getAppMetadata().catch(() => ({ appName: 'NO BULLSHIT RSS' }));
-    const identity = { ...metadata, logo: '/images/logo/logo.png' };
+    const identity = { ...metadata, logo: '/assets/logo.svg' };
     const about = initAbout(identity);
     const settings = createAppSettings({ ...identity, onAbout: about.open });
     document.getElementById('app-settings').append(settings.node);

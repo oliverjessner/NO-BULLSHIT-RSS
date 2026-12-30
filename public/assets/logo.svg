@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024" role="img" aria-labelledby="title">
+  <title id="title">NO BULLSHIT RSS</title>
+  <rect width="1024" height="1024" rx="224" fill="#FEDD3E"/>
+  <g fill="#111111">
+    <circle cx="292" cy="732" r="92"/>
+    <path fill="none" stroke="#111111" stroke-width="120" stroke-linecap="round" d="M256 256a512 512 0 0 1 512 512M256 472a296 296 0 0 1 296 296"/>
+  </g>
+</svg>
